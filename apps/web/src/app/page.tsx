@@ -14,6 +14,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { NewYearBanner } from "@/components/NewYearBanner";
 import { TrustBlock } from "@/components/TrustBlock";
 import { articleDate, firstSentences, publicMetadata, siteJsonLd, typePath } from "@/lib/seo";
+import { articleCard } from "@/lib/article-visuals";
 import { DeletedNotice } from "./DeletedNotice";
 import { HomeTrialClient } from "./HomeTrialClient";
 import { HeroCrystalMotion } from "./HeroCrystalMotion";
@@ -84,11 +85,14 @@ function HomeTypeGem({ code, size = 180 }: { code: HomeTypeCode; size?: number }
   return <GemPortrait dir={gemAssetDir(typeCodeToDir(code))} size={size} />;
 }
 
-const ARTICLE_CARDS = [
-  { slug: "ekstravert-introvert", tag: "Личность", tone: "portrait", image: "/home/article-extrovert.webp" },
-  { slug: "kak-menya-vidyat", tag: "Психология", tone: "interior", image: "/home/article-friends.webp" },
-  { slug: "sovmestimost-par", tag: "Отношения", tone: "arch", image: "/home/article-relationship.webp" },
-] as const;
+// Три самые свежие статьи журнала: обложки и рубрики берутся из front matter статей
+const HOME_ARTICLES_COUNT = 3;
+
+function homeArticles() {
+  return getArticles()
+    .slice(0, HOME_ARTICLES_COUNT)
+    .map((article) => ({ ...articleCard(article), heading: article.title.split(":")[0]! }));
+}
 
 const SHORT_TEST_CARDS = [
   {
@@ -110,16 +114,6 @@ const SHORT_TEST_CARDS = [
     height: 1400,
   },
 ] as const;
-
-// Карточки — настоящие статьи; пропавший slug роняет сборку, а не прячет карточку
-function homeArticles() {
-  const articles = getArticles();
-  return ARTICLE_CARDS.map((card) => {
-    const article = articles.find((item) => item.slug === card.slug);
-    if (!article) throw new Error(`Home page article not found: ${card.slug}`);
-    return { ...card, article, heading: article.title.split(":")[0]! };
-  });
-}
 
 type IconName = (typeof FEATURES)[number]["icon"] | (typeof RESULT_NOTES)[number]["icon"];
 
@@ -428,16 +422,16 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="home-article-grid">
-          {homeArticles().map(({ slug, tag, tone, image, article, heading }) => (
-            <article className="home-article-card" data-band="night" key={slug}>
-              <div className={`home-article-card__image home-article-card__image--${tone}`}>
-                <img src={image} alt="" width={630} height={698} loading="lazy" decoding="async" />
-                <span>{tag}</span>
+          {homeArticles().map((card) => (
+            <article className="home-article-card" data-band="night" key={card.slug}>
+              <div className="home-article-card__image">
+                <img src={card.image} alt={card.imageAlt} width={630} height={698} loading="lazy" decoding="async" />
+                <span>{card.tag}</span>
               </div>
-              <h3>{heading}</h3>
-              <p>{firstSentences(article.description, 120)}</p>
-              <small>{articleDate(article.date)}</small>
-              <Link href={`/articles/${slug}`} aria-label={`Открыть статью ${article.title}`}>
+              <h3>{card.heading}</h3>
+              <p>{firstSentences(card.description, 120)}</p>
+              <small>{articleDate(card.date)}</small>
+              <Link href={`/articles/${card.slug}`} aria-label={`Открыть статью ${card.title}`}>
                 <span>Читать статью</span><span aria-hidden="true">→</span>
               </Link>
             </article>
