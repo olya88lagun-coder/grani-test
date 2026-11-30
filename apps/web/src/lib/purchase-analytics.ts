@@ -4,7 +4,7 @@ import type { PurchaseView } from "@/server/payments-service";
 
 const PREFIX = "grani-purchase-v2-";
 const QUEUE_AGE_MS = 7 * 24 * 60 * 60_000;
-type Delivery = { purchase: ConfirmedPurchase; state: "queued" | "sending" | "sent"; updatedAt: number };
+type Delivery = { purchase: ConfirmedPurchase; state: "queued" | "sending" | "sent"; updatedAt: number; ecommerceClaimed?: boolean };
 type PurchaseCandidate = Pick<PurchaseView, "id" | "status" | "free"> & { product: ConfirmedPurchase["product"] };
 type State = {
   win: Window;
@@ -149,7 +149,7 @@ async function deliver(state: State, original: Delivery): Promise<void> {
     }
     const ym = (state.win as Window & { ym?: (...args: unknown[]) => void }).ym;
     if (typeof ym !== "function") return;
-    const sending: Delivery = { ...entry, state: "sending", updatedAt: Date.now() };
+    const sending: Delivery = { ...entry, state: "sending", updatedAt: Date.now(), ecommerceClaimed: true };
     const generation = state.generation;
     // A reload can only respect the claim if it was saved before sending.
     if (!saveEntry(state, sending)) {
@@ -157,6 +157,14 @@ async function deliver(state: State, original: Delivery): Promise<void> {
       return;
     }
     try {
+      if (!entry.ecommerceClaimed) {
+        const win = state.win as Window & { dataLayer?: unknown[] };
+        const price = entry.purchase.amountKopecks / 100;
+        (win.dataLayer ??= []).push({ ecommerce: { currencyCode: entry.purchase.currency, purchase: {
+          actionField: { id: entry.purchase.id, revenue: price },
+          products: [{ id: entry.purchase.product, price, quantity: 1 }],
+        } } });
+      }
       ym(counter, "reachGoal", goalForProduct(entry.purchase.product), {
         order_price: entry.purchase.amountKopecks / 100, currency: entry.purchase.currency,
         product: entry.purchase.product, order_id: entry.purchase.id,
@@ -165,7 +173,7 @@ async function deliver(state: State, original: Delivery): Promise<void> {
         if (allowed(state.win) && generation === state.generation) saveEntry(state, { ...sending, state: "sent", updatedAt: Date.now() });
       });
     } catch {
-      if (allowed(state.win)) saveEntry(state, { ...entry, state: "queued", updatedAt: Date.now() });
+      if (allowed(state.win)) saveEntry(state, { ...sending, state: "queued", updatedAt: Date.now() });
     }
   };
   // Web Locks serialize the journal claim across tabs. Older browsers keep best-effort protection.

@@ -46,6 +46,26 @@ test("a paid full report is counted before generation using verified paid amount
   expect(JSON.stringify(win.ym!.mock.calls)).not.toContain("/report/private");
 });
 
+test("a confirmed purchase emits one ecommerce transaction across polling and reload", async () => {
+  const win = browser(); sdk(win);
+  await markPurchase(view()); await flushPurchaseGoals();
+  const expected = { ecommerce: { currencyCode: "RUB", purchase: {
+    actionField: { id: orderId, revenue: 169 },
+    products: [{ id: "full", price: 169, quantity: 1 }],
+  } } };
+  expect((win as unknown as { dataLayer: unknown[] }).dataLayer).toEqual([expected]);
+  const next = browser("all", win.localStorage); sdk(next); await markPurchase(view());
+  expect((next as unknown as { dataLayer?: unknown[] }).dataLayer ?? []).toEqual([]);
+});
+
+test("an SDK goal exception does not replay an already claimed ecommerce purchase", async () => {
+  const win = browser(); sdk(win);
+  win.ym!.mockImplementationOnce(() => { throw new Error("SDK dispatch failed"); });
+  await markPurchase(view()); await flushPurchaseGoals();
+  expect((win as unknown as { dataLayer: unknown[] }).dataLayer).toHaveLength(1);
+  expect(win.ym).toHaveBeenCalledTimes(2);
+});
+
 test.each(["pending", "canceled", "refunded"] as const)("%s does not even request purchase analytics", async status => {
   const win = browser(); sdk(win);
   await markPurchase(view({ status }));
@@ -63,6 +83,7 @@ test("free, owner and necessary-only visits never send purchase telemetry", asyn
   await markPurchase(view());
   expect(fetch).not.toHaveBeenCalled();
   expect(win.ym).not.toHaveBeenCalled();
+  expect((win as unknown as { dataLayer?: unknown[] }).dataLayer).toBeUndefined();
 });
 
 test("provider-excluded or malformed responses never become a sale", async () => {

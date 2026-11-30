@@ -42,6 +42,12 @@ for (const confirmed of [true, false]) {
         expect(goals[0]).toEqual([counter, "reachGoal", "purchase_full", {
           product: "full", order_price: 299, currency: "RUB", order_id: expect.stringMatching(/^order_[a-f0-9]{64}$/),
         }]);
+        expect(await page.evaluate(() => (window as Window & { dataLayer?: unknown[] }).dataLayer)).toEqual([
+          { ecommerce: { currencyCode: "RUB", purchase: {
+            actionField: { id: (goals[0]![3] as { order_id: string }).order_id, revenue: 299 },
+            products: [{ id: "full", price: 299, quantity: 1 }],
+          } } },
+        ]);
         for (const reopen of [() => page.reload(), () => page.goto(purchaseUrl)]) {
           const lookup = page.waitForResponse(response => response.url().endsWith(analyticsUrl));
           await reopen();

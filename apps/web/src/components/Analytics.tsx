@@ -36,7 +36,7 @@ function loadMetrika(counter: number): void {
   script.onload = notifyAnalyticsReady;
   document.head.appendChild(script);
   // defer: просмотры отправляем сами, с очищенным адресом
-  ym(counter, "init", { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false });
+  ym(counter, "init", { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false, ecommerce: "dataLayer" });
 }
 
 function sendHit(pathname: string): void {
