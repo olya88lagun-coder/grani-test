@@ -14,13 +14,11 @@ export const metadata = publicMetadata({
   path: "/articles",
 });
 
-// Главная статья журнала — про саму модель; остальные идут сеткой с фильтром по рубрикам
-const FEATURED_SLUG = "big-five";
-
+// Верх журнала — самая свежая статья; остальные идут сеткой от новых к старым с фильтром по рубрикам
 export default function ArticlesPage() {
   const cards = getArticles().map(articleCard);
-  const featured = cards.find((card) => card.slug === FEATURED_SLUG) ?? cards[0];
-  const rest = cards.filter((card) => card !== featured);
+  const featured = cards[0];
+  const rest = cards.slice(1);
   const dates = Object.fromEntries(cards.map((card) => [card.slug, articleDate(card.date)]));
 
   return (
