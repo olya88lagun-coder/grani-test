@@ -479,7 +479,73 @@ const NYE_SU_ROUNDS_DRASGOW_2012: Source = {
   note: "интересы связаны с результатами и продолжением деятельности; соответствие интересов среде связано с результатами сильнее одних интересов",
 };
 
+const VERGAUWE_WILLE_FEYS_DEFRUYT_2014: Source = {
+  authors: "Jasmine Vergauwe, Bart Wille, Marjolein Feys, Filip De Fruyt",
+  year: 2014,
+  title: "Fear of Being Exposed: The Trait-Relatedness of the Impostor Phenomenon and its Relevance in the Work Context",
+  journal: "Journal of Business and Psychology",
+  url: "https://doi.org/10.1007/s10869-014-9382-5",
+  note: "феномен самозванца устойчиво связан с чертами (сильнее всего с эмоциональной чувствительностью) и заметен именно в рабочем контексте",
+};
+
+const BERNARD_DOLLINGER_RAMANIAH_2002: Source = {
+  authors: "Natalie S. Bernard, Stephen J. Dollinger, Nerella V. Ramaniah",
+  year: 2002,
+  title: "Applying the Big Five Personality Factors to the Impostor Phenomenon",
+  journal: "Journal of Personality Assessment",
+  url: "https://doi.org/10.1207/s15327752jpa7802_07",
+  note: "ощущение «я недостаточно хорош» связано прежде всего с нейротизмом, а не с реальными способностями",
+};
+
+const MAYER_ROBERTS_BARSADE_2008: Source = {
+  authors: "John D. Mayer, Richard D. Roberts, Sigal G. Barsade",
+  year: 2008,
+  title: "Human Abilities: Emotional Intelligence",
+  journal: "Annual Review of Psychology",
+  url: "https://doi.org/10.1146/annurev.psych.59.103006.093646",
+  note: "различают эмоциональный интеллект как способность и смешанные модели, куда входят черты личности",
+};
+
+const OCONNOR_LITTLE_2003: Source = {
+  authors: "Raymond M. O'Connor Jr., Ian S. Little",
+  year: 2003,
+  title: "Revisiting the Predictive Validity of Emotional Intelligence: Self-Report versus Ability-Based Measures",
+  journal: "Personality and Individual Differences",
+  url: "https://doi.org/10.1016/s0191-8869(03)00038-2",
+  note: "самоотчётные опросники эмоционального интеллекта сильно пересекаются с Big Five, тесты-задачи — слабо",
+};
+
+const NIESS_ZACHER_2015: Source = {
+  authors: "Christiane Nieß, Hannes Zacher",
+  year: 2015,
+  title: "Openness to Experience as a Predictor and Outcome of Upward Job Changes into Managerial and Professional Positions",
+  journal: "PLOS ONE",
+  url: "https://doi.org/10.1371/journal.pone.0131115",
+  note: "открытость опыту и предсказывает переход на более высокие позиции, и растёт после такого перехода",
+};
+
+const JUDGE_HIGGINS_THORESEN_BARRICK_1999: Source = {
+  authors: "Timothy A. Judge, Chad A. Higgins, Carl J. Thoresen, Murray R. Barrick",
+  year: 1999,
+  title: "The Big Five Personality Traits, General Mental Ability, and Career Success Across the Life Span",
+  journal: "Personnel Psychology",
+  url: "https://doi.org/10.1111/j.1744-6570.1999.tb00174.x",
+  note: "добросовестность и эмоциональная устойчивость десятилетиями идут рядом с доходом и удовлетворённостью работой",
+};
+
+const WU_2016: Source = {
+  authors: "Chu-Hsiang Wu",
+  year: 2016,
+  title: "Personality Change via Work: A Job Demand–Control Model of Big-Five Personality Changes",
+  journal: "Journal of Vocational Behavior",
+  url: "https://doi.org/10.1016/j.jvb.2015.12.001",
+  note: "требования работы и степень свободы на ней связаны с постепенными изменениями черт",
+};
+
 export const ARTICLE_SOURCES: Readonly<Record<string, readonly Source[]>> = {
+  "sindrom-samozvantsa-i-lichnost": [VERGAUWE_WILLE_FEYS_DEFRUYT_2014, BERNARD_DOLLINGER_RAMANIAH_2002],
+  "emotsionalnyj-intellekt-i-lichnost": [MAYER_ROBERTS_BARSADE_2008, OCONNOR_LITTLE_2003],
+  "smena-raboty-i-lichnost": [NIESS_ZACHER_2015, JUDGE_HIGGINS_THORESEN_BARRICK_1999, WU_2016],
   "vybor-professii-po-lichnosti": [LARSON_ROTTINGHAUS_BORGEN_2002, NYE_SU_ROUNDS_DRASGOW_2012],
   "kak-opisat-sebya": [GOLDBERG_1992, FLEESON_2001],
   "lichnost-i-samoznanie": [WILSON_DUNN_2004, FLEESON_2001],
