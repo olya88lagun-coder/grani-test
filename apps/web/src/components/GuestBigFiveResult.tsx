@@ -4,6 +4,7 @@ import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { GemPortrait } from "@/components/GemPortrait";
+import { GoalOnView } from "@/components/GoalOnView";
 import { ScaleMeter } from "@/components/ScaleMeter";
 import type { GuestBigFiveView } from "@/lib/guest-big-five-result";
 import { gemAssetDir } from "@/lib/gem-assets";
@@ -27,6 +28,7 @@ export function GuestBigFiveResult({
 
   return (
     <section className={styles.result} data-testid="guest-big-five-result" aria-labelledby="guest-result-title">
+      <GoalOnView goal="result_view" />
       <div className={styles.hero}>
         <header className={styles.header}>
           <p className={styles.eyebrow}>Твой результат</p>

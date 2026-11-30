@@ -215,10 +215,18 @@ export function reachGoalOnce(goal: Goal): void {
 
 type Ym = (id: number, method: string, ...args: unknown[]) => void;
 
-export function reachGoal(goal: Goal, params?: Record<string, string | number>): void {
-  const win = (globalThis as { window?: { location: Location; ym?: Ym; localStorage?: Storage; navigator?: Navigator } }).window;
+export function reachMetrikaGoal(goal: Goal, params?: Record<string, string | number>): boolean {
+  const win = (globalThis as { window?: { location: Location; ym?: Ym } }).window;
   const counter = win?.location && metrikaCounterId(win.location.origin);
-  if (counter) win.ym?.(counter, "reachGoal", goal, params);
+  if (!counter || !win?.ym) return false;
+  win.ym(counter, "reachGoal", goal, params);
+  return true;
+}
+
+export function reachGoal(goal: Goal, params?: Record<string, string | number>): boolean {
+  const win = (globalThis as { window?: { location: Location; ym?: Ym; localStorage?: Storage; navigator?: Navigator } }).window;
+  const sent = reachMetrikaGoal(goal, params);
   // Свой счётчик шагов не зависит от согласия на cookie: он не хранит ничего, кроме числа за день
   if (isFunnelStep(goal) && win?.navigator?.sendBeacon && !(win.localStorage && isOwnerDevice(win.localStorage))) win.navigator.sendBeacon("/api/funnel", goal);
+  return sent;
 }
