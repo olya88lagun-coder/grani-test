@@ -542,7 +542,25 @@ const WU_2016: Source = {
   note: "требования работы и степень свободы на ней связаны с постепенными изменениями черт",
 };
 
+const GAJENDRAN_HARRISON_2007: Source = {
+  authors: "Ravi S. Gajendran, David A. Harrison",
+  year: 2007,
+  title: "The good, the bad, and the unknown about telecommuting: Meta-analysis of psychological mediators and individual consequences.",
+  journal: "Journal of Applied Psychology",
+  url: "https://doi.org/10.1037/0021-9010.92.6.1524",
+  note: "средние связи удалённой работы с самостоятельностью, конфликтом работы и семьи и отношениями с коллегами",
+};
+
+const ANDERSON_KAPLAN_VEGA_2014: Source = {
+  authors: "Amanda J. Anderson, Seth A. Kaplan, Ronald P. Vega",
+  year: 2014,
+  title: "The impact of telework on emotional experience: When, and for whom, does telework improve daily affective well-being?",
+  journal: "European Journal of Work and Organizational Psychology",
+  url: "https://doi.org/10.1080/1359432x.2014.966086",
+  note: "сравнение рабочих переживаний одних сотрудников дома и в офисе; индивидуальные различия и границы переноса результатов",
+};
 export const ARTICLE_SOURCES: Readonly<Record<string, readonly Source[]>> = {
+  "udalennaya-rabota-i-lichnost": [GAJENDRAN_HARRISON_2007, ANDERSON_KAPLAN_VEGA_2014],
   "sindrom-samozvantsa-i-lichnost": [VERGAUWE_WILLE_FEYS_DEFRUYT_2014, BERNARD_DOLLINGER_RAMANIAH_2002],
   "emotsionalnyj-intellekt-i-lichnost": [MAYER_ROBERTS_BARSADE_2008, OCONNOR_LITTLE_2003],
   "smena-raboty-i-lichnost": [NIESS_ZACHER_2015, JUDGE_HIGGINS_THORESEN_BARRICK_1999, WU_2016],
