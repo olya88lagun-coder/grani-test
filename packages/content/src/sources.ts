@@ -559,6 +559,15 @@ const ANDERSON_KAPLAN_VEGA_2014: Source = {
   url: "https://doi.org/10.1080/1359432x.2014.966086",
   note: "сравнение рабочих переживаний одних сотрудников дома и в офисе; индивидуальные различия и границы переноса результатов",
 };
+const HARRIS_VAZIRE_2016: Source = {
+  authors: "Kelci Harris, Simine Vazire",
+  year: 2016,
+  title: "On friendship development and the Big Five personality traits",
+  journal: "Social and Personality Psychology Compass",
+  url: "https://doi.org/10.1111/spc3.12287",
+  note: "обзор связей черт с возникновением, поддержанием и завершением дружбы; не формула совместимости",
+};
+
 export const ARTICLE_SOURCES: Readonly<Record<string, readonly Source[]>> = {
   "udalennaya-rabota-i-lichnost": [GAJENDRAN_HARRISON_2007, ANDERSON_KAPLAN_VEGA_2014],
   "sindrom-samozvantsa-i-lichnost": [VERGAUWE_WILLE_FEYS_DEFRUYT_2014, BERNARD_DOLLINGER_RAMANIAH_2002],
@@ -588,6 +597,7 @@ export const ARTICLE_SOURCES: Readonly<Record<string, readonly Source[]>> = {
   "otkrytost-opytu": [DEYOUNG_2007, SOTO_2019, ROBERTS_2006],
   "rezultaty-big-five": [ROBERTS_DELVECCHIO_2000, ROBERTS_2006, SOTO_2019],
   "ekstravert-introvert": [LUCAS_2000, DEYOUNG_2007, CHEEK_BUSS_1981],
+  "druzhba-i-cherty": [HARRIS_VAZIRE_2016, VAZIRE_2010],
   "kak-menya-vidyat": [VAZIRE_2010, CONNELLY_ONES_2010],
   "sovmestimost-par": [DYRENFORTH_2010, MALOUFF_2010],
   "test-sovmestimosti-dlya-dvoikh": [DYRENFORTH_2010, MALOUFF_2010],
