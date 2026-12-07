@@ -9,9 +9,9 @@ import { TrustBlock } from "@/components/TrustBlock";
 import { publicMetadata } from "@/lib/seo";
 
 const DESCRIPTION =
-  "Тест, тип и пять шкал — бесплатно. Платно — три главных разбора по результату: полный портрет личности, карта совместимости пары и личный разбор типа привязанности.";
+  "Платный разбор личности по Big Five за 299 ₽: сильные стороны, слепые зоны и советы по общению. Сначала пройдите бесплатный тест из 50 вопросов.";
 
-export const metadata = publicMetadata({ title: "Платные разборы личности и цены", description: DESCRIPTION, path: "/pricing" });
+export const metadata = publicMetadata({ title: "Платный разбор личности по Big Five за 299 ₽", description: DESCRIPTION, path: "/pricing" });
 
 const FULL_SECTIONS = [
   "Портрет: как сочетаются твои черты",
