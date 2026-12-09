@@ -64,7 +64,7 @@ for (const width of [320, 390, 1024, 1440]) {
       expect(box!.height).toBeLessThanOrEqual(868);
       if (width <= 390) expect(box!.width).toBeLessThanOrEqual(300);
       await banner.screenshot({ path: testInfo.outputPath(`${name}-cookie-${width}.png`), scale: "css", style: "nextjs-portal { display: none; }" });
-      await banner.getByRole("button", { name: "Только необходимые" }).focus();
+      await banner.getByRole("button", { name: "Понятно" }).focus();
       await page.keyboard.press("Enter");
       await expect(banner).toBeHidden();
       if (width <= 1100) {

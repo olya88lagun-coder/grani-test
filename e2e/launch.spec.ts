@@ -65,13 +65,14 @@ test.describe("cookie banner", () => {
   // Без заранее сделанного выбора — как у нового посетителя
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("keeps compact, equal cookie choices across public page palettes", async ({ page }) => {
+  test("keeps a compact cookie notice across public page palettes", async ({ page }) => {
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       for (const route of ["/", "/pricing", "/types", "/compatibility", "/together", "/articles", "/test"]) {
         await page.goto(route);
         const banner = page.getByRole("dialog", { name: "Cookie" });
         await expect(banner).toBeVisible();
+        await expect(banner).toContainText("Мы используем cookie и Яндекс Метрику для аналитики");
         await page.evaluate(() => document.fonts.ready);
         const dimensions = await banner.evaluate(element => {
           const buttons = Array.from(element.querySelectorAll("button"));
@@ -91,10 +92,9 @@ test.describe("cookie banner", () => {
         if (width === 390) expect(dimensions.width).toBeLessThanOrEqual(300);
         expect(dimensions.right).toBeLessThanOrEqual(16);
         expect(dimensions.fontSize).toBeGreaterThanOrEqual(13);
-        expect(dimensions.buttons).toHaveLength(2);
+        expect(dimensions.buttons).toHaveLength(1);
         expect(dimensions.buttons[0]!.height).toBeGreaterThanOrEqual(44);
-        expect(dimensions.buttons[1]).toEqual(dimensions.buttons[0]);
-        await expect(banner.getByRole("link", { name: "политике" })).toHaveAttribute("href", "/privacy");
+        await expect(banner.getByRole("button", { name: "Понятно" })).toBeVisible();
         for (const button of await banner.getByRole("button").all()) {
           await button.focus();
           await expect(button).toBeFocused();
@@ -104,38 +104,29 @@ test.describe("cookie banner", () => {
     }
   });
 
-  test("scrolling leaves the cookie choice open until the visitor decides", async ({ page }) => {
-    const metrika: string[] = [];
-    page.on("request", (request) => {
-      if (request.url().includes("mc.yandex")) metrika.push(request.url());
-    });
+  test("scrolling leaves the cookie notice open until the visitor acknowledges it", async ({ page }) => {
     await page.goto("/");
     const banner = page.getByRole("dialog", { name: "Cookie" });
     await expect(banner).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 240));
     await expect(banner).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("grani-cookie-consent"))).toBeNull();
-    expect(metrika).toEqual([]);
-    await banner.getByRole("button", { name: "Только необходимые" }).click();
+    await banner.getByRole("button", { name: "Понятно" }).click();
     await expect(banner).toBeHidden();
-    expect(await page.evaluate(() => localStorage.getItem("grani-cookie-consent"))).toBe("necessary");
+    expect(await page.evaluate(() => localStorage.getItem("grani-cookie-consent"))).toBe("all");
   });
 
-  test("loads nothing until accepted and can be reopened from the footer", async ({ page }) => {
-    const metrika: string[] = [];
-    page.on("request", (request) => {
-      if (request.url().includes("mc.yandex")) metrika.push(request.url());
-    });
+  test("can be dismissed and reopened from the footer", async ({ page }) => {
     await page.goto("/");
     const banner = page.getByRole("dialog", { name: "Cookie" });
-    await banner.getByRole("button", { name: "Только необходимые" }).click();
+    await banner.getByRole("button", { name: "Понятно" }).click();
     await expect(banner).toBeHidden();
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(banner).toBeHidden();
     await page.getByRole("button", { name: "Настройки cookie" }).click();
     await expect(banner).toBeVisible();
-    expect(metrika).toEqual([]);
+    await expect(banner.getByRole("button", { name: "Понятно" })).toBeVisible();
   });
 });
 

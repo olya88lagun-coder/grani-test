@@ -13,6 +13,7 @@ import {
   sanitizePath,
   sanitizeReferrer,
   saveChoice,
+  shouldLoadMetrika,
   withLoginMark,
 } from "./analytics";
 
@@ -43,6 +44,30 @@ describe("cookie choice", () => {
     };
     expect(readChoice(broken)).toBeNull();
     expect(() => saveChoice(broken, "necessary")).not.toThrow();
+  });
+});
+
+describe("metrika load", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("loads on the live site without a cookie choice and still skips the owner device", () => {
+    const visitor = memoryStorage();
+    expect(shouldLoadMetrika("https://grani-test.ru", visitor)).toBe(true);
+    expect(shouldLoadMetrika("https://grani-test.ru", memoryStorage({ [CONSENT_KEY]: "necessary" }))).toBe(true);
+    expect(shouldLoadMetrika("https://grani-test.ru", memoryStorage({ [CONSENT_KEY]: "all" }))).toBe(true);
+    markOwnerDevice(visitor);
+    expect(shouldLoadMetrika("https://grani-test.ru", visitor)).toBe(false);
+  });
+
+  it("keeps a non-production origin off the live counter unless a separate test id is set", () => {
+    expect(shouldLoadMetrika("http://localhost:3000", memoryStorage())).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_METRIKA_TEST_ID", "12345678");
+    expect(shouldLoadMetrika("http://localhost:3000", memoryStorage())).toBe(true);
+    const owner = memoryStorage();
+    markOwnerDevice(owner);
+    expect(shouldLoadMetrika("http://localhost:3000", owner)).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_METRIKA_TEST_ID", String(METRIKA_ID));
+    expect(shouldLoadMetrika("http://localhost:3000", memoryStorage())).toBe(false);
   });
 });
 

@@ -15,9 +15,17 @@ describe("legal", () => {
     expect(names.some((n) => n.includes("YandexGPT") && n.includes("GigaChat"))).toBe(true);
   });
 
-  it("leaves Metrika out of the login consent because the cookie banner asks for it", () => {
+  it("leaves Metrika out of the login consent and describes it in the privacy policy", () => {
     expect(LOGIN_CONSENT_RECIPIENTS.map((r) => r.name)).not.toContain("Яндекс.Метрика");
     expect(LOGIN_CONSENT_RECIPIENTS).toHaveLength(DATA_RECIPIENTS.length - 1);
+    expect(DATA_RECIPIENTS.find((recipient) => recipient.name.includes("Метрика"))?.why).toBe("статистика посещений");
+    const privacy = readFileSync(new URL("../app/privacy/page.tsx", import.meta.url), "utf8");
+    const consent = readFileSync(new URL("../app/consent/page.tsx", import.meta.url), "utf8");
+    expect(privacy).toMatch(/Яндекс\.Метрик/);
+    expect(privacy).not.toContain("только с вашего согласия");
+    expect(privacy).not.toContain("«Принять»");
+    expect(consent).toContain("Яндекс.Метрика используется для аналитики посещений");
+    expect(consent).not.toContain("согласие даётся отдельно");
   });
 
   it("uses the new document versions", () => {
