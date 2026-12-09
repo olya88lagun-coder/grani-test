@@ -245,7 +245,7 @@ body:has(> main[data-night-entry]) .cookie-banner,
 }
 .cookie-banner p { margin: 0; }
 .cookie-banner a { color: var(--gold); }
-.cookie-banner .cookie-banner__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 6px; }
+.cookie-banner .cookie-banner__actions { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 6px; }
 .cookie-banner__actions .button { width: 100%; min-width: 0; min-height: 44px; padding: 6px 4px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--accent-ink); box-shadow: none; font-size: 12px; line-height: 1.15; font-weight: 600; white-space: normal; }
 .cookie-banner__actions .button:hover { background: var(--accent-hover); color: var(--accent-ink); }
 .cookie-banner :is(a, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }

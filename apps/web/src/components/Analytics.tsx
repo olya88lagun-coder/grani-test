@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ANALYTICS_READY_EVENT,
   analyticsHitPath,
   COOKIE_SETTINGS_EVENT,
-  isOwnerDevice,
   LOGIN_MARK,
   metrikaCounterId,
   notifyAnalyticsReady,
@@ -15,9 +13,10 @@ import {
   readChoice,
   sanitizeReferrer,
   saveChoice,
+  shouldLoadMetrika,
   type CookieChoice,
 } from "@/lib/analytics";
-import { flushPurchaseGoals, forgetPurchaseGoals } from "@/lib/purchase-analytics";
+import { flushPurchaseGoals } from "@/lib/purchase-analytics";
 
 type YmWindow = Window & { ym?: ((...args: unknown[]) => void) & { a?: unknown[][]; l?: number } };
 
@@ -79,11 +78,11 @@ export function Analytics() {
 
   useEffect(() => {
     const counter = metrikaCounterId(window.location.origin);
-    if (choice !== "all" || !counter || isOwnerDevice(window.localStorage)) return;
+    if (loaded.current || counter === null || !shouldLoadMetrika(window.location.origin, window.localStorage)) return;
     loadMetrika(counter);
     loaded.current = true;
     void flushPurchaseGoals();
-  }, [choice]);
+  }, []);
 
   useEffect(() => {
     if (choice === undefined) return;
@@ -97,31 +96,20 @@ export function Analytics() {
     document.body.classList.toggle("has-cookie-banner", open);
   }, [open]);
 
-  function decide(next: CookieChoice) {
-    saveChoice(window.localStorage, next);
-    if (next === "necessary") forgetPurchaseGoals();
+  function acknowledge() {
+    // «all» оставляет прежние цели, которые ждут этот выбор. Сам счётчик от кнопки не зависит.
+    saveChoice(window.localStorage, "all");
     setOpen(false);
-    // Загруженную Метрику не выгрузить — после отказа страница перезагружается без неё
-    if (next === "necessary" && loaded.current) {
-      window.location.reload();
-      return;
-    }
-    setChoice(next);
+    setChoice("all");
   }
 
   if (!open) return null;
   return (
     <div className="cookie-banner" data-band="night" role="dialog" aria-label="Cookie">
-      <p>
-        Cookie для работы сайта; Метрика — с согласия. Подробнее — в{" "}
-        <Link href="/privacy">политике</Link>.
-      </p>
+      <p>Мы используем cookie и Яндекс Метрику для аналитики</p>
       <div className="row cookie-banner__actions">
-        <button type="button" className="button" onClick={() => decide("all")}>
-          Принять
-        </button>
-        <button type="button" className="button button--ghost" onClick={() => decide("necessary")}>
-          Только необходимые
+        <button type="button" className="button" onClick={acknowledge}>
+          Понятно
         </button>
       </div>
     </div>

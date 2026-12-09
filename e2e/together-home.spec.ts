@@ -302,7 +302,7 @@ test("real Chrome 200-percent zoom, cookie banner and keyboard keep the active h
     const banner = page.getByRole("dialog", { name: "Cookie", exact: true });
     await expect(banner).toBeVisible();
     if (process.env.P1_CAPTURE === "1") await captureZoom("zoom-200-cookie");
-    await banner.getByRole("button", { name: "Только необходимые" }).focus();
+    await banner.getByRole("button", { name: "Понятно" }).focus();
     await page.keyboard.press("Enter");
     await expect(banner).toHaveCount(0);
     await page.locator(".tc-answer > summary").focus();

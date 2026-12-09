@@ -126,6 +126,11 @@ export function isOwnerDevice(storage: StorageLike): boolean {
   }
 }
 
+// Счётчик грузится сразу, без баннера. Нет номера (чужой стенд без тестового счётчика) или это устройство владельца — не грузим.
+export function shouldLoadMetrika(origin: string, storage: StorageLike): boolean {
+  return metrikaCounterId(origin) !== null && !isOwnerDevice(storage);
+}
+
 export function markOwnerDevice(storage: StorageLike): void {
   try {
     storage.setItem(OWNER_DEVICE_KEY, "1");
