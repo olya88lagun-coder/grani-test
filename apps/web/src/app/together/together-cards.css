@@ -50,3 +50,16 @@
 .tc-season__teasers { display: grid; gap: 6px; margin: 4px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
 .tc-details > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .tc-details[open] > summary { margin-bottom: 14px; }
+
+/* Статус — рядом с действием, до открытия формы. Не полагаемся только на цвет. */
+.tc-intro-step { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+.tc-partner-status, .tc-wait-status { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+.tc-partner-status { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px; }
+.tc-status-dot { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: currentColor; margin-top: 6px; opacity: .55; }
+.tc-partner-status[data-partner-status="answered"] .tc-status-dot, .tc-wait-status .tc-status-dot { background: #266748; opacity: 1; }
+.tc-wait-status { font-weight: 600; margin: 0; }
+.tc-wait-actions { display: grid; gap: 12px; }
+.tc-check-message { font-size: 14px; line-height: 1.55; color: var(--ink-soft); margin: 0; }
+.tc-wait-secondary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: 8px; }
+.tc-wait-secondary .button { white-space: normal; min-width: 0; text-align: center; }
+.tc-count-over { color: var(--danger); font-weight: 600; }

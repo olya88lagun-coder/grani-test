@@ -37,6 +37,7 @@ export type HistoryItem = {
   position: number;
   title: string;
   prompt: string;
+  fields: CardSnapshot["fields"];
   outcome: "revealed" | "skipped";
   mine: { fields: AnswerFields; revision: number } | null;
   partner: { status: "none" | "answered" | "skipped"; fields?: AnswerFields; edited?: boolean };
@@ -68,6 +69,7 @@ export async function listHistory(
       position: view.position,
       title: view.snapshot.title,
       prompt: view.snapshot.prompt,
+      fields: view.snapshot.fields,
       outcome: view.state === "revealed" ? "revealed" : "skipped",
       mine: view.mine ? { fields: view.mine.fields, revision: view.mine.revision } : null,
       partner: view.partner,
