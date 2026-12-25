@@ -26,6 +26,11 @@ describe("session tokens", () => {
 });
 
 describe("vk state tokens", () => {
+  test("round-trips the optional pair intent", async () => {
+    const payload = { state: "st-1", codeVerifier: "ver-1", pairIntent: true } as const;
+    expect(await verifyVkState(await signVkState(payload, SECRET), SECRET)).toEqual(payload);
+  });
+
   test("round-trip the state and verifier", async () => {
     const payload = { state: "st-1", codeVerifier: "ver-1" };
 
