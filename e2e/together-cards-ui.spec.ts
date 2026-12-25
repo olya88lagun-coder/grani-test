@@ -33,18 +33,25 @@ test("two people play cards on the screens: wait, reveal, edit flag, continue, s
   await expect(anna.getByRole("heading", { name: "Замечать хорошее" })).toBeVisible();
   await expect(anna.getByText("Знакомство с пространством", { exact: true })).toBeVisible();
   await expect(anna.getByRole("progressbar")).toHaveCount(0);
+  await expect(anna.getByText("Вводная 1 из 3")).toBeVisible();
+  await expect(anna.locator("[data-partner-status=none]")).toBeVisible();
+  await anna.getByRole("button", { name: "История карточек" }).click();
+  await expect(anna.getByText("История ещё впереди. Здесь появятся раскрытые и пропущенные карточки.")).toBeVisible();
 
   // Аня отвечает; Борис видит только статус, текст до его ответа не приходит ни в сеть, ни в страницу
   await openCurrentQuestion(anna);
   await anna.getByLabel(/Какой небольшой поступок/).fill(secret);
   await anna.getByRole("button", { name: "Отправить ответ" }).click();
   await expect(anna.getByRole("heading", { name: "Ваш ответ на месте" })).toBeVisible();
+  await anna.getByRole("button", { name: "Проверить ответы" }).click();
+  await expect(anna.getByText("Ответа партнёра пока нет. Возвращайтесь, когда вам удобно.")).toBeVisible();
 
   const borisCurrent = boris.waitForResponse((response) => response.url().endsWith("/api/together/cards/current") && response.request().method() === "GET");
   await boris.reload();
   expect(await (await borisCurrent).text()).not.toContain(secret);
-  await openCurrentQuestion(boris);
   await expect(boris.getByText(/ответ есть\. Текст откроется/)).toBeVisible();
+  await expect(boris.locator(".tc-answer textarea")).toBeHidden();
+  await openCurrentQuestion(boris);
   expect(await boris.content()).not.toContain(secret);
 
   // Борис отвечает: ему сразу открывается итог; Аня после проверки видит тот же итог, а не следующую карточку
@@ -65,6 +72,8 @@ test("two people play cards on the screens: wait, reveal, edit flag, continue, s
   }
   await anna.getByRole("button", { name: "Проверить ответы" }).click();
   await expect(anna.getByText("Борис ответил")).toBeVisible();
+  await expect(anna.getByText("Карточка 1 · ответы открыты")).toBeVisible();
+  await anna.getByRole("button", { name: "Скрыть историю" }).click();
 
   // Выбор для книги сохраняется и не ставит партнёру отметку «изменено»
   // Галочка меняется только после ответа сервера, поэтому click и ожидание, а не check()
@@ -176,4 +185,27 @@ test("an edit that started before the reveal is not silently turned into an edit
   await anna.getByRole("button", { name: "Сохранить изменения" }).click();
   await expect(anna.getByText(/партнёр увидел прежний текст, а ваша правка отмечена как изменение/)).toBeVisible();
   await expect(anna.getByText("Исправленный вариант Ани")).toBeVisible();
+});
+
+
+test("history displays every text field from the original card without exposing skipped partner answers", async ({ browser }) => {
+  const anna = await signedIn(browser, uniqueName("Анна"));
+  const boris = await signedIn(browser, uniqueName("Борис"));
+  await pair(anna, boris);
+  const fields = [{ id: "idea", type: "short_text", label: "Идея", required: true }, { id: "when", type: "short_text", label: "Когда", required: false }, { id: "share", type: "boolean", label: "Для книги", required: false }];
+  await anna.route("**/api/together/history", (route) => route.fulfill({ json: { ok: true, items: [
+    { id: "multi", position: 2, title: "Наш ритуал", prompt: "Что попробуем?", fields, outcome: "revealed", mine: { fields: { idea: "Гулять вечером", when: "В субботу", share: true }, revision: 1 }, partner: { status: "answered", fields: { idea: "Пить чай вместе", when: "По воскресеньям" } } },
+    { id: "skipped", position: 1, title: "Пропущенный ритуал", prompt: "Что попробуем?", fields, outcome: "skipped", mine: { fields: { idea: "Только мой текст" }, revision: 1 }, partner: { status: "answered", fields: { idea: "Не показывать" } } },
+  ], next: null } }));
+  await anna.goto("/together");
+  await anna.getByRole("button", { name: "История карточек" }).click();
+  await anna.getByRole("button", { name: /Наш ритуал/ }).click();
+  const dialog = anna.getByRole("dialog", { name: "Наш ритуал" });
+  for (const text of ["Гулять вечером", "В субботу", "Пить чай вместе", "По воскресеньям"]) await expect(dialog.getByText(text, { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Для книги")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Закрыть", exact: true }).click();
+  await anna.getByRole("button", { name: /Пропущенный ритуал/ }).click();
+  const skipped = anna.getByRole("dialog", { name: "Пропущенный ритуал" });
+  await expect(skipped.getByText("Только мой текст")).toBeVisible();
+  await expect(skipped.getByText("Не показывать")).toHaveCount(0);
 });

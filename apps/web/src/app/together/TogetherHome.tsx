@@ -18,8 +18,8 @@ type Props = {
 };
 
 const activityLabels: Record<TogetherHomeView["activity"], string> = {
-  loading: "Ваш следующий разговор", available: "Один вопрос для вас двоих", waiting: "Пауза до ответа партнёра",
-  revealed: "Теперь можно обсудить вдвоём", skipped: "Можно идти дальше", payment_locked: "Продолжение маршрута",
+  loading: "Ваш следующий разговор", available: "Один вопрос для вас двоих", waiting: "Ваш ответ сохранён",
+  revealed: "Разговор открыт для двоих", skipped: "Можно идти дальше", payment_locked: "Продолжение маршрута",
   month_locked: "Следующая тема", error: "Ваш следующий разговор", gone: "Проверяем пространство", none: "Ваш маршрут",
 };
 
@@ -31,7 +31,7 @@ export function TogetherHome({ view, firstName, pairNames, accessUntil, activity
         <div>
           <p className={`eyebrow ${styles.overline}`}>Ваше пространство · Вдвоём</p>
           <h1>{pairNames || firstName ? `${pairNames || firstName}, приятно видеть вас!` : "Приятно видеть вас вдвоём!"}</h1>
-          <p className={styles.intro}>Ваше пространство для честных разговоров, новых открытий и тёплых моментов. Здесь только вы вдвоём.</p>
+          <p className={styles.intro}>Ваши разговоры и маленькие свидания — в удобном для вас темпе.</p>
         </div>
       <div className={styles.context}>
         <TogetherMark className={styles.mark} />
@@ -71,13 +71,13 @@ export function TogetherHome({ view, firstName, pairNames, accessUntil, activity
           </div>
         </section>}
       </div>
+      {view.sectionsAvailability.care && care}
         <section className={styles.moments} aria-labelledby="home-moments-title">
           <p className="eyebrow">Сохранённые моменты</p>
           <h2 id="home-moments-title">Пока здесь тихо</h2>
           <p className={styles.secondaryCopy}>Функция сохранения появится позже — для ответов, идей и планов, которые захочется оставить на память.</p>
           <svg className={styles.momentsBook} viewBox="0 0 260 110" aria-hidden="true"><path d="M130 96V44q-45-29-93-9L12 84q68-22 118 12Zm0 0V44q45-29 93-9l25 49q-68-22-118 12ZM17 91q62-12 113 9 51-21 113-9M130 24c-21-27-43 3 0 33 43-30 21-60 0-33Z"/></svg>
         </section>
-      {view.sectionsAvailability.care && care}
       <details className={styles.details} data-space-settings>
         <summary><span>Дополнительно</span><span className={styles.settingsHint}>Доступ, рекомендации, выход и документы</span></summary>
         <div className={styles.detailsBody}>

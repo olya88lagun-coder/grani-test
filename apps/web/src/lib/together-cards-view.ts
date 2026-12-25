@@ -28,6 +28,7 @@ export type HistoryItem = {
   position: number;
   title: string;
   prompt: string;
+  fields?: CardFieldView[];
   outcome: "revealed" | "skipped";
   mine: { fields: AnswerValues; revision: number } | null;
   partner: { status: "none" | "answered" | "skipped"; fields?: AnswerValues; edited?: boolean };

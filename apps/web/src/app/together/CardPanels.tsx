@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { lockTitle, partnerStatusText, type AnswerValues, type CardLockView, type CardView } from "@/lib/together-cards-view";
+import { lockTitle, partnerStatusText, type AnswerValues, type CardFieldView, type CardLockView, type CardView } from "@/lib/together-cards-view";
 import { SeasonRoadmap } from "./SeasonRoadmap";
 import { ReplyOpening } from "./ReplyOpening";
 
@@ -11,6 +11,7 @@ export function CardHeader({ card }: { card: CardView }) {
     <header className="stack">
       <p className="eyebrow">
         Карточка {card.position} · {card.estimatedMinutes} мин
+        {card.kind === "intro" && <span className="tc-intro-step">Вводная {card.position} из 3</span>}
       </p>
       <h2 className={compact ? "eyebrow tc-card-title" : "display tc-title"} tabIndex={-1} data-card-heading>{card.title}</h2>
       <p className={compact ? "lead tc-question" : "lead"}>{card.prompt}</p>
@@ -19,8 +20,8 @@ export function CardHeader({ card }: { card: CardView }) {
 }
 
 // Тексты ответа по подписям из снимка карточки; пустые поля не показываем
-function AnswerTexts({ card, values }: { card: CardView; values: AnswerValues }) {
-  const fields = card.fields.filter((field) => field.type === "short_text" && typeof values[field.id] === "string");
+export function AnswerTexts({ fields: schema, values }: { fields: readonly CardFieldView[]; values: AnswerValues }) {
+  const fields = schema.filter((field) => field.type === "short_text" && typeof values[field.id] === "string" && String(values[field.id]).trim() !== "");
   return (
     <div className="stack">
       {fields.map((field) => (
@@ -59,6 +60,9 @@ export function AnswerForm({ card, values, onChange, onSubmit, working, fieldErr
         const value = typeof values[field.id] === "string" ? String(values[field.id]) : "";
         const long = field.id === "answer" || (field.maxLength ?? 0) > 200;
         const id = `tc-field-${field.id}`;
+        const count = [...value].length;
+        const overLimit = field.maxLength !== undefined && count > field.maxLength;
+        const countId = field.maxLength ? `${id}-count` : undefined;
         return (
           <div key={field.id} className="stack buy-form">
             <label className={`buy-form__label${field.label.trim() === card.prompt.trim() ? " tc-label-hidden" : ""}`} htmlFor={id}>
@@ -66,11 +70,11 @@ export function AnswerForm({ card, values, onChange, onSubmit, working, fieldErr
               {!field.required && " (необязательно)"}
             </label>
             {long ? (
-              <textarea id={id} className="buy-form__input tc-textarea" rows={3} required={field.required} aria-invalid={fieldError ? true : undefined} value={value} onChange={(event) => onChange({ ...values, [field.id]: event.target.value })} />
+              <textarea id={id} className="buy-form__input tc-textarea" rows={3} required={field.required} aria-invalid={fieldError || overLimit ? true : undefined} aria-describedby={countId} value={value} onChange={(event) => onChange({ ...values, [field.id]: event.target.value })} />
             ) : (
-              <input id={id} className="buy-form__input" required={field.required} aria-invalid={fieldError ? true : undefined} value={value} onChange={(event) => onChange({ ...values, [field.id]: event.target.value })} />
+              <input id={id} className="buy-form__input" required={field.required} aria-invalid={fieldError || overLimit ? true : undefined} aria-describedby={countId} value={value} onChange={(event) => onChange({ ...values, [field.id]: event.target.value })} />
             )}
-            {field.maxLength && <p className="buy-form__hint">{[...value].length} из {field.maxLength}</p>}
+            {field.maxLength && <p id={countId} className={`buy-form__hint${overLimit ? " tc-count-over" : ""}`}>{count} из {field.maxLength}{overLimit ? " · сократите ответ" : ""}</p>}
           </div>
         );
       })}
@@ -83,27 +87,32 @@ export function AnswerForm({ card, values, onChange, onSubmit, working, fieldErr
 
 export function PartnerStatus({ card, partnerName }: { card: CardView; partnerName: string }) {
   return (
-    <p className="muted" role="status">
-      {partnerStatusText(card.partner.status, partnerName)}
-    </p>
+    <div className="tc-partner-status" data-partner-status={card.partner.status} role="status">
+      <span className="tc-status-dot" aria-hidden="true" />
+      <span>{partnerStatusText(card.partner.status, partnerName)}</span>
+    </div>
   );
 }
 
-type WaitingProps = { card: CardView; partnerName: string; working: boolean; onEdit: () => void; onDelete: () => void; onCheck: () => void; onSkip: () => void };
+type WaitingProps = { card: CardView; partnerName: string; working: boolean; checking: boolean; checkMessage: string | null; pollExhausted: boolean; onEdit: () => void; onDelete: () => void; onCheck: () => void; onSkip: () => void };
 
-export function WaitingPanel({ card, partnerName, working, onEdit, onDelete, onCheck, onSkip }: WaitingProps) {
+export function WaitingPanel({ card, partnerName, working, checking, checkMessage, pollExhausted, onEdit, onDelete, onCheck, onSkip }: WaitingProps) {
   return (
     <div className="stack">
       <section className="tc-paper stack" aria-live="polite">
+        <p className="tc-wait-status"><span className="tc-status-dot" aria-hidden="true" /> Ваш ответ сохранён · ждём партнёра</p>
         <h3 className="display tc-sub">Ваш ответ на месте</h3>
-        <p>Когда {partnerName} ответит, здесь откроются оба ответа. Можно вернуться позже.</p>
-        {card.mine && <AnswerTexts card={card} values={card.mine.fields} />}
+        <p>Когда {partnerName} ответит, здесь откроются оба ответа. Можно спокойно закрыть страницу и вернуться позже.</p>
+        {card.mine && <AnswerTexts fields={card.fields} values={card.mine.fields} />}
       </section>
-      <div className="tc-actions">
-        <button type="button" className="button button--ghost" disabled={working} onClick={onEdit}>Изменить ответ</button>
-        <button type="button" className="button button--ghost" disabled={working} onClick={onDelete}>Удалить ответ</button>
-        <button type="button" className="button" disabled={working} onClick={onCheck}>Проверить ответы</button>
-        <button type="button" className="button button--ghost" disabled={working} onClick={onSkip}>Пропустить карточку</button>
+      <div className="tc-wait-actions">
+        <button type="button" className="button button--block" disabled={working || checking} onClick={onCheck}>{checking ? "Проверяем…" : "Проверить ответы"}</button>
+        <p className="tc-check-message" role="status">{checking ? "Уточняем статус ответа…" : checkMessage ?? (pollExhausted ? "Автопроверка на паузе. Проверьте ответы вручную или вернитесь позже." : "Пока вкладка открыта, статус проверяется автоматически.")}</p>
+        <div className="tc-actions tc-wait-secondary">
+          <button type="button" className="button button--ghost" disabled={working || checking} onClick={onEdit}>Изменить ответ</button>
+          <button type="button" className="button button--ghost" disabled={working || checking} onClick={onDelete}>Удалить ответ</button>
+          <button type="button" className="button button--ghost" disabled={working || checking} onClick={onSkip}>Пропустить карточку</button>
+        </div>
       </div>
     </div>
   );
@@ -131,7 +140,7 @@ export function RevealPanel({ card, animate, partnerName, working, doneIntent, o
       <ReplyOpening animate={animate}>
         <section className="tc-paper stack">
           <p className="eyebrow">Ваш ответ{mine && mine.revision > 1 ? " · изменён" : ""}</p>
-          {mine && <AnswerTexts card={card} values={mine.fields} />}
+          {mine && <AnswerTexts fields={card.fields} values={mine.fields} />}
           {mine && booleans.length > 0 && (
             <div className="stack">
               {booleans.map((field) => (
@@ -147,16 +156,17 @@ export function RevealPanel({ card, animate, partnerName, working, doneIntent, o
         </section>
         <section className="tc-paper stack">
           <p className="eyebrow">{partnerName}{partner.edited ? " · изменено" : ""}</p>
-          {partner.fields && <AnswerTexts card={card} values={partner.fields} />}
+          {partner.fields && <AnswerTexts fields={card.fields} values={partner.fields} />}
         </section>
       </ReplyOpening>
       <section className="tc-paper stack">
-        <p className="eyebrow">Маленький шаг</p>
+        <p className="eyebrow">Маленький шаг для двоих</p>
         <p className="tc-flow">{card.jointAction}</p>
         <label className="choice">
           <input type="checkbox" checked={alreadyDone || doneIntent} disabled={alreadyDone || working} onChange={(event) => onDoneIntent(event.target.checked)} />
           <span>Сделали вместе</span>
         </label>
+        <p className="buy-form__hint">Отметка сохранится после нажатия «Продолжить». Если пока не сделали — можно идти дальше без неё.</p>
         {partner.done && <p className="muted">Отметка {partnerName}: действие сделано.</p>}
       </section>
       <button type="button" className="button button--block" disabled={working} onClick={onContinue}>Продолжить</button>
@@ -174,7 +184,7 @@ export function SkippedPanel({ card, working, onContinue }: { card: CardView; wo
         {card.mine && (
           <div className="stack">
             <p className="eyebrow">Только вам</p>
-            <AnswerTexts card={card} values={card.mine.fields} />
+            <AnswerTexts fields={card.fields} values={card.mine.fields} />
           </div>
         )}
       </section>

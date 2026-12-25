@@ -143,7 +143,7 @@ describe("listHistory", () => {
       [second, "skipped"],
       [first, "revealed"],
     ]);
-    expect(result.items[1]).toMatchObject({ mine: { fields: { answer: "Аня-1" } }, partner: { status: "answered", fields: { answer: "Борис-1" } } });
+    expect(result.items[1]).toMatchObject({ fields: expect.arrayContaining([expect.objectContaining({ id: "answer", type: "short_text" })]), mine: { fields: { answer: "Аня-1" } }, partner: { status: "answered", fields: { answer: "Борис-1" } } });
     expect(result.items[0]).toMatchObject({ mine: null, partner: { status: "answered" } });
     expect(JSON.stringify(result)).not.toContain(SECRET);
     expect(result.next).toBeNull();

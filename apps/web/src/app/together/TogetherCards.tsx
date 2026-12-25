@@ -62,6 +62,8 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
   const [dialog, setDialog] = useState<"skip" | "delete" | null>(null);
   const [pollRound, setPollRound] = useState(0);
   const [pollExhausted, setPollExhausted] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [careRevision, setCareRevision] = useState(0);
   const [careRefresh, setCareRefresh] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -93,7 +95,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
       setLoad("ready");
       setCareRefresh((revision) => revision + 1);
       if (clearError) setError(null);
-      return;
+      return next;
     }
     focusAfterLoad.current = false;
     const failure = cardFailure(result.status, result.body.error ?? "");
@@ -154,6 +156,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
   const cardState = card?.state;
   useEffect(() => {
     setDialog(null);
+    setCheckMessage(null);
   }, [cardState, cardId]);
 
   // После успешного «Продолжить» фокус переходит на заголовок следующего вопроса
@@ -183,6 +186,19 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
       await run();
     } finally {
       setWorking(false);
+    }
+  }
+
+  async function checkWaiting() {
+    if (working || checking) return;
+    setChecking(true);
+    setCheckMessage(null);
+    setPollRound((round) => round + 1);
+    try {
+      const next = await reload(true);
+      if (next?.state === "waiting") setCheckMessage("Ответа партнёра пока нет. Возвращайтесь, когда вам удобно.");
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -265,7 +281,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
     pairNames={space.members.map((member) => member.displayName.trim().split(/\s+/)[0]).filter(Boolean).join(" и ")}
     accessUntil={space.access.accessUntil}
     activity={activity}
-    history={<CardHistory partnerName={partnerName} onFailure={fail} />}
+    history={<CardHistory partnerName={partnerName} onFailure={fail} refreshKey={`${progress?.done ?? 0}:${careRevision}`} />}
     care={<CareCard refreshKey={careRevision} backgroundRefreshKey={careRefresh} />}
     renew={renew}
     extras={extras}
@@ -312,9 +328,9 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
             {!card.locked && card.state === "answer" && (
               <>
                 <p className="muted">Ответы откроются, когда ответят оба. До этого партнёр видит только статус.</p>
+                <PartnerStatus card={card} partnerName={partnerName} />
                 <AnswerDisclosure key={card.id}>
                   <div className="stack tc-answer-body">
-                    <PartnerStatus card={card} partnerName={partnerName} />
                     <AnswerForm card={card} values={values} onChange={setValues} onSubmit={() => submit(values)} working={working} fieldError={fieldError} submitLabel="Отправить ответ" />
                   </div>
                 </AnswerDisclosure>
@@ -326,8 +342,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
                 <AnswerForm card={card} values={values} onChange={setValues} onSubmit={() => submit(values)} working={working} fieldError={fieldError} submitLabel="Сохранить ответ" onCancel={() => setEditing(false)} />
               ) : (
                 <>
-                  <WaitingPanel card={card} partnerName={partnerName} working={working} onEdit={startEdit} onDelete={() => setDialog("delete")} onCheck={() => { setPollRound((round) => round + 1); void reload(); }} onSkip={() => setDialog("skip")} />
-                  {pollExhausted && <p className="muted">Мы перестали проверять автоматически. Нажмите «Проверить ответы», когда захотите.</p>}
+                  <WaitingPanel card={card} partnerName={partnerName} working={working} checking={checking} checkMessage={checkMessage} pollExhausted={pollExhausted} onEdit={startEdit} onDelete={() => setDialog("delete")} onCheck={() => void checkWaiting()} onSkip={() => setDialog("skip")} />
                 </>
               ))}
             {card.state === "revealed" &&

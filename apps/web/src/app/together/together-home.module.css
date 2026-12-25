@@ -96,3 +96,13 @@
 }
 @media (max-width: 389px) { .mark { display: none; } .activity { padding: 20px 16px; } .welcome h1 { font-size: 36px; } }
 @media (prefers-reduced-motion: reduce) { .home *, .home *::before, .home *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+@media (max-width: 759px) {
+  .welcome { gap: 12px; }
+  .welcome h1 { font-size: clamp(32px, 7vw, 40px); margin: 8px 0 10px; }
+  .intro { line-height: 1.5; }
+  .context { padding: 12px 14px; }
+  .activity[data-activity="available"] :global(.tc-answer > summary) { width: 100%; }
+  .activity :global(.tc-wait-secondary) { grid-template-columns: 1fr; }
+  .activity :global(.tc-partner-status) { padding: 10px 12px; }
+}
