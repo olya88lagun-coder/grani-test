@@ -30,6 +30,7 @@ export const metadata: Metadata = { title: "Мой результат" };
 // Главные действия первого экрана ведут к разделам ниже; якоря — id их заголовков
 const SECONDARY_ACTIONS = [
   { href: "#share", label: "Карточка для сторис" },
+  { href: "#pairs", label: "Позвать партнёра" },
   { href: "#friends", label: "Позвать друзей" },
 ] as const;
 
