@@ -9,6 +9,8 @@ import { GemPortrait } from "@/components/GemPortrait";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { PairProductsCompare } from "@/components/PairProductsCompare";
+import { GoalOnView } from "@/components/GoalOnView";
+import { GoalLink } from "@/components/GoalLink";
 import { TestCta } from "@/components/TestCta";
 import { PAIR_GUIDE_CONTENTS } from "@/lib/pair-guide";
 import { faqJsonLd, publicMetadata, SITE_URL, webPageJsonLd } from "@/lib/seo";
@@ -60,9 +62,9 @@ function PairActions() {
       <Link className="button" href="/test?to=pairs">
         Пройти тест бесплатно <span aria-hidden="true">→</span>
       </Link>
-      <Link className="button button--ghost" href="/me?to=pairs">
+      <GoalLink className="button button--ghost" href="/me?to=pairs" goal="pair_invite_click">
         Уже прошли — позвать партнёра
-      </Link>
+      </GoalLink>
     </div>
   );
 }
@@ -73,6 +75,7 @@ export default function CompatibilityPage() {
   const { id, text } = SELF_ITEMS.find(({ id }) => id === "ipip-11")!;
   return (
     <main className={`inner-page ${styles.page}`} data-night-entry>
+      <GoalOnView goal="pair_landing_view" />
       <article>
         <div data-pair-scroll-section>
         <section className={styles.hero} data-band="night" data-palette="pair">

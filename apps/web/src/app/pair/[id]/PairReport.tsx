@@ -2,6 +2,7 @@ import { formatRub, PRODUCT_PRICES, unlockedKinds } from "@grani/core";
 import { getReport, listOwnedProducts } from "@grani/db";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { GoalOnView } from "@/components/GoalOnView";
 import { BuyButton } from "@/components/BuyButton";
 import { Paragraphs } from "@/components/Paragraphs";
 import { buildPairReportView, type PairView } from "@/lib/pair-view";
@@ -23,7 +24,8 @@ export async function PairReport({ pairId, viewerId, viewerResultId, pairView }:
   return <>
     {view.state === "available" ? <>
       <PairProfiles view={pairView} />
-      <section className={styles.offer} aria-labelledby="pair-report">
+      <section className={styles.offer} id="pair-purchase-offer" aria-labelledby="pair-report">
+        <GoalOnView goal="pair_offer_view" targetId="pair-purchase-offer" />
         <p className={styles.kicker}>Разбор пары · {view.price}</p><h2 id="pair-report">Разговор, к которому у вас уже есть карта</h2>
         <p>Интерактивная инструкция по двум профилям: от различий в повседневных ситуациях до первых договорённостей. Одна оплата открывает разбор обоим.</p>
         <div className={styles.offerExample}><p className={styles.kicker}>Пример из карты · сложный разговор</p><h3>Вместо «Ты меня не понимаешь»</h3><p>«Я хочу разобраться вместе. Поговорим сейчас или вернёмся к этому через полчаса?»</p><p>В вашей карте — темы для обсуждения по двум профилям, пространство для ответов и общих решений.</p></div>

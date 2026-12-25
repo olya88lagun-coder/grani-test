@@ -204,6 +204,14 @@ describe("goals", () => {
       "fx_answers_skip",
       "fx_pair_shelf_seen",
       "fx_pair_shelf_open",
+      "pair_landing_view",
+      "pair_test_start",
+      "pair_test_finish",
+      "pair_invite_click",
+      "pair_login_start",
+      "pair_map_view",
+      "pair_offer_view",
+      "pair_checkout_start",
     ]);
   });
 
@@ -215,6 +223,17 @@ describe("goals", () => {
     // Восстановленный после перезагрузки прогресс не повторяет цели: считаются только переходы
     expect(progressGoalsCrossed(38, 38, 50)).toEqual([]);
     expect(progressGoalsCrossed(0, 50, 50)).toEqual(["test_25", "test_50", "test_75"]);
+  });
+
+  it("keeps compatibility goals anonymous and separate from the internal general-test funnel", () => {
+    const ym = vi.fn();
+    const sendBeacon = vi.fn();
+    vi.stubGlobal("window", { ym, location: { origin: "https://grani-test.ru" }, navigator: { sendBeacon } });
+    for (const goal of ["pair_landing_view", "pair_test_start", "pair_test_finish", "pair_invite_click", "pair_login_start", "pair_map_view", "pair_offer_view", "pair_checkout_start"] as const) {
+      reachGoal(goal);
+      expect(ym).toHaveBeenCalledWith(METRIKA_ID, "reachGoal", goal, undefined);
+    }
+    expect(sendBeacon).not.toHaveBeenCalled();
   });
 
   it("maps products to purchase goals", () => {

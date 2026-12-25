@@ -4,6 +4,7 @@ import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { GemPortrait } from "@/components/GemPortrait";
+import { reachGoal } from "@/lib/analytics";
 import { GoalOnView } from "@/components/GoalOnView";
 import { ScaleMeter } from "@/components/ScaleMeter";
 import type { GuestBigFiveView } from "@/lib/guest-big-five-result";
@@ -41,7 +42,7 @@ export function GuestBigFiveResult({
             {pairIntent ? "Первый шаг готов! Сохрани свой результат через VK ID и отправь личную ссылку партнёру. Когда он пройдёт тест и подтвердит доступ, сравнение откроется бесплатно." : "Тип и пять шкал уже здесь. Чтобы сохранить результат, поделиться карточкой, позвать друзей или купить разбор — войди через VK ID."}
           </p>
           <div className={styles.heroActions}>
-            {pairIntent && <Link className="button" href="/me?to=pairs">Позвать партнёра <span aria-hidden="true">→</span></Link>}
+            {pairIntent && <Link className="button" href="/me?to=pairs" onClick={() => reachGoal("pair_invite_click")}>Позвать партнёра <span aria-hidden="true">→</span></Link>}
             <Link className={pairIntent ? "button button--ghost" : "button"} href="/login">
               Сохранить результат <span aria-hidden="true">→</span>
             </Link>
@@ -70,7 +71,7 @@ export function GuestBigFiveResult({
       </div>
 
       <div className={styles.actions}>
-        {!pairIntent && <Link className="button button--ghost" href="/me?to=pairs">Позвать партнёра</Link>}
+        {!pairIntent && <Link className="button button--ghost" href="/me?to=pairs" onClick={() => reachGoal("pair_invite_click")}>Позвать партнёра</Link>}
         <Link className="button button--ghost" href="/login">
           Позвать друзей
         </Link>
