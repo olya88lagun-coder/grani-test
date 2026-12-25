@@ -37,7 +37,7 @@ function write(key: string, value: string | null): void {
 }
 
 // После ответа сервера с pending гость остаётся на /test и сразу видит тип и шкалы
-export function BigFiveTestRunner({ items, crystalKeys }: { items: readonly Item[]; crystalKeys: readonly ItemKey[] }) {
+export function BigFiveTestRunner({ items, crystalKeys, pairIntent = false }: { items: readonly Item[]; crystalKeys: readonly ItemKey[]; pairIntent?: boolean }) {
   const [view, setView] = useState<GuestBigFiveView | null>(null);
   const [restored, setRestored] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
@@ -69,25 +69,25 @@ export function BigFiveTestRunner({ items, crystalKeys }: { items: readonly Item
   }
 
   if (!restored) return <p className="muted questionnaire__loading" role="status">Загружаем тест…</p>;
-  if (view) return <GuestBigFiveResult view={view} onRestart={restart} focusOnMount={justCompleted} />;
+  if (view) return <GuestBigFiveResult view={view} onRestart={restart} focusOnMount={justCompleted} pairIntent={pairIntent} />;
 
   return (
     <>
       <div className={styles.intro}>
-        <p>Выбирай ответ, который ближе к твоему обычному поведению.</p>
-        <TestAccessNote />
+        {pairIntent ? <><p className={styles.pairTitle}>Совместимость · шаг 1 из 2</p><p>Ответь за себя. После бесплатного результата сможешь позвать партнёра по личной ссылке.</p></> : <><p>Выбирай ответ, который ближе к твоему обычному поведению.</p><TestAccessNote /></>}
       </div>
       <InAppBrowserNotice place="test" />
       <Questionnaire
         key={attempt}
         items={items}
         storageKey={STORAGE_KEY}
-        submitUrl="/api/results"
+        submitUrl={pairIntent ? "/api/results?to=pairs" : "/api/results"}
         onPendingResult={showGuestResult}
         submitLabel="Узнать результат"
         startGoal="test_start"
         finishGoal="test_finish"
         trackProgress
+        autoScroll={false}
         crystalKeys={crystalKeys}
       />
     </>
