@@ -29,7 +29,7 @@ export function PaymentForm({ idPrefix, email, onEmail, onSubmit, working, label
       <div className="stack buy-form">
         <label className="buy-form__label" htmlFor={`${idPrefix}-email`}>Электронная почта для чека</label>
         <input id={`${idPrefix}-email`} className="buy-form__input" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.ru" aria-describedby={`${idPrefix}-email-help`} value={email} onChange={(event) => onEmail(event.target.value)} />
-        <p id={`${idPrefix}-email-help`} className="muted tc-payment-help">На этот адрес придёт чек. Укажите почту того, кто оплачивает.</p>
+        <p id={`${idPrefix}-email-help`} className="muted tc-payment-help">Чек придёт на эту почту.</p>
       </div>
       {legal && (
         <p className="muted">

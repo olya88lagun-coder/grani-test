@@ -84,7 +84,9 @@
 .tc-paywall .button { white-space: normal; text-align: center; }
 .tc-paywall .tc-details > summary { border-top: 1px solid var(--line); }
 @media (max-width: 759px) {
-  .tc-paywall { gap: 14px; padding-top: 16px; }
+  .tc-paywall { gap: 12px; padding-top: 14px; }
+  .tc-paywall-intro { gap: 8px; }
+  .tc-paywall-benefits { gap: 6px; }
   .tc-paywall-price { gap: 8px; }
   .tc-paywall-offer { padding: 14px; gap: 12px; }
   .tc-paywall-benefits { font-size: 14px; }
