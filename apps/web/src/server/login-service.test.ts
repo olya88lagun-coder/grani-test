@@ -44,6 +44,16 @@ beforeEach(async () => {
 });
 
 describe("completeLogin", () => {
+  test("returns the compatibility visitor directly to the invite block or pair test", async () => {
+    const consent = await giveConsent(deps);
+    const newcomer = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent }, true);
+    expect(newcomer.ok && newcomer.redirectTo).toBe("/test?to=pairs");
+    const finished = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent, pending: await pendingToken() }, true);
+    expect(finished.ok && finished.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#pairs$/);
+    const invited = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent, pairInvite: "p".repeat(24) }, true);
+    expect(invited.ok && invited.redirectTo).toBe(`/p/${"p".repeat(24)}`);
+  });
+
   test("returns a person to the together page they came from, keeping the old flow without it", async () => {
     const token = "t".repeat(24);
     const consent = await giveConsent(deps);
@@ -108,6 +118,13 @@ describe("completeLogin", () => {
 });
 
 describe("VK ID login", () => {
+  test("carries pair intent through the signed VK state", async () => {
+    const { redirectUrl, stateCookie } = await startVkLogin(deps, true);
+    deps.fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse({ access_token: "at" })).mockResolvedValueOnce(jsonResponse({ user: { user_id: 777, first_name: "Аня", sex: 1 } }));
+    const outcome = await finishVkLogin(deps, { code: "code", deviceId: "device", state: new URL(redirectUrl).searchParams.get("state"), stateCookie, cookies: { ...NO_COOKIES, consent: await giveConsent(deps), pending: await pendingToken() } });
+    expect(outcome.ok && outcome.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#pairs$/);
+  });
+
   test("round-trips state and creates a user with gender from VK", async () => {
     const { redirectUrl, stateCookie } = await startVkLogin(deps);
     const state = new URL(redirectUrl).searchParams.get("state");
