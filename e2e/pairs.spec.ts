@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { answerSelfTest, BASE_URL, signedInWithResult, uniqueName } from "./helpers";
 
-test("a partner takes the test, consents, both see the pair, leaving hides it for both", async ({ browser }) => {
+test("a partner takes the test, consents, both see the pair, leaving hides it for both", async ({ browser }, testInfo) => {
   const anna = await signedInWithResult(browser, uniqueName("Аня"));
   const resultUrl = anna.page.url();
   await anna.page.getByRole("button", { name: "Позвать партнёра" }).click();
@@ -32,6 +32,17 @@ test("a partner takes the test, consents, both see the pair, leaving hides it fo
   await expect(boris.locator(".pair-score")).toHaveText(/^\d{1,3}%$/);
   // Та же мысль есть в тексте уровня совместимости, поэтому ищем дисклеймер по его продолжению
   await expect(boris.getByText("Это не прогноз отношений: число показывает", { exact: false })).toBeVisible();
+
+  // Бесплатное сравнение и платное предложение видны на обоих размерах экрана.
+  for (const width of [390, 1440]) {
+    await boris.setViewportSize({ width, height: 844 });
+    const offer = boris.getByRole("region", { name: "Разговор, к которому у вас уже есть карта" });
+    await expect(offer.getByText("Пример из карты · сложный разговор")).toBeVisible();
+    await expect(offer.getByRole("button", { name: /Открыть разбор пары за 399/ })).toBeVisible();
+    expect(await boris.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await offer.scrollIntoViewIfNeeded();
+    await offer.screenshot({ path: testInfo.outputPath(`pair-offer-${width}.png`), animations: "disabled" });
+  }
 
   // Ссылка одноразовая, пара видна пригласившей
   await anna.page.goto(inviteUrl);
@@ -86,7 +97,13 @@ test("a pair is not created without consent", async ({ browser }) => {
 test("the compatibility page leads a newcomer to the test and a returning user to the invite", async ({ browser, page }) => {
   await page.goto("/compatibility");
   await page.getByRole("link", { name: "Пройти тест" }).first().click();
-  await expect(page).toHaveURL(/\/test$/);
+  await expect(page).toHaveURL(/\/test\?to=pairs$/);
+  await expect(page.getByText("Совместимость · шаг 1 из 2")).toBeVisible();
+  await answerSelfTest(page);
+  await expect(page.getByRole("link", { name: "Позвать партнёра" })).toBeVisible();
+  await page.getByRole("link", { name: "Позвать партнёра" }).click();
+  await expect(page).toHaveURL(/\/login\?to=pairs$/);
+  await expect(page.getByRole("heading", { name: "Позовём партнёра" })).toBeVisible();
 
   const anna = await signedInWithResult(browser, uniqueName("Аня"));
   await anna.page.goto("/compatibility");
