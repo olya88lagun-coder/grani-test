@@ -178,7 +178,7 @@
 .page .demoIntro { display: grid; gap: 16px; align-content: center; }
 .page .demoIntro h2 { color: #efe9da; font-size: clamp(32px, 3.5vw, 46px); line-height: 1.12; }
 .page .demoIntro > p { color: #cbd6cb; margin: 0; }
-.page .demoIntro .eyebrow { color: #e3b3a0; letter-spacing: .08em; }
+.page .demoIntro :global(.eyebrow) { color: #e3b3a0; letter-spacing: .08em; }
 .page .demoIndex { display: flex; gap: 16px; align-items: center; }
 .demoIndex strong { color: #e3b3a0; font: 300 clamp(48px, 5vw, 72px)/1 var(--font-display); white-space: nowrap; }
 .demoIndex span { color: #d4dfd3; font-size: 13px; line-height: 1.45; }
