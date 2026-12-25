@@ -249,12 +249,14 @@ test("the public Together page leads with the promise and the price, labels its 
   });
   await page.goto("/together", { waitUntil: "networkidle" });
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Быть ближе\s*—\s*в обычные дни/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Вопросы для пары\s*—\s*чтобы стать ближе/);
   await expect(page.getByText(/3 карточки бесплатно, дальше 399\s*₽ за 30 дней на двоих/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Создать пространство для двоих/ })).toHaveCount(1);
-  // Примеры карточек помечены, и ни один из них не ведёт по ссылке
-  expect(await page.getByText("Пример", { exact: true }).count()).toBeGreaterThanOrEqual(5);
-  await expect(page.locator("article:has-text('Пример') a")).toHaveCount(0);
+  // Вопрос можно попробовать до входа; пример не выдаётся за настоящий ответ партнёра.
+  await expect(page.getByRole("link", { name: /Попробовать вопрос без входа/ })).toHaveAttribute("href", "#together-demo");
+  await expect(page.locator("[data-card-demo]")).toBeVisible();
+  await expect(page.getByText("Пример свидания · 25 минут")).toBeVisible();
+  await expect(page.locator("[data-card-demo] a")).toHaveCount(0);
   // Оферта, политика и согласие рядом с ценой
   for (const name of ["Оферта", "Политика", "Согласие"]) await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
 
@@ -269,7 +271,7 @@ test("a signed-in person without a space sees the landing first, and its button 
   const page = await newPage(browser);
   await page.goto(`/api/dev/login?name=${encodeURIComponent(uniqueName("Аня"))}`);
   await page.goto("/together");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Быть ближе\s*—\s*в обычные дни/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Вопросы для пары\s*—\s*чтобы стать ближе/);
   await expect(page.getByRole("button", { name: "Создать и получить приглашение" })).toHaveCount(0);
 
   await page.getByRole("link", { name: /^Создать пространство для двоих/ }).click();
@@ -293,11 +295,11 @@ test("the creation screen sends a visitor to sign in and a person who already ha
 
   await anna.goto("/together/start");
   await expect(anna).toHaveURL(/\/together$/);
-  await expect(anna.getByRole("heading", { level: 1, name: /Быть ближе/ })).toHaveCount(0);
+  await expect(anna.getByRole("heading", { level: 1, name: /Вопросы для пары/ })).toHaveCount(0);
 
   // Витрину можно открыть и паре: все кнопки ведут обратно в пространство, страница не индексируется
   await anna.goto("/together/about");
-  await expect(anna.getByRole("heading", { level: 1 })).toHaveText(/Быть ближе\s*—\s*в обычные дни/);
+  await expect(anna.getByRole("heading", { level: 1 })).toHaveText(/Вопросы для пары\s*—\s*чтобы стать ближе/);
   await expect(anna.getByRole("link", { name: /^Открыть моё пространство/ }).first()).toHaveAttribute("href", "/together");
   await expect(anna.getByRole("link", { name: /^Создать пространство для двоих/ })).toHaveCount(0);
   await expect(anna.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -323,7 +325,7 @@ test("the partner who stayed is told once that the space was closed, and the one
   await expect(anna.getByRole("heading", { name: "Пространство закрыто" })).toHaveCount(0);
 
   await boris.goto("/together");
-  await expect(boris.getByRole("heading", { level: 1 })).toHaveText(/Быть ближе\s*—\s*в обычные дни/);
+  await expect(boris.getByRole("heading", { level: 1 })).toHaveText(/Вопросы для пары\s*—\s*чтобы стать ближе/);
   await expect(boris.getByRole("heading", { name: "Пространство закрыто" })).toHaveCount(0);
 });
 

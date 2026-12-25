@@ -25,3 +25,9 @@
   .back[aria-hidden="true"] { transform: rotateY(55deg) scale(.97); }
   .answer[data-revealed="true"] { animation: var(--dur-slow) var(--ease-out) both; animation-name: var(--animation-fade-rise); }
 }
+
+.nextStep { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.nextStep p { color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+.start { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; min-height: 48px; border-radius: var(--radius); background: linear-gradient(135deg, #F6DCCD, #E3B3A0); color: #2A1318; font-size: 15px; font-weight: 600; text-align: center; text-decoration: none; }
+.start:hover { filter: brightness(1.06); }
+.start:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { reachGoalOnce } from "@/lib/analytics";
 import styles from "./together-card-demo.module.css";
 
-export function TogetherCardDemo({ prompt, className }: { prompt: string; className?: string }) {
+export function TogetherCardDemo({ prompt, className, enterHref, enterLabel }: { prompt: string; className?: string; enterHref: string; enterLabel: string }) {
   const titleId = useId();
   const nextRef = useRef<HTMLButtonElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -33,8 +33,8 @@ export function TogetherCardDemo({ prompt, className }: { prompt: string; classN
         </div>
         <div className={styles.back} aria-hidden={front}>
           <p className={styles.answerLabel}>Пример ответа партнёра</p>
-          <p className={styles.answer} data-revealed={revealed} aria-hidden={!revealed}>«Когда мы гуляли без плана и заговорились до темноты».</p>
-          <p className={styles.status} role="status">{front ? "" : revealed ? "Оба ответа открыты." : "Ответ партнёра откроется после вашего."}</p>
+          <p className={styles.answer} data-revealed={revealed} aria-hidden={!revealed}>«Мне понравилось, как внимательно ты слушаешь. Захотелось продолжить разговор».</p>
+          <p className={styles.status} role="status">{front ? "" : revealed ? "Пример ответа открыт." : "Ответ партнёра откроется после вашего."}</p>
         </div>
       </div>
       <div className={styles.actions}>
@@ -46,6 +46,7 @@ export function TogetherCardDemo({ prompt, className }: { prompt: string; classN
           {revealed ? "Показать заново" : "Ответить в примере"}
         </button>
       </div>
+      {revealed && <div className={styles.nextStep}><p>А теперь попробуйте с вашим партнёром: три вводные карточки бесплатно после подключения пары.</p><a className={styles.start} href={enterHref}>{enterLabel} <span aria-hidden="true">↗</span></a></div>}
     </article>
   );
 }

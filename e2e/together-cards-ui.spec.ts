@@ -144,7 +144,7 @@ test("two people play cards on the screens: wait, reveal, edit flag, continue, s
   await expect(boris.getByRole("button", { name: "Создать и получить приглашение" })).toBeVisible();
   await anna.reload();
   // Без пространства человек видит витрину; создание — на следующем шаге
-  await expect(anna.getByRole("heading", { level: 1 })).toHaveText(/Быть ближе\s*—\s*в обычные дни/);
+  await expect(anna.getByRole("heading", { level: 1 })).toHaveText(/Вопросы для пары\s*—\s*чтобы стать ближе/);
   await expect(anna.getByRole("link", { name: /^Создать пространство для двоих/ }).first()).toHaveAttribute("href", "/together/start");
 });
 
