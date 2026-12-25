@@ -160,12 +160,12 @@ test("documents are linked from the footer of public pages", async ({ page }) =>
 
 test("the compatibility page spells out what the paid pair report contains and what it costs", async ({ page }) => {
   await page.goto("/compatibility");
-  await expect(page.getByRole("heading", { name: "Процент — это начало. Разбор объясняет, что за ним" })).toBeVisible();
-  const sections = page.getByRole("list", { name: "Пять разделов разбора пары" }).getByRole("listitem");
-  await expect(sections).toHaveCount(5);
-  await expect(sections.filter({ hasText: "Откуда будут конфликты и как договариваться" })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Карта вашей пары — инструкция друг к другу" })).toBeVisible();
+  const sections = page.getByRole("list", { name: "Разделы интерактивной карты пары" }).getByRole("listitem");
+  await expect(sections).toHaveCount(7);
+  await expect(sections.filter({ hasText: "8 жизненных ситуаций" })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Бесплатно", exact: true })).toBeVisible();
-  await expect(page.getByText("399 ₽", { exact: true })).toBeVisible();
+  await expect(page.locator('[aria-labelledby="pair-price-title"]').getByText("399 ₽", { exact: true })).toBeVisible();
   await expect(page.getByText(/Одна оплата открывает разбор обоим, платит один/)).toBeVisible();
   await expect(page.getByRole("link", { name: "оферте" })).toHaveAttribute("href", "/offer");
 });
