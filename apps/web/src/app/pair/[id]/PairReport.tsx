@@ -26,9 +26,10 @@ export async function PairReport({ pairId, viewerId, viewerResultId, pairView }:
       <section className={styles.offer} aria-labelledby="pair-report">
         <p className={styles.kicker}>Разбор пары · {view.price}</p><h2 id="pair-report">Разговор, к которому у вас уже есть карта</h2>
         <p>Интерактивная инструкция по двум профилям: от различий в повседневных ситуациях до первых договорённостей. Одна оплата открывает разбор обоим.</p>
+        <div className={styles.offerExample}><p className={styles.kicker}>Пример из карты · сложный разговор</p><h3>Вместо «Ты меня не понимаешь»</h3><p>«Я хочу разобраться вместе. Поговорим сейчас или вернёмся к этому через полчаса?»</p><p>В вашей карте — темы для обсуждения по двум профилям, пространство для ответов и общих решений.</p></div>
         <ul className={styles.offerList}>{PAIR_GUIDE_CONTENTS.filter(item => item.id !== "profiles").map(item => <li key={item.id}>{item.title}</li>)}</ul>
         <BuyButton product="pair" targetId={pairId} label={`Открыть разбор пары за ${view.price}`} />
-        <p className={styles.note}>Разовая покупка без подписки. Откроется обоим участникам пары. Платит один. Персональный PDF доступен сразу; ответы раскрываются после публикации обоими, договорённости подтверждаются по одной версии.</p>
+        <p className={styles.note}>Пять шкал и индекс совместимости остаются бесплатными. Разовая покупка без подписки. Откроется обоим участникам пары. Платит один. Персональный PDF доступен сразу; ответы раскрываются после публикации обоими, договорённости подтверждаются по одной версии.</p>
         <p className={styles.note}>Нажимая кнопку, вы принимаете условия <Link href="/offer">оферты</Link> и подтверждаете, что вам есть 18 лет. Если кто-то из вас выйдет из пары, разбор скроется у обоих; условия возврата — в оферте.</p>
       </section>
     </> : <PairGuide view={pairView} sharedSnapshot={shared?.ok ? shared.snapshot : null} storageKey={`grani-pair-drafts-v1:${pairId}:${viewerResultId}`}>
