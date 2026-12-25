@@ -86,7 +86,7 @@ export default function CompatibilityPage() {
         <Breadcrumbs items={[{ name: "Совместимость пары", path: "/compatibility" }]} />
         <header className={styles.intro}>
           <div className="inner-intro__copy">
-            <h1 className="display">Тест на совместимость для двоих</h1>
+            <h1 id="pair-compatibility-title" className="display">Тест на совместимость для двоих</h1>
             <p className="lead">Сравните ваши характеры по Big Five. Узнайте, в чём вы похожи, где различаетесь и о чём стоит поговорить.</p>
             <ul className={styles.heroFacts} aria-label="Условия теста"><li>Отвечают оба</li><li>10 минут каждому</li><li>Результат бесплатно</li></ul>
             <PairActions />
