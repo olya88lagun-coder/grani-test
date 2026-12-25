@@ -37,11 +37,12 @@
   .container { padding: 24px 20px 0; }
   .intro { margin-bottom: 22px; }
   .intro p { font-size: 14px; }
-  .page :global(.questionnaire) { gap: 16px; }
-  .page :global(.question-card) { padding: 22px 20px; }
-  .page :global(.question) { font-size: 30px; margin-bottom: 20px; }
+  .page :global(.questionnaire) { gap: 12px; }
+  .page :global(.question-card) { padding: 16px 14px; }
+  .page :global(.question) { font-size: 25px; margin-bottom: 14px; }
   .page :global(.choices) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .page :global(.choice) { flex-direction: row; min-height: 52px; padding: 12px 14px; gap: 14px; text-align: left; font-size: 15px; }
+  .page :global(.choice) { flex-direction: row; min-height: 44px; padding: 8px 12px; gap: 10px; text-align: left; font-size: 14px; }
+  .page :global(.choice input) { flex-shrink: 0; }
   .page :global(.questionnaire__navigation) { gap: 12px; }
   .page :global(.questionnaire__navigation .button) { min-width: 0; padding-inline: 20px; }
 }
