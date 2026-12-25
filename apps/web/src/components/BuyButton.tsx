@@ -63,6 +63,7 @@ export function BuyButton({ product, targetId, label, ghost = false }: { product
       if (body.ok && body.url) {
         // Цель — один раз, когда человек действительно уходит к оплате, а не на каждый запрос почты
         reachGoal("checkout_start", { product });
+        if (product === "pair") reachGoal("pair_checkout_start");
         if (email.trim()) rememberEmail(email.trim());
         window.location.assign(body.url);
         return;
