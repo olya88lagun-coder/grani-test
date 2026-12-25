@@ -84,6 +84,7 @@ export function BigFiveTestRunner({ items, crystalKeys, pairIntent = false }: { 
         submitUrl={pairIntent ? "/api/results?to=pairs" : "/api/results"}
         onPendingResult={showGuestResult}
         submitLabel="Узнать результат"
+        pairIntent={pairIntent}
         startGoal="test_start"
         finishGoal="test_finish"
         trackProgress
