@@ -7,13 +7,14 @@ import { ReplyOpening } from "./ReplyOpening";
 
 export function CardHeader({ card }: { card: CardView }) {
   const compact = card.state === "answer" && !card.locked;
+  const paymentPreview = card.locked && card.lock?.kind !== "month";
   return (
-    <header className="stack">
+    <header className={paymentPreview ? "stack tc-paywall-preview" : "stack"}>
       <p className="eyebrow">
-        Карточка {card.position} · {card.estimatedMinutes} мин
+        {paymentPreview ? "Следующая карточка" : `Карточка ${card.position}`} · {card.estimatedMinutes} мин
         {card.kind === "intro" && <span className="tc-intro-step">Вводная {card.position} из 3</span>}
       </p>
-      <h2 className={compact ? "eyebrow tc-card-title" : "display tc-title"} tabIndex={-1} data-card-heading>{card.title}</h2>
+      <h2 className={compact ? "eyebrow tc-card-title" : paymentPreview ? "display tc-sub" : "display tc-title"} tabIndex={-1} data-card-heading>{card.title}</h2>
       <p className={compact ? "lead tc-question" : "lead"}>{card.prompt}</p>
     </header>
   );
@@ -193,12 +194,25 @@ export function SkippedPanel({ card, working, onContinue }: { card: CardView; wo
   );
 }
 
-export function LockedPanel({ price, children }: { price: string; children: ReactNode }) {
+export function LockedPanel({ price, expired, children }: { price: string; expired: boolean; children: ReactNode }) {
   return (
-    <section className="tc-paper stack">
-      <h3 className="display tc-sub">Продолжите вдвоём</h3>
-      <p>Три вводные карточки доступны бесплатно. Чтобы отвечать на основной маршрут, откройте доступ для пары: 30 дней, {price} за двоих, без автоматических списаний.</p>
-      {children}
+    <section className="tc-paywall" aria-labelledby="tc-paywall-title">
+      <div className="tc-paywall-intro">
+        <p className="eyebrow">{expired ? "Срок доступа завершён" : "Вводные карточки позади"}</p>
+        <h3 id="tc-paywall-title" className="display tc-sub">{expired ? "Продлите время вдвоём" : "Продолжите вдвоём"}</h3>
+        <p>{expired ? "Вернитесь к маршруту с текущей карточки. История ваших разговоров остаётся с вами." : "Вы познакомились с форматом. Теперь откройте основной маршрут — новые поводы для разговоров и время друг для друга."}</p>
+      </div>
+      <ul className="tc-paywall-benefits">
+        <li>Вопросы и мини-свидания по текущей теме</li>
+        <li>Свои ответы у каждого, раскрытие после обоих</li>
+        <li>Общая история пройденных карточек</li>
+      </ul>
+      <div className="tc-paywall-offer">
+        <div className="tc-paywall-price"><strong>{price}</strong><span>30 дней на двоих</span></div>
+        <p>Платит один — доступ открыт обоим. Разовая оплата, без автопродления.</p>
+        {children}
+      </div>
+      <p className="tc-paywall-note">Не готовы сейчас? Вернитесь позже: история пройденных карточек остаётся доступной.</p>
       <details className="tc-details">
         <summary>Что вас ждёт дальше</summary>
         <SeasonRoadmap compact />

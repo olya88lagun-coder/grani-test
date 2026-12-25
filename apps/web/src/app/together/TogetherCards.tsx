@@ -324,7 +324,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
           <>
             <CardHeader card={card} />
             {card.locked && card.lock?.kind === "month" && <MonthLockedPanel lock={card.lock} />}
-            {card.locked && card.lock?.kind !== "month" && <LockedPanel price={price}>{renderPayment()}</LockedPanel>}
+            {card.locked && card.lock?.kind !== "month" && <LockedPanel price={price} expired={Boolean(space.access.accessUntil)}>{renderPayment()}</LockedPanel>}
             {!card.locked && card.state === "answer" && (
               <>
                 <p className="muted">Ответы откроются, когда ответят оба. До этого партнёр видит только статус.</p>
