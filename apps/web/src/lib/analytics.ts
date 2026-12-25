@@ -73,6 +73,15 @@ export const GOALS = [
   "fx_answers_skip",
   "fx_pair_shelf_seen",
   "fx_pair_shelf_open",
+  // Воронка совместимости: только Метрика, без идентификаторов и ответов
+  "pair_landing_view",
+  "pair_test_start",
+  "pair_test_finish",
+  "pair_invite_click",
+  "pair_login_start",
+  "pair_map_view",
+  "pair_offer_view",
+  "pair_checkout_start",
 ] as const;
 export type Goal = (typeof GOALS)[number];
 
