@@ -119,3 +119,47 @@
   .monthMore { padding: 0 0 24px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .toggle { transition: none; } }
+
+
+/* Вовлечение до регистрации: демо сразу после первого экрана, без дублирующих карточек. */
+.heroInner { min-height: calc(var(--hero-art) * .78 - 32px); }
+.intro h1 { font-size: clamp(48px, 4.8vw, 72px); line-height: 1.02; }
+.heroActions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.secondaryCta { color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+.hero .intro .cta { white-space: normal; text-align: center; }
+.demoSection { position: relative; z-index: 3; max-width: 1320px; margin: 0 auto 36px; padding: 32px; border: 1px solid var(--landing-rose-line); border-radius: 24px; background: var(--landing-paper); scroll-margin-top: 24px; }
+.demoIntro h2 { font-size: clamp(33px, 4vw, 50px); line-height: 1.08; margin: 10px 0 12px; }
+.demoSection .samples { grid-template-columns: 1.15fr .85fr; margin-top: 24px; gap: 20px; align-items: start; }
+.demoSection .example { padding: 24px; }
+.demoSection .example h3 { font-size: clamp(25px, 2.7vw, 35px); }
+.datePreview .cardKind { margin: 0 0 12px !important; font-size: 13px; }
+.datePreview .hint { font-size: 15px; margin-top: 14px !important; }
+.dateDetails { margin-top: 18px; border-top: 1px solid var(--landing-rose-line); }
+.dateDetails summary { cursor: pointer; color: var(--accent); padding-block: 14px; font-size: 15px; }
+.offerBenefits { padding-left: 20px; margin: 20px 0 0; color: var(--landing-soft); line-height: 1.5; display: grid; gap: 10px; }
+@media (max-width: 900px) {
+  .heroInner { min-height: 0; }
+  .intro h1 { font-size: clamp(42px, 8vw, 64px); }
+  .demoSection { padding: 24px; }
+}
+@media (max-width: 600px) {
+  .heroInner { padding-top: min(46vw, 230px); }
+  .intro { padding: 16px 4px 20px; }
+  .intro h1 { font-size: clamp(38px, 10vw, 49px); margin: 12px 0 16px; }
+  .heroActions { gap: 4px; align-items: stretch; }
+  .heroActions .secondaryCta { justify-content: center; text-align: center; }
+  .trust { margin-top: 10px; }
+  .demoSection { margin: 8px auto 20px; padding: 20px 14px; border-radius: 18px; }
+  .demoIntro h2 { font-size: 32px; }
+  .demoSection .samples { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+  .demoSection .example { padding: 18px; }
+  .demoSection .example h3 { font-size: 28px; }
+  .datePreview .hint { font-size: 14px; }
+  .benefits { padding: 20px 16px; gap: 18px 12px; }
+  .benefits h2 { font-size: 23px; }
+  .steps { gap: 18px; margin-top: 20px; }
+  .steps li { padding-top: 16px; }
+  .steps h3 { font-size: 26px; margin: 8px 0 6px; }
+  .section { padding-block: 40px; }
+  .pricePanel .cta { font-size: 14px; padding-inline: 10px; text-align: center; }
+}
