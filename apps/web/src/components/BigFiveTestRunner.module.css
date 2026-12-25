@@ -5,3 +5,5 @@
   .intro { margin-bottom: 22px; }
   .intro p { font-size: 14px; }
 }
+
+.intro .pairTitle { color: var(--gold); font-weight: 600; margin-bottom: 6px; }
