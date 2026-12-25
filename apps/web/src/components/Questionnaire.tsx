@@ -31,6 +31,7 @@ type QuestionnaireBase = {
   pageSize?: number;
   startGoal?: Goal;
   finishGoal?: Goal;
+  pairIntent?: boolean;
   // Цели 25/50/75% — только для своего теста, не для анкеты друзей
   trackProgress?: boolean;
   autoScroll?: boolean;
@@ -74,7 +75,7 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
@@ -102,6 +103,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     // Начало — первый ответ в пустом тесте; восстановленный прогресс не считается новым началом
     const before = answeredCount(items, answers);
     if (startGoal && before === 0) reachGoal(startGoal);
+    if (pairIntent && before === 0) reachGoal("pair_test_start");
     const next = withAnswer(answers, id, value);
     if (trackProgress) for (const goal of progressGoalsCrossed(before, answeredCount(items, next), items.length)) reachGoal(goal);
     setAnswers(next);
@@ -124,6 +126,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     if (onComplete) {
       writeStorage(storageKey, null);
       if (finishGoal) reachGoal(finishGoal);
+      if (pairIntent) reachGoal("pair_test_finish");
       onComplete(answers);
       sendingRef.current = false;
       setSending(false);
@@ -139,12 +142,14 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
       if (body.ok && body.redirect) {
         writeStorage(storageKey, null);
         if (finishGoal) reachGoal(finishGoal);
+        if (pairIntent) reachGoal("pair_test_finish");
         router.push(body.redirect);
         return;
       }
       if (body.ok && body.pending) {
         writeStorage(storageKey, null);
         if (finishGoal) reachGoal(finishGoal);
+        if (pairIntent) reachGoal("pair_test_finish");
         if (onPendingResult) {
           onPendingResult(answers);
           sendingRef.current = false;
