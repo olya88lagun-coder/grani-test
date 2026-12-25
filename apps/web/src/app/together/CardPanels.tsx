@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { lockTitle, partnerStatusText, type AnswerValues, type CardFieldView, type CardLockView, type CardView } from "@/lib/together-cards-view";
+import { GoalOnView } from "@/components/GoalOnView";
 import { SeasonRoadmap } from "./SeasonRoadmap";
 import { ReplyOpening } from "./ReplyOpening";
 
@@ -197,6 +198,7 @@ export function SkippedPanel({ card, working, onContinue }: { card: CardView; wo
 export function LockedPanel({ price, expired, children }: { price: string; expired: boolean; children: ReactNode }) {
   return (
     <section className="tc-paywall" aria-labelledby="tc-paywall-title">
+      {!expired && <GoalOnView goal="together_offer_view" targetId="tc-paywall-title" />}
       <div className="tc-paywall-intro">
         <p className="eyebrow">{expired ? "Срок доступа завершён" : "Вводные карточки позади"}</p>
         <h3 id="tc-paywall-title" className="display tc-sub">{expired ? "Продлите время вдвоём" : "Продолжите вдвоём"}</h3>
