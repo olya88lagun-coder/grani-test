@@ -36,6 +36,7 @@ const partnerName = (space: SpaceView) => space.members.find((member) => member.
 export function TogetherSpace({ initial, firstName, purchaseId, referral }: Props) {
   const [space, setSpace] = useState<SpaceView | null>(initial);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +127,7 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
       const result = await callApi<{ inviteUrl: string }>("/api/together/invite", { body: {} });
       if (!result.ok) return setError(startErrorMessage(result.body.error ?? "").text);
       setInviteUrl(result.body.inviteUrl);
+      setCopyFeedback(null);
       setReissuing(false);
       setMessage("Новая ссылка готова. Прежняя больше не работает.");
     });
@@ -155,10 +157,10 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
     if (!inviteUrl) return;
     try {
       await navigator.clipboard.writeText(inviteUrl);
-      setMessage("Ссылка скопирована. Отправьте её партнёру лично.");
+      setCopyFeedback("Ссылка скопирована. Отправьте её партнёру лично.");
     } catch {
       linkRef.current?.select();
-      setMessage("Ссылка выделена. Скопируйте её вручную.");
+      setCopyFeedback("Ссылка выделена. Скопируйте её вручную.");
     }
   };
 
@@ -191,6 +193,7 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
       setLeaving(false);
       setAcknowledged(false);
       setInviteUrl(null);
+      setCopyFeedback(null);
       await refresh();
     });
 
@@ -230,8 +233,9 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
 
       {screen === "start" && (
         <section className="card stack together-flow-card">
+          <p className="eyebrow">Шаг 1 из 3 · создание</p>
           <h1 className="display">{firstName}, начнём с двоих</h1>
-          <p className="lead">Вы создадите пространство, а затем отправите партнёру личную ссылку. Оплату мы не предлагаем, пока оба не подтверждены.</p>
+          <p className="lead">Создайте пространство бесплатно. Вы получите личную ссылку, партнёр отправит запрос, а вы подтвердите его. После этого откроются три вводные карточки на двоих.</p>
           <ConsentCheckbox id="together-consent" checked={consent} onChange={setConsent} />
           <button type="button" className="button button--block" disabled={working || !consent} onClick={createSpace}>
             {working ? "Создаём пространство…" : "Создать и получить приглашение"}
@@ -245,6 +249,7 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
 
       {screen === "invite" && space && (
         <section className="card stack together-flow-card">
+          <p className="eyebrow">Шаг 2 из 3 · приглашение</p>
           <h1 className="display">{inviteUrl ? "Ваше приглашение готово" : "Ждём запрос партнёра"}</h1>
           {inviteUrl ? (
             <>
@@ -254,10 +259,11 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
                 <input id="together-link" ref={linkRef} className="buy-form__input" readOnly value={inviteUrl} onFocus={(event) => event.currentTarget.select()} />
               </div>
               <button type="button" className="button button--block" onClick={copyLink}>Скопировать ссылку</button>
+              {copyFeedback && <p className="together-action-feedback" role="status">{copyFeedback}</p>}
               <p className="muted">Приглашение действует 7 суток. Сохраните ссылку сейчас: при следующем входе мы не сможем её показать.</p>
             </>
           ) : (
-            <p className="lead">Мы не можем восстановить прежнюю ссылку. Можно выпустить новую: старая перестанет работать.</p>
+            <p className="lead">Если вы уже отправили ссылку, просто дождитесь запроса: статус обновляется автоматически. Если ссылка потерялась или истекла, выпустите новую — прежняя перестанет работать.</p>
           )}
           {inviteLine(space.invite) && (
             <p className="muted" role="status">
@@ -282,13 +288,14 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
 
       {screen === "confirm" && space?.pendingRequest && (
         <section className="card stack together-flow-card">
+          <p className="eyebrow">Шаг 3 из 3 · подтверждение</p>
           <h1 className="display">Это ваш человек?</h1>
           <p className="lead">Проверьте имя аккаунта, который отправил запрос. Подтверждайте только того, кого пригласили.</p>
           <p className="eyebrow">Отображаемое имя аккаунта</p>
-          <p className="display">{space.pendingRequest.displayName}</p>
+          <p className="together-partner-name">{space.pendingRequest.displayName}</p>
           <button type="button" className="button button--block" disabled={working} onClick={() => respond(true)}>Да, подтвердить партнёра</button>
           <button type="button" className="button button--ghost button--block" disabled={working} onClick={() => respond(false)}>Отклонить запрос</button>
-          <p className="muted">Отказ не закрывает пространство. Приглашение снова можно использовать.</p>
+          <p className="muted">После подтверждения вам обоим откроются три бесплатные карточки. Отказ не закрывает пространство: приглашение снова можно использовать.</p>
         </section>
       )}
 

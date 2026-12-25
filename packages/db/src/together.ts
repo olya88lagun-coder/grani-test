@@ -24,7 +24,7 @@ export type ReissueOutcome = { ok: true; token: string } | { ok: false; reason: 
 export type RequestOutcome = { ok: true; status: "requested" } | { ok: false; reason: "invalid" | "own_invite" | "already_in_space" };
 export type RespondOutcome = { ok: true; status: "accepted" | "declined" } | { ok: false; reason: "not_found" | "no_request" | "requester_unavailable" };
 export type NoteOutcome = { ok: true; note: string | null } | { ok: false; reason: "not_found" | "not_pending" | "too_long" };
-export type InvitePreview = { inviterName: string; note: string | null };
+export type InvitePreview = { inviterName: string; note: string | null; requested: boolean };
 export type CloseOutcome = { ok: true; spaceId: string } | { ok: false; reason: "not_found" };
 
 const LIVE_INVITE_STATUSES = ["open", "requested"] as const;
@@ -142,7 +142,7 @@ export async function peekInviteDetails(db: Database, token: string, now: Date, 
   const invite = await findUsableInvite(db, token, now, viewerId);
   if (!invite) return null;
   const inviter = await getUser(db, invite.inviterId);
-  return inviter ? { inviterName: inviter.displayName, note: invite.note } : null;
+  return inviter ? { inviterName: inviter.displayName, note: invite.note, requested: invite.status === "requested" } : null;
 }
 
 // Записку можно менять, пока пространство ждёт партнёра. Пустая записка стирает прежнюю

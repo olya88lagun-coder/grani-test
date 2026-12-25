@@ -28,7 +28,10 @@ test("coming from Together gives the Together intro, for the space and for an in
   await page.goto("/api/together/enter?next=space");
   await expect(page).toHaveURL(/\/login$/);
   await expect(title(page, "Продолжим во «Вдвоём»")).toBeVisible();
-  await expect(page.getByText("Войди, чтобы продолжить в пространстве «Грани. Вдвоём»")).toBeVisible();
+  await expect(page.getByText("Войдите через VK ID в свой аккаунт, чтобы создать пространство для двоих или принять приглашение партнёра.")).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Продолжить к VK ID" })).toBeDisabled();
+  await expect(page.getByText("После входа вы вернётесь во «Вдвоём» (18+). Для начала тест и оплата не нужны.")).toBeVisible();
 
   await page.goto(`/api/together/enter?next=invite&token=${TOKEN}`);
   await expect(title(page, "Продолжим во «Вдвоём»")).toBeVisible();

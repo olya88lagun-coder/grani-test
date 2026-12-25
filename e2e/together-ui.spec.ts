@@ -33,7 +33,7 @@ test("two people go from the sign-in to a paid space through the screens", async
   // Витрина: маршрут на полгода с вопросами из месяцев
   await expect(anna.getByRole("heading", { name: "Маршрут на полгода" })).toBeVisible();
   await expect(anna.getByText("Наша история")).toBeVisible();
-  await expect(anna.getByRole("heading", { name: "Свидание за 0 ₽ и 30 минут: какое?", exact: true })).toBeVisible();
+  await expect(anna.getByRole("heading", { name: "Свидание: прогулка с тремя остановками", exact: true })).toBeVisible();
   await anna.getByRole("link", { name: "Создать пространство для двоих" }).click();
   await expect(anna).toHaveURL(/\/login/);
   await anna.goto(`/api/dev/login?name=${encodeURIComponent(annaName)}`);
@@ -47,10 +47,10 @@ test("two people go from the sign-in to a paid space through the screens", async
   expect(inviteUrl).toMatch(/\/together\/invite\/[A-Za-z0-9_-]{24}$/);
   const invitePath = new URL(inviteUrl).pathname;
 
-  // Партнёр: ссылка ведёт во вход и возвращает на приглашение; запрос идемпотентен после обновления страницы
+  // Партнёр: ссылка ведёт во вход и возвращает на приглашение; ожидание сохраняется после обновления страницы
   await boris.goto(invitePath);
   await expect(boris.getByRole("heading", { name: "Время для вас двоих" })).toBeVisible();
-  await boris.getByRole("link", { name: "Войти и продолжить" }).click();
+  await boris.getByRole("link", { name: "Войти и продолжить через VK ID" }).click();
   await expect(boris).toHaveURL(/\/login/);
   await boris.goto(`/api/dev/login?name=${encodeURIComponent(borisName)}`);
   await expect(boris).toHaveURL(new RegExp(`${invitePath}$`));
@@ -58,10 +58,8 @@ test("two people go from the sign-in to a paid space through the screens", async
   await boris.getByRole("button", { name: "Отправить запрос на участие" }).click();
   await expect(boris.getByRole("heading", { name: "Осталось подтверждение" })).toBeVisible();
   await boris.reload();
-  await expect(boris.getByRole("button", { name: "Отправить запрос на участие" })).toBeVisible();
-  await boris.getByRole("checkbox", { name: /Мне есть 18 лет/ }).check();
-  await boris.getByRole("button", { name: "Отправить запрос на участие" }).click();
   await expect(boris.getByRole("heading", { name: "Осталось подтверждение" })).toBeVisible();
+  await expect(boris.getByRole("button", { name: "Отправить запрос на участие" })).toHaveCount(0);
 
   // Инициатор видит имя и подтверждает
   await anna.goto("/together");
@@ -73,9 +71,9 @@ test("two people go from the sign-in to a paid space through the screens", async
   expect(await anna.getByLabel("Текущая карточка", { exact: true }).evaluate((node) => getComputedStyle(node).backgroundColor)).toBe("rgb(239, 233, 218)");
   expect(await anna.locator(".page").evaluate((node) => getComputedStyle(node).maxWidth)).toBe("1328px");
 
-  // Партнёр узнаёт о подтверждении и оплачивает; успех показывается только после проверки на сервере
-  await boris.getByRole("button", { name: "Проверить подтверждение" }).click();
-  await expect(boris.getByRole("heading", { level: 1 })).toHaveText(/приятно видеть вас!/);
+  // Партнёр узнаёт о подтверждении автоматически при возвращении на вкладку
+  await boris.bringToFront();
+  await expect(boris.getByRole("heading", { level: 1 })).toHaveText(/приятно видеть вас!/, { timeout: 20_000 });
   // Оплата предлагается в закрытой карточке: три вводные бесплатны, до платной пара доходит через API
   await expect(boris.getByRole("heading", { name: "Замечать хорошее" })).toBeVisible();
   await playCardsViaApi(anna, boris, 3);
@@ -137,7 +135,7 @@ test("the invite page shows the inviter's first name, the note and the first que
   await expect(guest.getByText("Аня приглашает вас")).toBeVisible();
   await expect(guest.getByText("Давай попробуем вместе")).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Первый вопрос" })).toBeVisible();
-  await expect(guest.getByRole("link", { name: "Войти и продолжить" })).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Войти и продолжить через VK ID" })).toBeVisible();
   // Фамилия и остальное имя не раскрываются
   await expect(guest.getByText(/Аня \d/)).toHaveCount(0);
 });

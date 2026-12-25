@@ -174,7 +174,7 @@ describe("invite preview and note", () => {
 
     const preview = await getTogetherInvitePreview(deps, token);
 
-    expect(preview).toEqual({ valid: true, inviterName: "Аня", note: "Давай попробуем", firstQuestion: { title: "Замечать хорошее", prompt: expect.any(String) } });
+    expect(preview).toEqual({ valid: true, inviterName: "Аня", note: "Давай попробуем", requested: false, firstQuestion: { title: "Замечать хорошее", prompt: expect.any(String) } });
     expect(preview.valid && preview.firstQuestion.prompt.length).toBeGreaterThan(10);
     expect(await getTogetherInvitePreview(deps, "nope")).toEqual({ valid: false });
   });

@@ -6,7 +6,7 @@ import { LOGIN_AGAIN_URL, readSpace } from "./client";
 
 // Фоновое обновление экрана ожидания партнёра. Ошибки сети молча пропускаются: следующая попытка придёт по расписанию,
 // сообщение об ошибке человек видит только у своих действий. На скрытой вкладке опрос стоит, при возврате обновляет сразу.
-export function useWaitingPoll(active: boolean, onSpace: (space: SpaceView | null) => void): void {
+export function useWaitingPoll(active: boolean, onSpace: (space: SpaceView | null) => void, loginUrl = LOGIN_AGAIN_URL): void {
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
@@ -18,7 +18,7 @@ export function useWaitingPoll(active: boolean, onSpace: (space: SpaceView | nul
       const result = await readSpace();
       if (cancelled) return;
       if (result.ok) onSpace(result.space);
-      else if (result.status === 401) window.location.href = LOGIN_AGAIN_URL;
+      else if (result.status === 401) window.location.href = loginUrl;
     };
     const schedule = () => {
       timer = setTimeout(async () => {
@@ -37,5 +37,5 @@ export function useWaitingPoll(active: boolean, onSpace: (space: SpaceView | nul
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [active, onSpace]);
+  }, [active, onSpace, loginUrl]);
 }

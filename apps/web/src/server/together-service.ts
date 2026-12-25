@@ -81,7 +81,7 @@ export async function peekTogetherInvite(deps: TogetherDeps, token: string, view
   return { valid: await peekInvite(deps.db, token, deps.now(), viewerId) };
 }
 
-export type InvitePreview = { valid: false } | { valid: true; inviterName: string; note: string | null; firstQuestion: { title: string; prompt: string } };
+export type InvitePreview = { valid: false } | { valid: true; inviterName: string; note: string | null; requested: boolean; firstQuestion: { title: string; prompt: string } };
 
 // Что видит держатель годной ссылки до входа: имя пригласившего (только первое слово), записка и первый вопрос маршрута.
 // Остальное о паре по ссылке не раскрывается
@@ -89,7 +89,7 @@ export async function getTogetherInvitePreview(deps: TogetherDeps, token: string
   const details = await peekInviteDetails(deps.db, token, deps.now(), viewerId);
   const first = TOGETHER_TRACK[0];
   if (!details || !first) return { valid: false };
-  return { valid: true, inviterName: firstName(details.inviterName), note: details.note, firstQuestion: { title: first.title, prompt: first.prompt } };
+  return { valid: true, inviterName: firstName(details.inviterName), note: details.note, requested: details.requested, firstQuestion: { title: first.title, prompt: first.prompt } };
 }
 
 export async function setTogetherInviteNote(
