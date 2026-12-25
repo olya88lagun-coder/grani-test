@@ -143,7 +143,7 @@ jobs:
           assert_contains 'content="index, follow"' "$tmp/home.html" "home indexable"
           assert_contains 'rel="canonical" href="https://grani-test.ru/types/iskra"' "$tmp/iskra.html" "type canonical"
           assert_contains '"@type":"BreadcrumbList"' "$tmp/iskra.html" "type breadcrumbs"
-          assert_contains 'Тест на совместимость пары' "$tmp/compatibility.html" "compatibility heading"
+          assert_contains 'id="pair-compatibility-title"' "$tmp/compatibility.html" "compatibility heading markup"
           assert_contains 'ИНН' "$tmp/contacts.html" "contacts INN"
           assert_contains '"@type":"Article"' "$tmp/article.html" "article JSON-LD"
           assert_contains 'noindex' "$tmp/test.html" "test page is not indexed"
