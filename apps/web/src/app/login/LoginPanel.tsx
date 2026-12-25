@@ -5,7 +5,7 @@ import Link from "next/link";
 import { reachGoal } from "@/lib/analytics";
 import styles from "./login.module.css";
 
-export function LoginPanel({ lead }: { lead: string }) {
+export function LoginPanel({ lead, pairIntent = false }: { lead: string; pairIntent?: boolean }) {
   const [agreed, setAgreed] = useState(false);
   const [ready, setReady] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -47,7 +47,7 @@ export function LoginPanel({ lead }: { lead: string }) {
       )}
 
       {ready && (
-        <a className={`button button--block ${styles.action}`} href="/api/auth/vk/start" onClick={() => reachGoal("login_start")}>
+        <a className={`button button--block ${styles.action}`} href={pairIntent ? "/api/auth/vk/start?to=pairs" : "/api/auth/vk/start"} onClick={() => reachGoal("login_start")}>
           Войти через VK ID
         </a>
       )}
