@@ -23,3 +23,8 @@
 @media (prefers-reduced-motion: reduce) {
   .teaser { transition: none; }
 }
+
+@media (max-width: 520px) {
+  .progress:has(.teaser[data-visible="false"]) { grid-template-columns: minmax(0, 1fr); }
+  .teaser[data-visible="false"] { display: none; }
+}

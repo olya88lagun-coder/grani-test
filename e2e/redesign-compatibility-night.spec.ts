@@ -17,7 +17,7 @@ for (const width of [320, 375, 390, 1024, 1440]) {
     await expect(hero.locator('[data-gem-dir]')).toHaveCount(2);
     await expect(hero).toContainText('78%');
     await expect(hero).toContainText('пример · индекс сочетания профилей');
-    await expect(hero.getByRole('link', { name: 'Пройти тест бесплатно' })).toHaveAttribute('href', '/test');
+    await expect(hero.getByRole('link', { name: 'Пройти тест бесплатно' })).toHaveAttribute('href', '/test?to=pairs');
     await expect(hero.getByRole('link', { name: 'Уже прошли — позвать партнёра' })).toHaveAttribute('href', '/me?to=pairs');
     const steps = page.getByRole('region', { name: 'Как это работает' }).getByRole('listitem');
     await expect(steps).toHaveCount(3);
@@ -25,7 +25,7 @@ for (const width of [320, 375, 390, 1024, 1440]) {
     await expect(demo).toContainText('Вымышленные профили', { ignoreCase: true });
     await expect(demo).toContainText('78%');
     await expect(demo.getByRole('heading', { level: 3 })).toHaveCount(6);
-    await expect(demo.getByRole('link', { name: 'Получить свой результат' })).toHaveAttribute('href', '/test');
+    await expect(demo.getByRole('link', { name: 'Получить свой результат' })).toHaveAttribute('href', '/test?to=pairs');
     await expect(hero.getByRole('link', { name: 'Посмотреть пример результата' })).toHaveAttribute('href', '#pair-demo');
     await page.getByText('Из чего складывается процент', { exact: true }).click();
     for (const panel of await page.locator('.formula li, .card').all()) await expect(panel).toHaveCSS('box-shadow', 'none');

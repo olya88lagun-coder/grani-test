@@ -15,10 +15,12 @@ export function GuestBigFiveResult({
   view,
   onRestart,
   focusOnMount = false,
+  pairIntent = false,
 }: {
   view: GuestBigFiveView;
   onRestart?: () => void;
   focusOnMount?: boolean;
+  pairIntent?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const gemDir = gemAssetDir(view.dir);
@@ -31,21 +33,22 @@ export function GuestBigFiveResult({
       <GoalOnView goal="result_view" />
       <div className={styles.hero}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>Твой результат</p>
+          <p className={styles.eyebrow}>{pairIntent ? "Совместимость · твой профиль готов" : "Твой результат"}</p>
           <h1 id="guest-result-title" className={styles.title} ref={titleRef} tabIndex={-1}>
             {view.name}
           </h1>
           <p className={styles.lead}>
-            Тип и пять шкал уже здесь. Чтобы сохранить результат, поделиться карточкой, позвать друзей или купить разбор —
-            войди через VK ID.
+            {pairIntent ? "Первый шаг готов! Сохрани свой результат через VK ID и отправь личную ссылку партнёру. Когда он пройдёт тест и подтвердит доступ, сравнение откроется бесплатно." : "Тип и пять шкал уже здесь. Чтобы сохранить результат, поделиться карточкой, позвать друзей или купить разбор — войди через VK ID."}
           </p>
           <div className={styles.heroActions}>
-            <Link className="button" href="/login">
+            {pairIntent && <Link className="button" href="/me?to=pairs">Позвать партнёра <span aria-hidden="true">→</span></Link>}
+            <Link className={pairIntent ? "button button--ghost" : "button"} href="/login">
               Сохранить результат <span aria-hidden="true">→</span>
             </Link>
             <Link className="button button--ghost" href="/login">
               Карточка для сторис
             </Link>
+            {pairIntent && <p className={styles.note}>Для сравнения платить не нужно. Карта с расширенным разбором — по желанию.</p>}
           </div>
         </header>
 
@@ -67,6 +70,7 @@ export function GuestBigFiveResult({
       </div>
 
       <div className={styles.actions}>
+        {!pairIntent && <Link className="button button--ghost" href="/me?to=pairs">Позвать партнёра</Link>}
         <Link className="button button--ghost" href="/login">
           Позвать друзей
         </Link>

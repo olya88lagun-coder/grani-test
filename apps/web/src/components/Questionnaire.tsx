@@ -33,6 +33,7 @@ type QuestionnaireBase = {
   finishGoal?: Goal;
   // Цели 25/50/75% — только для своего теста, не для анкеты друзей
   trackProgress?: boolean;
+  autoScroll?: boolean;
   // Ключи нужны визуальному превью Big Five. Остальные анкеты используют полосу.
   crystalKeys?: readonly ItemKey[];
   // На странице со своим H1 (короткие тесты) заголовок экрана — h2
@@ -73,7 +74,7 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, trackProgress = false, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
@@ -105,7 +106,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     if (trackProgress) for (const goal of progressGoalsCrossed(before, answeredCount(items, next), items.length)) reachGoal(goal);
     setAnswers(next);
     setStorageFailed(!writeStorage(storageKey, JSON.stringify(next)));
-    if (answers[id] === undefined) revealNext(id);
+    if (autoScroll && answers[id] === undefined) revealNext(id);
   }
 
   function goTo(nextPage: number) {

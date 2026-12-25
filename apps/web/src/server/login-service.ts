@@ -35,7 +35,7 @@ async function saveShortPending(deps: LoginDeps, userId: string, token: string |
   return pending.intent === "pair" ? `/short/${saved.id}#pair` : `/short/${saved.id}`;
 }
 
-export async function completeLogin(deps: LoginDeps, identity: IdentityInput, cookies: LoginCookies): Promise<LoginOutcome> {
+export async function completeLogin(deps: LoginDeps, identity: IdentityInput, cookies: LoginCookies, pairIntent = false): Promise<LoginOutcome> {
   const consent = cookies.consent ? await verifyConsent(cookies.consent, deps.env.SESSION_SECRET) : null;
   const upserted = await upsertUserFromIdentity(deps.db, identity, consent);
   if (!upserted.ok) return { ok: false, error: "consent_required" };
@@ -50,14 +50,14 @@ export async function completeLogin(deps: LoginDeps, identity: IdentityInput, co
     // Пришедший из «Вдвоём» возвращается на свою страницу; без этой cookie вход работает как раньше
     // Ответы короткого теста — свежее действие человека: после входа он попадает к сохранённому результату и разбору
     redirectTo:
-      pairReturnPath(cookies.pairInvite) ?? togetherReturnPath(cookies.together) ?? shortPath ?? (resultId ? `/result/${resultId}` : "/test"),
+      pairReturnPath(cookies.pairInvite) ?? togetherReturnPath(cookies.together) ?? shortPath ?? (resultId ? `/result/${resultId}${pairIntent ? "#pairs" : ""}` : pairIntent ? "/test?to=pairs" : "/test"),
   };
 }
 
-export async function startVkLogin(deps: LoginDeps): Promise<{ redirectUrl: string; stateCookie: string }> {
+export async function startVkLogin(deps: LoginDeps, pairIntent = false): Promise<{ redirectUrl: string; stateCookie: string }> {
   const { codeVerifier, codeChallenge } = createPkcePair();
   const state = randomBytes(STATE_BYTES).toString("base64url");
-  const stateCookie = await signVkState({ state, codeVerifier }, deps.env.SESSION_SECRET);
+  const stateCookie = await signVkState({ state, codeVerifier, ...(pairIntent ? { pairIntent: true as const } : {}) }, deps.env.SESSION_SECRET);
   const redirectUrl = buildVkAuthorizeUrl({ clientId: deps.env.VK_CLIENT_ID, redirectUri: vkRedirectUri(deps.env), state, codeChallenge });
   return { redirectUrl, stateCookie };
 }
@@ -89,6 +89,7 @@ export async function finishVkLogin(
     deps,
     { provider: "vk", externalId: user.id, displayName: fullName(user.firstName, user.lastName), gender: user.gender },
     p.cookies,
+    saved.pairIntent === true,
   );
 }
 

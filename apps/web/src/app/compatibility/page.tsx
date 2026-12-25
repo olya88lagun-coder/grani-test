@@ -57,7 +57,7 @@ const labels = (traits: readonly (keyof typeof TRAIT_LABELS)[]) => traits.map((t
 function PairActions() {
   return (
     <div className="row pair-actions">
-      <Link className="button" href="/test">
+      <Link className="button" href="/test?to=pairs">
         Пройти тест бесплатно <span aria-hidden="true">→</span>
       </Link>
       <Link className="button button--ghost" href="/me?to=pairs">
@@ -122,7 +122,7 @@ export default function CompatibilityPage() {
             <p>Не просто число: сравните пять черт обоих партнёров и узнайте, какие различия можно обсудить.</p>
             <div className={styles.demoIndex}><strong>{DEMO_SCORE}%</strong><span>Индекс сочетания профилей<br />Не оценка качества отношений</span></div>
             <div className={styles.demoInsight}><h3>Например, планы и привычки</h3><p>У одного выше склонность к планированию, у другого — к гибкости. Это не недостаток: полезно обсудить, что планировать заранее, а что решать по настроению.</p></div>
-            <Link className="button" href="/test">Получить свой результат →</Link>
+            <Link className="button" href="/test?to=pairs">Получить свой результат →</Link>
           </div>
           <div className={styles.demoChart}>
             <div className={styles.demoLegend}><span>● Партнёр 1</span><span>● Партнёр 2</span></div>
@@ -243,7 +243,7 @@ export default function CompatibilityPage() {
         />
 
         <p className="muted">Процент — повод поговорить о том, как вы устроены, а не приговор отношениям.</p>
-        <TestCta title="Начните с себя" />
+        <TestCta title="Начните с себя" pairIntent />
         </div>
         <JsonLd data={{ ...webPageJsonLd({ title: TITLE, description: DESCRIPTION, path: PATH }), primaryImageOfPage: `${SITE_URL}${COVER.url}` }} />
         <JsonLd data={faqJsonLd(FAQ)} />

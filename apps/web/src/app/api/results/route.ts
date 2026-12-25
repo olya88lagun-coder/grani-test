@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
   );
   if (outcome.kind === "invalid") return NextResponse.json({ ok: false, error: "invalid_answers" }, { status: 400 });
   if (outcome.kind === "saved") {
-    const redirect = pairReturnPath(request.cookies.get(PAIR_COOKIE)?.value) ?? `/result/${outcome.resultId}`;
+    const pairIntent = request.nextUrl.searchParams.get("to") === "pairs";
+    const redirect = pairReturnPath(request.cookies.get(PAIR_COOKIE)?.value) ?? `/result/${outcome.resultId}${pairIntent ? "#pairs" : ""}`;
     return NextResponse.json({ ok: true, redirect });
   }
   // Гость сразу видит бесплатный результат на /test; cookie нужна, чтобы после входа сохранить ответы

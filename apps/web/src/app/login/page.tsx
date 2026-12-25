@@ -16,15 +16,17 @@ import styles from "./login.module.css";
 
 export const metadata: Metadata = { title: "Вход" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [{ error }, user, store] = await Promise.all([searchParams, currentUser(), cookies()]);
-  if (user) redirect("/me");
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; to?: string }> }) {
+  const [{ error, to }, user, store] = await Promise.all([searchParams, currentUser(), cookies()]);
+  const pairIntent = to === "pairs";
+  if (user) redirect(pairIntent ? "/me?to=pairs" : "/me");
   const message = loginErrorMessage(error ?? null);
   // Вступление зависит от подтверждённого контекста (подписанный результат, корректное приглашение), а не от наличия cookie
   const cookieValues = { pending: store.get(PENDING_COOKIE)?.value ?? null, pairInvite: store.get(PAIR_COOKIE)?.value ?? null, together: store.get(TOGETHER_COOKIE)?.value ?? null, shortPending: store.get(SHORT_PENDING_COOKIE)?.value ?? null };
   const secret = getEnv().SESSION_SECRET;
   const [context, hasPendingResult] = await Promise.all([resolveLoginContext(cookieValues, secret), confirmPendingResult(cookieValues.pending, secret)]);
-  const intro = LOGIN_INTRO[context];
+  const pairs = pairIntent && (context === "default" || context === "result");
+  const intro = pairs ? { title: "Позовём партнёра", lead: "Войди через VK ID, чтобы получить личную ссылку для партнёра. Если результат ещё не сохранён, сначала пройди бесплатный тест." } : LOGIN_INTRO[context];
   return (
     <main className={`inner-page ${styles.page}`} data-night-entry data-band="night">
       <div className={styles.container}>
@@ -37,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               {message}
             </p>
           )}
-          <LoginPanel lead={intro.lead} />
+          <LoginPanel lead={intro.lead} pairIntent={pairs} />
         </section>
         <InAppBrowserNotice place="login-fallback" hasPendingResult={hasPendingResult} />
       </div>
