@@ -12,14 +12,14 @@ import { traitPageTitle } from "@/lib/seo-pages";
 
 import styles from "./big-five.module.css";
 
-const TITLE = "Тест Big Five бесплатно — 50 вопросов на русском";
+const TITLE = "Тест Большая пятёрка (Big Five) онлайн бесплатно";
 const DESCRIPTION =
-  "Пройди тест «Большая пятёрка»: 50 утверждений, около 10 минут. Тип личности и пять шкал — сразу и бесплатно. Сохранить результат можно через вход с VK ID.";
+  "Пройди тест личности Big Five (IPIP-50) на русском: 50 вопросов, около 10 минут. Узнай свои пять черт и тип «Граней» бесплатно, без регистрации.";
 const PATH = "/big-five-test";
 
 export const metadata = publicMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
 
-const FACTS = ["50 утверждений", "≈ 10 минут", "бесплатно", "на русском языке"] as const;
+const FACTS = ["50 утверждений", "≈ 10 минут", "на русском"] as const;
 
 const TRAIT_LINKS = [
   ["openness", "Открытость к новому"],
@@ -31,7 +31,7 @@ const TRAIT_LINKS = [
 
 const EXAMPLE_SCORES = { openness: 88, conscientiousness: 43, extraversion: 75, agreeableness: 83, stability: 68 };
 const EXAMPLE_TYPE = typeCodeOf(EXAMPLE_SCORES);
-const ACCESS_NOTE = "Начать можно без регистрации: тип и шкалы видно сразу. Чтобы сохранить результат, поделиться или купить разбор, понадобится VK ID.";
+const ACCESS_NOTE = "Тип и пять шкал доступны сразу, без регистрации. VK ID нужен только для сохранения результата в кабинете и дополнительных возможностей.";
 
 // У каждой черты свой смысл — не один абзац с подменой названия
 const TRAIT_TEXTS: Readonly<Record<(typeof TRAIT_LINKS)[number][0], string>> = {
@@ -44,7 +44,7 @@ const TRAIT_TEXTS: Readonly<Record<(typeof TRAIT_LINKS)[number][0], string>> = {
   agreeableness:
     "Эмпатия, доверие и стиль в конфликтах. Высокая доброжелательность ищет согласие и легко уступает; низкая — прямота и готовность отстаивать свою позицию, даже если это кому-то неудобно.",
   stability:
-    "Как ты реагируешь на стресс и как быстро восстанавливаешься. Высокая устойчивость — спокойствие под давлением; низкая — более острые переживания и тревога, но вместе с ними тонкая чувствительность к себе и другим.",
+    "Эмоциональная устойчивость — обратный полюс нейротизма (N в OCEAN). Она описывает, как ты реагируешь на стресс и восстанавливаешься. Высокая устойчивость — спокойствие под давлением; низкая — более острые переживания и тревога, но вместе с ними тонкая чувствительность к себе и другим.",
 };
 
 function TestButton({ label = "Пройти тест бесплатно" }: { label?: string }) {
@@ -68,7 +68,7 @@ const FAQ = [
   },
   {
     question: "Можно ли пройти тест бесплатно?",
-    answer: "Да. В «Гранях» бесплатный результат показывает тип, пять шкал и карточку, которой можно поделиться.",
+    answer: "Да. Тип «Граней» и пять шкал доступны без входа. Карточка для сторис, расшифровка шкал и сохранение результата в кабинете бесплатны после входа через VK ID.",
   },
   {
     question: "Это тест характера?",
@@ -91,6 +91,10 @@ const FAQ = [
     answer: "Да. В «Гранях» опросник Большой пятёрки содержит 50 утверждений на русском языке. Тип личности и пять шкал доступны бесплатно сразу после ответов; подробный разбор можно купить отдельно.",
   },
   {
+    question: "Что означают баллы от 0 до 100?",
+    answer: "Это выраженность черты по твоим ответам, а не процент людей, которых ты превосходишь. Русская версия не нормирована на населении.",
+  },
+  {
     question: "Можно ли пройти повторно?",
     answer: "Да, но лучше отвечать по обычному поведению за последние месяцы, а не под настроение одного дня.",
   },
@@ -106,9 +110,12 @@ export default function BigFiveTestPage() {
           <div className={styles.copy}>
             <p className="home-kicker">Big Five · OCEAN · IPIP-50</p>
             <h1 id="big-five-title" className={styles.title}>
-              Тест Big Five — Большая пятёрка личности
+              Тест «Большая пятёрка» (Big Five)
             </h1>
-            <p className="lead">Бесплатно, 50 утверждений, около 10 минут. В результате — профиль по пяти чертам и один из 16 типов «Граней».</p>
+            <p className="lead">Узнай, как сочетаются пять черт твоей личности, и открой один из 16 типов «Граней». Бесплатный онлайн-тест на основе IPIP-50.</p>
+            <ul className={styles.facts} aria-label="Кратко о тесте">
+              {FACTS.map((fact) => <li key={fact}>{fact}</li>)}
+            </ul>
             <div className={styles.actions}>
               <Link className="button button--lg" href="/test" aria-describedby="big-five-access">
                 Пройти тест бесплатно <span aria-hidden="true">→</span>
@@ -120,7 +127,7 @@ export default function BigFiveTestPage() {
             <div className={styles.art}>
               <Image src={gemAssetPath(gemAssetDir(typeCodeToDir(EXAMPLE_TYPE)))} alt="" width={170} height={170} loading="eager" />
             </div>
-            <p className={styles.example}>Пример результата</p>
+            <p className={styles.example}>Пример: как выглядит профиль</p>
             <h2>{typeName(EXAMPLE_TYPE, null)}</h2>
             <span>Быстро загорается новыми идеями, заряжается общением и вдохновляет окружающих.</span>
             <div className="home-result-card__scales">
@@ -139,12 +146,45 @@ export default function BigFiveTestPage() {
           </article>
         </section>
 
-        <ul className={styles.facts} aria-label="Кратко о тесте">
-          {FACTS.map((fact) => <li key={fact}>{fact}</li>)}
-        </ul>
       </div>
       </section>
       <div className={`page page--wide ${styles.container}`}>
+
+        <section className={styles.resultOptions} aria-labelledby="what-you-get">
+          <h2 id="what-you-get">Что ты получишь по итогам теста</h2>
+          <p className={styles.optionsLead}>Начни с бесплатного профиля. Вход и покупка не обязательны для прохождения теста.</p>
+          <div className={styles.optionsGrid}>
+            <article className={styles.option}>
+              <p className={styles.optionPrice}>Бесплатно · без входа</p>
+              <h3>Твой профиль</h3>
+              <ul>
+                <li>Тип личности из 16 типов «Граней»</li>
+                <li>Пять шкал с баллами от 0 до 100</li>
+                <li>Фирменный кристалл твоего типа</li>
+              </ul>
+            </article>
+            <article className={styles.option}>
+              <p className={styles.optionPrice}>Бесплатно · через VK ID</p>
+              <h3>Подробнее о себе</h3>
+              <ul>
+                <li>Расшифровка типа и каждой шкалы</li>
+                <li>Сохранение профиля и карточка для сторис</li>
+                <li>Взгляд друзей после ответов минимум трёх друзей</li>
+              </ul>
+            </article>
+            <article className={`${styles.option} ${styles.paidOption}`} id="full-report">
+              <p className={styles.optionPrice}>{formatRub(PRODUCT_PRICES.full)} · по желанию</p>
+              <h3>Полный разбор</h3>
+              <ul>
+                <li>Подробный портрет сочетания черт</li>
+                <li>Сильные стороны и слепые зоны</li>
+                <li>Практические рекомендации для общения и жизни</li>
+              </ul>
+              <Link href="/pricing#price-full">Посмотреть примеры и состав разбора <span aria-hidden="true">→</span></Link>
+            </article>
+          </div>
+          <div className={styles.optionsAction}><TestButton /></div>
+        </section>
 
         <section className={styles.reading} aria-labelledby="what-shows">
           <h2 id="what-shows">Что измеряет тест: пять черт Big Five</h2>
@@ -177,28 +217,7 @@ export default function BigFiveTestPage() {
           <p>
             После прохождения четыре черты складываются в один из <Link href="/types">16 типов «Граней»</Link>, а эмоциональная устойчивость уточняет, спокойный или чувствительный оттенок у результата. Это не медицинская оценка и не психологическое заключение.
           </p>
-        </section>
-
-        <section className={styles.reading} aria-labelledby="what-you-get">
-          <h2 id="what-you-get">Что входит в бесплатный результат</h2>
-          <ul>
-            <li>пять шкал личности с понятной расшифровкой;</li>
-            <li>тип «Граней» и короткое описание сильных сторон;</li>
-            <li>зоны роста без обесценивания и диагнозов;</li>
-            <li>карточку результата, которой можно поделиться;</li>
-            <li>сравнение самооценки с тем, как тебя видят друзья, после ответов как минимум трёх друзей.</li>
-          </ul>
-          <p>Перед прохождением можно посмотреть, <Link href="/articles/rezultaty-big-five">как читать результаты Big Five</Link>.</p>
-          <TestButton />
-        </section>
-
-        <section className={styles.reading} aria-labelledby="full-report">
-          <h2 id="full-report">Полный разбор личности</h2>
-          <p>
-            Если захочешь глубже понять свой профиль, на странице результата можно отдельно купить полный разбор за{" "}
-            <strong>{formatRub(PRODUCT_PRICES.full)}</strong>. В нём есть подробный портрет, сильные стороны, слепые зоны и рекомендации для повседневной жизни.
-          </p>
-          <p><Link href="/pricing#price-full">Что входит в полный разбор личности</Link></p>
+          <p>Баллы от 0 до 100 описывают твои ответы на утверждения, а не место среди других людей. Русская версия не имеет популяционных норм, поэтому это не процентили. <Link href="/articles/rezultaty-big-five">Как читать результаты Big Five</Link>.</p>
         </section>
 
         <section className={styles.reading} aria-labelledby="accuracy">
