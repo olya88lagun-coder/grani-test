@@ -46,7 +46,7 @@ export function TogetherLanding({ enterQuery, ctaHref, member = false, notice }:
   const enterHref = member ? "/together" : (ctaHref ?? `/api/together/enter?next=space${enterQuery}`);
   const cta = (label = "Создать пространство для двоих") => member
     ? <a className={styles.cta} href={enterHref}>Открыть моё пространство<span aria-hidden="true">↗</span></a>
-    : <GoalLink className={styles.cta} href={enterHref} goal="together_start_click">{label}<span aria-hidden="true">↗</span></GoalLink>;
+    : <GoalLink className={styles.cta ?? ""} href={enterHref} goal="together_start_click">{label}<span aria-hidden="true">↗</span></GoalLink>;
   return <main className={styles.landing} data-palette="pair" data-band="night" data-night-entry>
     {!member && <GoalOnView goal="together_landing_view" />}
     {notice}
@@ -65,7 +65,7 @@ export function TogetherLanding({ enterQuery, ctaHref, member = false, notice }:
           <p className={styles.lead}>Разговаривайте о важном, придумывайте маленькие свидания и сохраняйте общую историю. Каждый отвечает сам, а ответы открываются вместе.</p>
           <div className={styles.heroActions}>
             {member ? cta() : <a className={styles.cta} href="#together-demo">Попробовать вопрос без входа <span aria-hidden="true">↓</span></a>}
-            {member ? <a className={styles.secondaryCta} href="#together-demo">Посмотреть демо</a> : <GoalLink className={styles.secondaryCta} href={enterHref} goal="together_start_click">Создать пространство для двоих</GoalLink>}
+            {member ? <a className={styles.secondaryCta} href="#together-demo">Посмотреть демо</a> : <GoalLink className={styles.secondaryCta ?? ""} href={enterHref} goal="together_start_click">Создать пространство для двоих</GoalLink>}
           </div>
           <p className={styles.priceLine}>3 карточки бесплатно, дальше {price} за {TOGETHER_PERIOD_DAYS} дней на двоих</p>
           <ul className={styles.trust} aria-label="Условия участия"><li>Без обязательного теста</li><li>Два личных аккаунта</li><li>Без автопродления</li></ul>
