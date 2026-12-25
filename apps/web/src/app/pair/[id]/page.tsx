@@ -3,6 +3,7 @@ import { getPairForMember } from "@grani/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GoalOnView } from "@/components/GoalOnView";
 import { GemPortrait } from "@/components/GemPortrait";
 import { PairGemStone, PairGemThread } from "@/components/PairGemThread";
 import { gemAssetDir } from "@/lib/gem-assets";
@@ -28,6 +29,7 @@ export default async function PairPage({ params }: { params: Promise<{ id: strin
   const view = buildPairView(getLibrary(), pair, user.id);
   const viewerResultId = pair.members.find(member => member.user.id === user.id)!.result.id;
   return <main className={`inner-page inner-page--pair ${styles.page}`} data-palette="pair" data-night-entry data-band="night" data-pair-map>
+    <GoalOnView goal="pair_map_view" />
     <div className={styles.wrap}>
       <Link className={styles.back} href={`/result/${viewerResultId}#pairs`}>← К моему результату</Link>
       <header className={styles.hero}>
