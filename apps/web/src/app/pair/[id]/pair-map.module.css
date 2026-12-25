@@ -259,3 +259,9 @@
 .agreement .actions { gap:.5rem; }
 .agreement .actions button { font-size:.78rem; min-height:44px; white-space:normal; }
 @media(max-width:640px) { .surveyGrid,.answerColumns { grid-template-columns:1fr; } .surveyQuestion p { min-height:0; } .consent,.conflict { padding:1rem; } }
+
+.offerExample { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--map-line); border-radius: 12px; background: var(--surface-2); }
+.offerExample h3, .offerExample p { margin: 0; }
+.offerExample h3 { font-size: clamp(22px, 3vw, 30px); line-height: 1.2; }
+.offerExample p:last-child { font-size: 14px; }
+@media (max-width: 759px) { .offerExample { padding: 14px; } }
