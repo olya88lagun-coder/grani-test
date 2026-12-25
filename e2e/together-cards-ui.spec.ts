@@ -136,7 +136,17 @@ test("two people play cards on the screens: wait, reveal, edit flag, continue, s
   await expect(boris.getByRole("button", { name: "Пропустить карточку" })).toHaveCount(0);
   const lockedTitle = await boris.locator("[data-card-heading]").innerText();
   await openCurrentQuestion(boris);
+  await expect(boris.getByText("Вводные карточки позади")).toBeVisible();
+  await expect(boris.getByText("30 дней на двоих", { exact: true })).toBeVisible();
+  await expect(boris.getByText("Платит один — доступ открыт обоим. Разовая оплата, без автопродления.")).toBeVisible();
+  await expect(boris.getByRole("button", { name: "История карточек" })).toBeVisible();
   await boris.getByLabel("Электронная почта для чека").fill("anna@example.ru");
+  const paymentPath = "**/api/together/purchases";
+  await boris.route(paymentPath, (route) => route.fulfill({ status: 503, json: { ok: false, error: "payments_unavailable" } }));
+  await boris.getByRole("button", { name: "Перейти к оплате 399 ₽" }).click();
+  await expect(boris.locator("form").filter({ has: boris.getByLabel("Электронная почта для чека") }).getByRole("alert")).toHaveText("Оплата пока недоступна. Возвращайтесь позже, ничего не списано.");
+  await expect(boris.getByLabel("Электронная почта для чека")).toHaveValue("anna@example.ru");
+  await boris.unroute(paymentPath);
   await boris.getByRole("button", { name: "Перейти к оплате 399 ₽" }).click();
   await expect(boris).toHaveURL(/\/dev\/pay\/fake-/);
   await boris.getByRole("button", { name: "Оплатить" }).click();
@@ -208,4 +218,25 @@ test("history displays every text field from the original card without exposing 
   const skipped = anna.getByRole("dialog", { name: "Пропущенный ритуал" });
   await expect(skipped.getByText("Только мой текст")).toBeVisible();
   await expect(skipped.getByText("Не показывать")).toHaveCount(0);
+});
+
+test("a pending payment return blocks a second checkout until the server resolves it", async ({ browser }) => {
+  const anna = await signedIn(browser, uniqueName("Аня"));
+  const boris = await signedIn(browser, uniqueName("Борис"));
+  await pair(anna, boris);
+  await playCardsViaApi(anna, boris, 3);
+  const result = await boris.request.post("/api/together/purchases", { data: { email: "synthetic@example.ru" }, headers: origin });
+  expect(result.ok()).toBe(true);
+  const purchase = await result.json() as { purchaseId: string; url: string };
+  await boris.goto(`/together?purchase=${purchase.purchaseId}`);
+  await expect(boris.getByRole("heading", { name: "Проверяем оплату" })).toBeVisible();
+  await expect(boris.getByRole("heading", { name: "Продолжите вдвоём" })).toBeVisible();
+  await expect(boris.getByRole("button", { name: "Перейти к оплате 399 ₽" })).toHaveCount(0);
+  await expect(boris.getByRole("link", { name: "Проверить предыдущий платёж" })).toBeVisible();
+  await boris.goto(purchase.url);
+  await boris.getByRole("button", { name: "Оплатить" }).click();
+  await expect(boris.getByRole("heading", { name: "Доступ открыт для двоих" })).toBeVisible({ timeout: 60_000 });
+  await expect(boris.getByText(/Доступ действует до/)).toBeVisible();
+  await openCurrentQuestion(boris);
+  await expect(boris.getByRole("button", { name: "Отправить ответ" })).toBeVisible();
 });

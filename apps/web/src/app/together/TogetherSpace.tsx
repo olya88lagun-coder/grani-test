@@ -44,6 +44,8 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
   const [pollRound, setPollRound] = useState(0);
   const [pollExhausted, setPollExhausted] = useState(false);
   const [email, setEmail] = useState("");
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const [reissuing, setReissuing] = useState(false);
   const [note, setNote] = useState("");
   const [consent, setConsent] = useState(false);
@@ -166,6 +168,9 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
 
   const startPayment = () =>
     run(async () => {
+      if (paymentBlocked) return;
+      setPaymentError(null);
+      setPaymentMessage(null);
       for (let attempt = 0; attempt <= BUSY_RETRY_LIMIT; attempt += 1) {
         const result = await callApi<{ url: string }>("/api/together/purchases", { body: { email } });
         if (result.ok) {
@@ -175,12 +180,12 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
         const failure = startErrorMessage(result.status === 401 ? "unauthorized" : (result.body.error ?? ""));
         if (failure.login) return void (window.location.href = LOGIN_AGAIN_URL);
         if (failure.retry && attempt < BUSY_RETRY_LIMIT) {
-          setMessage(failure.text);
+          setPaymentMessage(failure.text);
           await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS));
           continue;
         }
-        setMessage(null);
-        setError(failure.text);
+        setPaymentMessage(null);
+        setPaymentError(failure.text);
         if (failure.reload) await refresh();
         return;
       }
@@ -214,6 +219,10 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
   }, [joinedNow]);
   useWaitingPoll(isWaitingForPartner(screen), setSpace);
   const outcome = purchase ? purchaseOutcome(purchase, space) : null;
+  const paymentBlocked = Boolean(purchaseId && outcome !== "success" && outcome !== "cancelled");
+  const checkingPayment = (
+    <p className="tc-payment-feedback" role="status">Повторная оплата пока недоступна. <a href="#together-payment-result">Проверить предыдущий платёж</a>.</p>
+  );
 
   const spaceActions = space && <section className="stack">
     <p className="muted"><a href="/together/about">Как «Вдвоём» выглядит для тех, кто видит его впервые</a></p>
@@ -308,12 +317,12 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
           accessActive={space.access.active}
           onGone={refreshSpace}
           onAccessCheck={refreshSpace}
-          renderPayment={() => (
-            <PaymentForm idPrefix="together" email={email} onEmail={setEmail} onSubmit={() => void startPayment()} working={working} label={`Перейти к оплате ${PRICE}`} workingLabel="Готовим оплату…" legal />
+          renderPayment={() => paymentBlocked ? checkingPayment : (
+            <PaymentForm idPrefix="together" email={email} onEmail={setEmail} onSubmit={() => void startPayment()} working={working} label={`Перейти к оплате ${PRICE}`} workingLabel="Готовим оплату…" error={paymentError} status={paymentMessage} legal />
           )}
-          renew={space.access.canRenew ? (
+          renew={paymentBlocked ? checkingPayment : space.access.canRenew ? (
             <div className="stack">
-              <PaymentForm idPrefix="together-renew" email={email} onEmail={setEmail} onSubmit={() => void startPayment()} working={working} label={space.access.active ? "Добавить ещё 30 дней" : `Продлить на 30 дней за ${PRICE}`} ghost legal />
+              <PaymentForm idPrefix="together-renew" email={email} onEmail={setEmail} onSubmit={() => void startPayment()} working={working} label={space.access.active ? "Добавить ещё 30 дней" : `Продлить на 30 дней за ${PRICE}`} ghost workingLabel="Готовим оплату…" error={paymentError} status={paymentMessage} legal />
               <p className="muted">Продление добавляет период после текущего. История сохраняется.</p>
             </div>
           ) : <p className="muted">Следующий период уже оплачен. Новую оплату предложим, когда останется не больше 30 суток доступа.</p>}
@@ -331,34 +340,39 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
 function PurchaseResult({ outcome, exhausted, onCheck }: { outcome: ReturnType<typeof purchaseOutcome> | null; exhausted: boolean; onCheck: () => void }) {
   if (outcome === "success") {
     return (
-      <section className="card stack" role="status">
+      <section id="together-payment-result" className="card stack" role="status">
         <h2 className="display">Доступ открыт для двоих</h2>
-        <p>Платёж подтверждён и доступ выдан.</p>
+        <p>Платёж подтверждён. Теперь вы оба можете продолжить с текущей карточки — история и прогресс на месте.</p>
       </section>
     );
   }
   if (outcome === "cancelled") {
     return (
-      <section className="card stack" role="status">
+      <section id="together-payment-result" className="card stack" role="status">
         <h2 className="display">Оплата не завершена</h2>
-        <p>Можно вернуться к условиям и продолжить позже. Не оформляйте новую оплату, пока предыдущий статус не проверен.</p>
+        <p>Доступ по этому платежу не открыт. Можно повторить оплату ниже или вернуться к карточкам позже.</p>
       </section>
     );
   }
   if (outcome === "delayed" || outcome === "closed") {
     return (
-      <section className="card stack" role="status">
+      <section id="together-payment-result" className="card stack" role="status">
         <h2 className="display">Платёж подтверждён. Доступ проверяем.</h2>
         <p>Не оплачивайте повторно. Если пространство закрыто или доступ не выдан, потребуется проверка.</p>
         <button type="button" className="button button--ghost" onClick={onCheck}>Проверить ещё раз</button>
+        <a href="/contacts">Связаться с поддержкой</a>
       </section>
     );
   }
   return (
-    <section className="card stack" role="status">
+    <section id="together-payment-result" className="card stack" role="status">
       <h2 className="display">Проверяем оплату</h2>
-      <p>Возвращение на сайт ещё не подтверждает платёж. Проверяем статус и выдачу доступа.</p>
-      {exhausted && <button type="button" className="button button--ghost" onClick={onCheck}>Проверить статус</button>}
+      <p>Ждём подтверждение платежа и выдачу доступа обоим. Не оплачивайте повторно.</p>
+      {exhausted && <>
+        <p className="muted">Не получили подтверждение за время проверки. Если оплата прошла, не создавайте новый платёж.</p>
+        <button type="button" className="button button--ghost" onClick={onCheck}>Проверить статус</button>
+        <a href="/contacts">Связаться с поддержкой</a>
+      </>}
     </section>
   );
 }
