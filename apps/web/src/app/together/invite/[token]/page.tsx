@@ -39,14 +39,14 @@ export default async function TogetherInvitePage({ params }: { params: Promise<{
         {valid && !user && (
           <section className="card stack together-flow-card">
             <h1 className="display">Время для вас двоих</h1>
-            <p className="lead">Вас пригласили создать общее пространство. Войдите в свой аккаунт: после входа вернём вас к приглашению.</p>
+            <p className="lead">Войдите в свой аккаунт через VK ID. После входа отправьте запрос, а партнёр подтвердит ваше имя. После этого откроются три бесплатные карточки на двоих.</p>
             <a className="button button--block" href={`/api/together/enter?next=invite&token=${encodeURIComponent(token)}`}>
-              Войти и продолжить
+              Войти и продолжить через VK ID
             </a>
             <p className="muted">До подтверждения вы не получаете доступа к общим материалам. Личные данные пары по ссылке не раскрываются.</p>
           </section>
         )}
-        {valid && user && <InviteJoin token={token} />}
+        {valid && user && <InviteJoin token={token} initiallyRequested={preview.valid && preview.requested} />}
       </div>
     </main>
   );

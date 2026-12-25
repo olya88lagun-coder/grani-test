@@ -292,7 +292,7 @@ describe("invite note and preview", () => {
     const { token } = await create();
     await setInviteNote(db, { userId: anna, note: "Для нас" });
 
-    expect(await peekInviteDetails(db, token, NOW)).toEqual({ inviterName: "Аня", note: "Для нас" });
+    expect(await peekInviteDetails(db, token, NOW)).toEqual({ inviterName: "Аня", note: "Для нас", requested: false });
     expect(await peekInviteDetails(db, "x".repeat(24), NOW)).toBeNull();
     expect(await peekInviteDetails(db, "bad", NOW)).toBeNull();
     expect(await peekInviteDetails(db, token, AFTER_TTL)).toBeNull();
@@ -304,7 +304,7 @@ describe("invite note and preview", () => {
 
     expect(await peekInviteDetails(db, token, NOW)).toBeNull();
     expect(await peekInviteDetails(db, token, NOW, vera)).toBeNull();
-    expect(await peekInviteDetails(db, token, NOW, boris)).toMatchObject({ inviterName: "Аня" });
+    expect(await peekInviteDetails(db, token, NOW, boris)).toMatchObject({ inviterName: "Аня", requested: true });
   });
 
   test("a new link keeps the note", async () => {
@@ -313,6 +313,6 @@ describe("invite note and preview", () => {
     const reissued = await reissueInvite(db, { userId: anna, now: NOW });
     if (!reissued.ok) throw new Error(reissued.reason);
 
-    expect(await peekInviteDetails(db, reissued.token, NOW)).toEqual({ inviterName: "Аня", note: "Останется" });
+    expect(await peekInviteDetails(db, reissued.token, NOW)).toEqual({ inviterName: "Аня", note: "Останется", requested: false });
   });
 });

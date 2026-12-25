@@ -31,3 +31,7 @@
 .panel .gem { height: 132px; margin: -8px 0 16px; }
 .panel .title { color: var(--ink); }
 .page.page { overflow: hidden; }
+
+.togetherHint { margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--bg); text-align: center; font-size: 14px; line-height: 1.55; }
+.panelBody:has(.togetherHint) { gap: 18px; }
+@media (max-width: 640px) { .panel:has(.togetherHint) .gem { height: 90px; margin-bottom: 4px; } .panel:has(.togetherHint) .gem > * { max-width: 90px; max-height: 90px; } .panel:has(.togetherHint) .title { font-size: clamp(32px, 9vw, 40px); } .panel:has(.togetherHint) .panelBody { margin-top: 16px; } }

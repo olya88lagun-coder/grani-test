@@ -5,7 +5,7 @@ import Link from "next/link";
 import { reachGoal } from "@/lib/analytics";
 import styles from "./login.module.css";
 
-export function LoginPanel({ lead, pairIntent = false }: { lead: string; pairIntent?: boolean }) {
+export function LoginPanel({ lead, pairIntent = false, togetherIntent = false }: { lead: string; pairIntent?: boolean; togetherIntent?: boolean }) {
   const [agreed, setAgreed] = useState(false);
   const [ready, setReady] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -30,6 +30,7 @@ export function LoginPanel({ lead, pairIntent = false }: { lead: string; pairInt
   return (
     <div className={styles.panelBody} aria-busy={confirming}>
       <p className={styles.lead}>{lead}</p>
+      {togetherIntent && <p className={styles.togetherHint}>После входа вы вернётесь во «Вдвоём» (18+). Для начала тест и оплата не нужны.</p>}
 
       {!ready && (
         <>
@@ -41,7 +42,7 @@ export function LoginPanel({ lead, pairIntent = false }: { lead: string; pairInt
             </span>
           </label>
           <button type="button" className={`button button--block ${styles.action}`} disabled={!agreed || confirming} onClick={confirm}>
-            {confirming ? "Сохраняем…" : "Продолжить"}
+            {confirming ? "Сохраняем…" : togetherIntent ? "Продолжить к VK ID" : "Продолжить"}
           </button>
         </>
       )}

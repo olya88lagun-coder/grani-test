@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               {message}
             </p>
           )}
-          <LoginPanel lead={intro.lead} pairIntent={pairs} />
+          <LoginPanel lead={intro.lead} pairIntent={pairs} togetherIntent={context === "together"} />
         </section>
         <InAppBrowserNotice place="login-fallback" hasPendingResult={hasPendingResult} />
       </div>
