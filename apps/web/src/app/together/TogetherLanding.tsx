@@ -7,6 +7,8 @@ import { formatRub, TOGETHER_PERIOD_DAYS, TOGETHER_PRICE_KOPECKS } from "@grani/
 import { DATA_STORAGE, TOGETHER_REFUND_DAYS } from "@/lib/legal";
 import styles from "./together-landing.module.css";
 import { TogetherCardDemo } from "./TogetherCardDemo";
+import { GoalOnView } from "@/components/GoalOnView";
+import { GoalLink } from "@/components/GoalLink";
 import { RoadmapTrail } from "./RoadmapTrail";
 import { RoadmapStone } from "./RoadmapStone";
 
@@ -42,8 +44,11 @@ type Props = {
 
 export function TogetherLanding({ enterQuery, ctaHref, member = false, notice }: Props) {
   const enterHref = member ? "/together" : (ctaHref ?? `/api/together/enter?next=space${enterQuery}`);
-  const cta = (label = "Создать пространство для двоих") => <a className={styles.cta} href={enterHref}>{member ? "Открыть моё пространство" : label}<span aria-hidden="true">↗</span></a>;
+  const cta = (label = "Создать пространство для двоих") => member
+    ? <a className={styles.cta} href={enterHref}>Открыть моё пространство<span aria-hidden="true">↗</span></a>
+    : <GoalLink className={styles.cta} href={enterHref} goal="together_start_click">{label}<span aria-hidden="true">↗</span></GoalLink>;
   return <main className={styles.landing} data-palette="pair" data-band="night" data-night-entry>
+    {!member && <GoalOnView goal="together_landing_view" />}
     {notice}
     <section className={styles.hero} aria-labelledby="together-title">
       <div className={styles.art} aria-hidden="true">
@@ -60,7 +65,7 @@ export function TogetherLanding({ enterQuery, ctaHref, member = false, notice }:
           <p className={styles.lead}>Разговаривайте о важном, придумывайте маленькие свидания и сохраняйте общую историю. Каждый отвечает сам, а ответы открываются вместе.</p>
           <div className={styles.heroActions}>
             {member ? cta() : <a className={styles.cta} href="#together-demo">Попробовать вопрос без входа <span aria-hidden="true">↓</span></a>}
-            <a className={styles.secondaryCta} href={member ? "#together-demo" : enterHref}>{member ? "Посмотреть демо" : "Создать пространство для двоих"}</a>
+            {member ? <a className={styles.secondaryCta} href="#together-demo">Посмотреть демо</a> : <GoalLink className={styles.secondaryCta} href={enterHref} goal="together_start_click">Создать пространство для двоих</GoalLink>}
           </div>
           <p className={styles.priceLine}>3 карточки бесплатно, дальше {price} за {TOGETHER_PERIOD_DAYS} дней на двоих</p>
           <ul className={styles.trust} aria-label="Условия участия"><li>Без обязательного теста</li><li>Два личных аккаунта</li><li>Без автопродления</li></ul>
@@ -73,7 +78,7 @@ export function TogetherLanding({ enterQuery, ctaHref, member = false, notice }:
           <p className={styles.sectionLead}>Попробуйте на вымышленном примере, как открываются ответы. Ваши личные данные здесь не нужны.</p>
         </div>
         <div className={styles.samples}>
-          <TogetherCardDemo prompt={question.prompt} className={styles.example} enterHref={enterHref} enterLabel={member ? "Вернуться в своё пространство" : "Создать своё пространство"} />
+          <TogetherCardDemo prompt={question.prompt} className={styles.example} enterHref={enterHref} enterLabel={member ? "Вернуться в своё пространство" : "Создать своё пространство"} trackStart={!member} />
           <article className={`${styles.example} ${styles.datePreview}`}>
             <p className={styles.cardKind}>Пример свидания · 25 минут</p>
             <h3>{date.title}</h3>

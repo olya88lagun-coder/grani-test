@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { reachGoal } from "@/lib/analytics";
 import { startErrorMessage, type SpaceView } from "@/lib/together-view";
 import { callApi, readSpace } from "./client";
 import { ConsentCheckbox } from "./ConsentCheckbox";
@@ -36,6 +37,7 @@ export function InviteJoin({ token, initiallyRequested = false }: { token: strin
       return;
     }
     if (result.ok) {
+      reachGoal("together_invite_request");
       setPhase("requested");
       return;
     }

@@ -212,6 +212,14 @@ describe("goals", () => {
       "pair_map_view",
       "pair_offer_view",
       "pair_checkout_start",
+      "together_landing_view",
+      "together_start_click",
+      "together_space_created",
+      "together_invite_request",
+      "together_partner_confirmed",
+      "together_first_answer",
+      "together_offer_view",
+      "together_checkout_start",
     ]);
   });
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { reachGoalOnce } from "@/lib/analytics";
+import { reachGoal, reachGoalOnce } from "@/lib/analytics";
 import styles from "./together-card-demo.module.css";
 
-export function TogetherCardDemo({ prompt, className, enterHref, enterLabel }: { prompt: string; className?: string; enterHref: string; enterLabel: string }) {
+export function TogetherCardDemo({ prompt, className, enterHref, enterLabel, trackStart = false }: { prompt: string; className?: string; enterHref: string; enterLabel: string; trackStart?: boolean }) {
   const titleId = useId();
   const nextRef = useRef<HTMLButtonElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -46,7 +46,7 @@ export function TogetherCardDemo({ prompt, className, enterHref, enterLabel }: {
           {revealed ? "Показать заново" : "Ответить в примере"}
         </button>
       </div>
-      {revealed && <div className={styles.nextStep}><p>А теперь попробуйте с вашим партнёром: три вводные карточки бесплатно после подключения пары.</p><a className={styles.start} href={enterHref}>{enterLabel} <span aria-hidden="true">↗</span></a></div>}
+      {revealed && <div className={styles.nextStep}><p>А теперь попробуйте с вашим партнёром: три вводные карточки бесплатно после подключения пары.</p><a className={styles.start} href={enterHref} onClick={() => { if (trackStart) reachGoal("together_start_click"); }}>{enterLabel} <span aria-hidden="true">↗</span></a></div>}
     </article>
   );
 }

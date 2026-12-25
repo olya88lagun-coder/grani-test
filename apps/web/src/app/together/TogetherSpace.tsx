@@ -4,7 +4,7 @@ import { formatRub, TOGETHER_INVITE_NOTE_MAX, TOGETHER_PRICE_KOPECKS, TOGETHER_P
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { PairFacetArt } from "@/components/PairFacetArt";
-import { reachGoalOnce } from "@/lib/analytics";
+import { reachGoal, reachGoalOnce } from "@/lib/analytics";
 import { markPurchase } from "@/lib/purchase-analytics";
 import {
   inviteLine,
@@ -120,7 +120,10 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
       const result = await callApi<{ inviteUrl: string }>("/api/together/spaces", { body: { consent, from: referral } });
       if (result.status === 401) return void (window.location.href = LOGIN_AGAIN_URL);
       if (!result.ok && result.body.error !== "already_in_space") return setError(startErrorMessage(result.body.error ?? "").text);
-      if (result.ok) setInviteUrl(result.body.inviteUrl);
+      if (result.ok) {
+        setInviteUrl(result.body.inviteUrl);
+        reachGoal("together_space_created");
+      }
       await refresh();
     });
 
@@ -152,6 +155,7 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
     run(async () => {
       const result = await callApi("/api/together/invite/confirm", { body: { accept } });
       if (!result.ok) setError(startErrorMessage(result.body.error ?? "").text);
+      else if (accept) reachGoal("together_partner_confirmed");
       await refresh();
     });
 
@@ -174,6 +178,7 @@ export function TogetherSpace({ initial, firstName, purchaseId, referral }: Prop
       for (let attempt = 0; attempt <= BUSY_RETRY_LIMIT; attempt += 1) {
         const result = await callApi<{ url: string }>("/api/together/purchases", { body: { email } });
         if (result.ok) {
+          if (!space?.access.accessUntil) reachGoal("together_checkout_start");
           window.location.href = result.body.url;
           return;
         }

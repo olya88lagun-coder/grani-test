@@ -14,6 +14,7 @@ import {
 } from "@/lib/together-cards-view";
 import { callApi, LOGIN_AGAIN_URL, readCurrentCard } from "./client";
 import { AnswerForm, CardHeader, EndPanel, LockedPanel, MonthLockedPanel, PartnerStatus, RevealPanel, SkippedPanel, WaitingPanel } from "./CardPanels";
+import { reachGoalOnce } from "@/lib/analytics";
 import { CardHistory } from "./CardHistory";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CareCard } from "./CareCard";
@@ -211,6 +212,7 @@ export function TogetherCards({ partnerName, price, accessActive, renderPayment,
       if (problem) return setFieldError(problem.message);
       const result = await callApi<{ state?: string }>(url("answer"), { method: "PUT", body: { fields: serializeAnswer(card, values, card.state === "revealed") } });
       if (!result.ok) return fail(cardFailure(result.status, result.body.error ?? ""));
+      if (card.kind === "intro" && card.position === 1 && card.mine === null) reachGoalOnce("together_first_answer");
       setCareRevision((revision) => revision + 1);
       // Правка началась до раскрытия, а сохранилась после него: партнёр уже мог прочитать прежний текст
       if (editStart === "waiting" && result.body.state === "edited") setNotice(EDITED_AFTER_REVEAL);
