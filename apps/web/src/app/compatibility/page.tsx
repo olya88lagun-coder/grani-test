@@ -1,4 +1,4 @@
-import { COMPATIBILITY_LEVELS, formatRub, PRODUCT_PRICES, RESOURCE_TRAITS, SIMILARITY_TRAITS, TOGETHER_PERIOD_DAYS, TOGETHER_PRICE_KOPECKS } from "@grani/core";
+import { compatibilityScore, COMPATIBILITY_LEVELS, formatRub, PRODUCT_PRICES, RESOURCE_TRAITS, SIMILARITY_TRAITS, TOGETHER_PERIOD_DAYS, TOGETHER_PRICE_KOPECKS } from "@grani/core";
 import { compatibilityTexts, SELF_ITEMS, TRAIT_LABELS } from "@grani/content";
 import { getLibrary } from "@grani/content/data";
 import Link from "next/link";
@@ -11,13 +11,20 @@ import { JsonLd } from "@/components/JsonLd";
 import { PairProductsCompare } from "@/components/PairProductsCompare";
 import { TestCta } from "@/components/TestCta";
 import { PAIR_GUIDE_CONTENTS } from "@/lib/pair-guide";
-import { faqJsonLd, publicMetadata, webPageJsonLd } from "@/lib/seo";
+import { faqJsonLd, publicMetadata, SITE_URL, webPageJsonLd } from "@/lib/seo";
 
-const DESCRIPTION = "Пройдите тест вдвоём, по 10 минут каждый, и узнайте, на сколько процентов вы совместимы. Типы обоих, процент и из чего он сложился — бесплатно.";
-const TITLE = "Тест на совместимость для двоих — на сколько % вы совместимы";
+const DESCRIPTION = "Бесплатный тест на совместимость пары онлайн: каждый отвечает сам за 10 минут. Сравните характеры по Big Five, узнайте сходства и различия.";
+const TITLE = "Тест на совместимость для двоих онлайн бесплатно";
 const PATH = "/compatibility";
 
-export const metadata = publicMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
+const COVER = { url: "/images/articles/13-sovmestimost-par.webp", width: 1600, height: 900, alt: "Два человека среди изумрудных кристаллов и золотых нитей света" };
+export const metadata = publicMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: COVER });
+
+// Вымышленные профили; индекс считается той же функцией, что и на реальной карте.
+const DEMO_A = { openness: 72, conscientiousness: 82, extraversion: 42, agreeableness: 76, stability: 78 };
+const DEMO_B = { openness: 82, conscientiousness: 39, extraversion: 54, agreeableness: 84, stability: 75 };
+const DEMO_SCORE = compatibilityScore(DEMO_A, DEMO_B);
+const DEMO_TRAITS = ["openness", "conscientiousness", "extraversion", "agreeableness", "stability"] as const;
 
 // Ответы пересказывают то, что страница уже обещает выше: так вопросы и разметка не расходятся с продуктом.
 const FAQ = [
@@ -35,8 +42,13 @@ const FAQ = [
   },
   {
     question: "Можно ли верить проценту совместимости?",
-    answer: "Процент показывает сочетание ваших профилей по пяти чертам, а не прогноз отношений. Его лучше использовать как повод поговорить о различиях, а не как оценку пары.",
+    answer: "Это авторский индекс «Граней», рассчитанный по пяти чертам, а не научно установленная вероятность успешных отношений. Он помогает заметить сходства и различия, но не определяет силу чувств.",
   },
+  { question: "Можно ли пройти тест на совместимость на расстоянии?", answer: "Да. Каждый отвечает со своего устройства, когда удобно. После первого теста отправьте партнёру личную ссылку-приглашение." },
+  { question: "Можно ли отвечать по очереди, если мы сейчас вместе?", answer: "Да, прохождение не обязано быть одновременным. Каждый отвечает самостоятельно, за себя, через свой аккаунт при сохранении результата. Отдельного гостевого режима на одном телефоне пока нет." },
+  { question: "Нужно ли регистрироваться?", answer: "Свои результаты теста Big Five вы увидите без входа. Чтобы сохранить результат, пригласить партнёра и создать общую карту, нужен вход через VK ID у каждого." },
+  { question: "Что делать, если процент совместимости низкий?", answer: "Он не означает, что отношения обречены. Обсудите различия, потребности и ожидания. Индекс не оценивает качество отношений и не заменяет профессиональную консультацию." },
+  { question: "Чем тест отличается от совместимости по именам и дате рождения?", answer: "Здесь сравниваются реальные самоописания обоих по пяти чертам личности, а не имена, даты рождения или знаки зодиака." },
 ] as const;
 
 const labels = (traits: readonly (keyof typeof TRAIT_LABELS)[]) => traits.map((trait) => TRAIT_LABELS[trait].toLowerCase()).join(", ");
@@ -46,7 +58,7 @@ function PairActions() {
   return (
     <div className="row pair-actions">
       <Link className="button" href="/test">
-        Пройти тест <span aria-hidden="true">→</span>
+        Пройти тест бесплатно <span aria-hidden="true">→</span>
       </Link>
       <Link className="button button--ghost" href="/me?to=pairs">
         Уже прошли — позвать партнёра
@@ -74,10 +86,11 @@ export default function CompatibilityPage() {
         <Breadcrumbs items={[{ name: "Совместимость пары", path: "/compatibility" }]} />
         <header className={styles.intro}>
           <div className="inner-intro__copy">
-            <p className="eyebrow">Для двоих</p>
-            <h1 className="display">Тест на совместимость пары</h1>
-            <p className="lead">{DESCRIPTION}</p>
+            <h1 className="display">Тест на совместимость для двоих</h1>
+            <p className="lead">Сравните ваши характеры по Big Five. Узнайте, в чём вы похожи, где различаетесь и о чём стоит поговорить.</p>
+            <ul className={styles.heroFacts} aria-label="Условия теста"><li>Отвечают оба</li><li>10 минут каждому</li><li>Результат бесплатно</li></ul>
             <PairActions />
+            <p className={styles.heroNote}>Каждый проходит самостоятельно, в удобное время. Для общей карты понадобится вход через VK ID.</p>
           </div>
           <ScrollPairHero className={styles.heroScene}>
             <div className={styles.heroStones} aria-hidden="true">
@@ -86,7 +99,7 @@ export default function CompatibilityPage() {
               <span className={styles.heroStone}><GemPortrait dir="ppmp" size={224} priority /></span>
               <span className={styles.heroContact}>✧</span>
             </div>
-            <p className={styles.percent}>78%<span>пример · индекс сочетания профилей</span><span>Сочетание профилей, не прогноз отношений.</span></p>
+            <p className={styles.percent}>{DEMO_SCORE}%<span>пример · индекс сочетания профилей</span><span>Не прогноз отношений.</span><Link href="#pair-demo">Посмотреть пример результата ↓</Link></p>
           </ScrollPairHero>
         </header>
         </div>
@@ -96,11 +109,29 @@ export default function CompatibilityPage() {
         <section className={styles.how} aria-labelledby="pair-how">
           <h2 id="pair-how">Как это работает</h2>
           <ol className={styles.steps}>
-            <li><span aria-hidden="true">01</span><h3>Пройдите тест</h3><p>50 утверждений, около 10 минут.</p></li>
-            <li><span aria-hidden="true">02</span><h3>Позовите партнёра</h3><p>Отправьте ссылку из блока «Посмотреть, как вы сочетаетесь» на странице результата.</p></li>
-            <li><span aria-hidden="true">03</span><h3>Увидьте процент</h3><p>Партнёр проходит тест и соглашается показать результат. Типы обоих и процент — бесплатно.</p></li>
+            <li><span aria-hidden="true">01</span><h3>Ответьте за себя</h3><p>50 утверждений, около 10 минут. Свой профиль виден сразу.</p></li>
+            <li><span aria-hidden="true">02</span><h3>Позовите партнёра</h3><p>Войдите через VK ID, сохраните результат и отправьте личную ссылку. Партнёр отвечает сам.</p></li>
+            <li><span aria-hidden="true">03</span><h3>Сравните характеры</h3><p>После согласия обоих увидите типы, пять шкал и индекс сочетания — бесплатно.</p></li>
           </ol>
           <p className={styles.note}>Без согласия партнёра пара не создаётся. Выйти можно в любой момент: страница пары и разбор скроются у обоих.</p>
+        </section>
+        <section id="pair-demo" className={styles.demo} data-band="night" data-palette="pair" aria-labelledby="pair-demo-heading">
+          <div className={styles.demoIntro}>
+            <p className="eyebrow">Демо · вымышленные профили</p>
+            <h2 id="pair-demo-heading">Так выглядит результат для двоих</h2>
+            <p>Не просто число: сравните пять черт обоих партнёров и заметите, какие различия можно обсудить.</p>
+            <div className={styles.demoIndex}><strong>{DEMO_SCORE}%</strong><span>Индекс сочетания профилей<br />Не оценка качества отношений</span></div>
+            <div className={styles.demoInsight}><h3>Например, планы и привычки</h3><p>У одного выше склонность к планированию, у другого — к гибкости. Это не недостаток: полезно обсудить, что планировать заранее, а что решать по настроению.</p></div>
+            <Link className="button" href="/test">Получить свой результат →</Link>
+          </div>
+          <div className={styles.demoChart}>
+            <div className={styles.demoLegend}><span>● Партнёр 1</span><span>● Партнёр 2</span></div>
+            {DEMO_TRAITS.map(trait => <div className={styles.demoRow} key={trait}>
+              <h3>{TRAIT_LABELS[trait]}</h3>
+              {([DEMO_A[trait], DEMO_B[trait]] as const).map((value, i) => <div className={styles.demoBar} key={i}><span aria-hidden="true" style={{ width: `${value}%` }} /><span aria-label={`Партнёр ${i + 1}: ${value} из 100`}>{value}</span></div>)}
+            </div>)}
+            <p className={styles.demoCaption}>Баллы по каждой черте: от 0 до 100. Это пример, не ваши результаты.</p>
+          </div>
         </section>
         </div>
         </div>
@@ -111,7 +142,7 @@ export default function CompatibilityPage() {
         <div className={styles.wrap}>
           <p className="eyebrow">Разбор пары</p>
           <h2 id="pair-report-inside">Карта вашей пары — инструкция друг к другу</h2>
-          <p className={styles.hook}>Один планирует на месяц вперёд, другой решает по настроению. Это не поломка, а разные характеры. Разбор называет различия словами и подсказывает, о чём договориться.</p>
+          <p className={styles.hook}>От понимания характеров — к конкретным разговорам и договорённостям. Откройте одну карту на двоих, без подписки.</p>
           <div className={styles.offer}>
             <div className={styles.panel}>
               <h3>Бесплатно</h3>
@@ -119,15 +150,17 @@ export default function CompatibilityPage() {
                 <li>Типы обоих</li>
                 <li>Процент совместимости</li>
                 <li>Из чего сложился процент</li>
+                <li>Пять шкал обоих партнёров</li>
               </ul>
             </div>
-            <div className={`${styles.panel} ${styles.panelPaid}`}>
-              <div className={styles.paidHead}><h3>Разбор пары</h3><p className={styles.priceTag}>{price}</p></div>
+            <div className={`${styles.panel} ${styles.panelPaid}`} aria-labelledby="pair-price-title">
+              <div className={styles.paidHead}><h3 id="pair-price-title">Разбор пары</h3><p className={styles.priceTag}>{price}</p></div>
+              <p className={styles.offerNote}>Разовая оплата · доступ у обоих</p>
               <ol className={styles.sections} aria-label="Разделы интерактивной карты пары">
                 {PAIR_GUIDE_CONTENTS.map((item, index) => (
                   <li key={item.id}><span aria-hidden="true">{index + 1}</span><div><h4>{item.title}</h4><p>{[
                     "Близкие черты и различия, с которых можно начать разговор.",
-                    "Пять настоящих шкал обоих партнёров. Профили доступны и бесплатно.",
+                    "Общий контекст ваших профилей; сами шкалы остаются бесплатными.",
                     "Быт, деньги, отдых, близость и поддержка. Восемь вопросов с раскрытием ответов после публикации обоими.",
                     "Возможная потребность и пример бережной формулировки для выбранной ситуации.",
                     "Четыре шага: выбрать время, назвать факт, услышать друг друга и договориться о маленьком действии.",
@@ -136,6 +169,7 @@ export default function CompatibilityPage() {
                   ][index]}</p></div></li>
                 ))}
               </ol>
+              <div className={styles.paidExample}><p className="eyebrow">Пример подсказки из карты</p><h4>Когда вы спорите</h4><p>«Я хочу разобраться вместе. Поговорим сейчас или вернёмся к этому через полчаса?»</p><p>В карте вы сможете обсудить ситуации, сравнить ответы и сохранить согласованные решения.</p></div>
             </div>
           </div>
           <PairActions />
@@ -146,6 +180,8 @@ export default function CompatibilityPage() {
         <div className={styles.content}>
 
         <section className={styles.more} aria-label="Как считается совместимость">
+          <h2 className={styles.sectionTitle}>Как считается совместимость</h2>
+          <p className={styles.methodNote}>Индекс «Граней» состоит из двух равных частей: ресурса пары и похожести профилей. Это авторский показатель для обсуждения, а не валидированный прогноз отношений. <Link href="/about">О методике Big Five</Link>.</p>
           <details>
             <summary>Из чего складывается процент</summary>
             <ul className="formula">
@@ -186,7 +222,8 @@ export default function CompatibilityPage() {
           </p>
         </section>
 
-        <section className={`${styles.more} ${styles.faq}`} aria-label="Вопросы о тесте на совместимость">
+        <section className={`${styles.more} ${styles.faq}`} aria-labelledby="pair-faq">
+          <h2 id="pair-faq" className={styles.sectionTitle}>Частые вопросы о совместимости</h2>
           {FAQ.map((item) => (
             <details key={item.question}>
               <summary>{item.question}</summary>
@@ -196,7 +233,7 @@ export default function CompatibilityPage() {
         </section>
 
         <p className="muted">
-          О том, как черты характера влияют на отношения, — в статье <Link href="/articles/sovmestimost-par">«Совместимость в паре»</Link>.
+          Подробнее: <Link href="/articles/sovmestimost-par">как характеры влияют на отношения</Link> · <Link href="/articles/sovmestimost-tipov">совместимость типов личности</Link> · <Link href="/articles/test-sovmestimosti-dlya-dvoikh">как пройти тест вдвоём</Link>.
         </p>
 
         <PairProductsCompare
@@ -208,7 +245,7 @@ export default function CompatibilityPage() {
         <p className="muted">Процент — повод поговорить о том, как вы устроены, а не приговор отношениям.</p>
         <TestCta title="Начните с себя" />
         </div>
-        <JsonLd data={webPageJsonLd({ title: TITLE, description: DESCRIPTION, path: PATH })} />
+        <JsonLd data={{ ...webPageJsonLd({ title: TITLE, description: DESCRIPTION, path: PATH }), primaryImageOfPage: `${SITE_URL}${COVER.url}` }} />
         <JsonLd data={faqJsonLd(FAQ)} />
       </article>
     </main>
