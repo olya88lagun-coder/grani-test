@@ -1,4 +1,4 @@
-import { formatRub, PRODUCT_PRICES, type TypeCode } from "@grani/core";
+import { formatRub, PRODUCT_PRICES, TOGETHER_PERIOD_DAYS, TOGETHER_PRICE_KOPECKS, type TypeCode } from "@grani/core";
 import { SELF_ITEMS, typeCodeToDir } from "@grani/content";
 import { getArticles } from "@grani/content/data";
 import type { Metadata } from "next";
@@ -46,6 +46,33 @@ const DISCOVERY_LINKS = [
   { href: "/privyazannost", title: "Тип привязанности", description: "Как ты строишь близость", meta: "Около 5 минут" },
   { href: "/temperament", title: "Темперамент", description: "Твой ритм и реакции", meta: "Около 4 минут" },
   { href: "/together", title: "Грани. Вдвоём", description: "Вопросы и задания для двоих", meta: "3 бесплатные карточки" },
+] as const;
+
+const PAID_DIRECTIONS = [
+  {
+    title: "Разбор совместимости",
+    price: formatRub(PRODUCT_PRICES.pair),
+    description: "8 жизненных ситуаций, подсказки для разговора и персональная карта пары в PDF.",
+    access: "Разовая покупка · доступ обоим",
+    href: "/pricing#price-pair",
+    action: "Состав карты пары",
+  },
+  {
+    title: "Личный разбор привязанности",
+    price: formatRub(PRODUCT_PRICES.attachment_solo),
+    description: "Твои реакции на близость и дистанцию, поведение в ссоре и упражнения на месяц.",
+    access: "После бесплатного теста",
+    href: "/pricing#price-attachment",
+    action: "Состав разбора",
+  },
+  {
+    title: "Грани. Вдвоём",
+    price: formatRub(TOGETHER_PRICE_KOPECKS),
+    description: "Вопросы, идеи свиданий и общее пространство для разговоров. Основной тест не нужен.",
+    access: `${TOGETHER_PERIOD_DAYS} дней · без автопродления`,
+    href: "/pricing#price-together",
+    action: "Что входит в доступ",
+  },
 ] as const;
 
 const HERO_TRAITS = [
@@ -304,7 +331,8 @@ export default function HomePage() {
           <h2 id="result-title">Больше, чем просто тип</h2>
           <p>
             Сразу после теста ты бесплатно увидишь свой тип и пять шкал личности. Вход через VK ID нужен только для
-            сохранения, карточки для сторис и других дополнительных возможностей. Подробный разбор можно открыть отдельно за {formatRub(PRODUCT_PRICES.full)}.
+            сохранения, карточки для сторис и других дополнительных возможностей. Если захочешь глубже —{" "}
+            <Link className={styles.resultOfferLink} href="#home-paid">посмотри, что входит в платный разбор</Link>.
           </p>
           <Link className="button button--lg" href="/test">
             Пройти тест <span aria-hidden="true">→</span>
@@ -341,9 +369,55 @@ export default function HomePage() {
                 <HomeIcon name={note.icon} />
               </span>
               <h3>{note.title}</h3>
-              <small className={styles.exampleNote}>Пример</small>
+              <small className={styles.exampleNote}>{note.icon === "eye" ? "Пример бесплатного раздела" : "Пример платного разбора"}</small>
               <p>{note.text}</p>
               {note.icon === "eye" && <small className={styles.exampleNote}>Появится бесплатно после ответов трёх друзей.</small>}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="home-paid" className={styles.paidSection} data-band="night" aria-labelledby="paid-title">
+        <header className={styles.paidHeader}>
+          <div>
+            <p className="home-kicker">Платные разборы и продукты</p>
+            <h2 id="paid-title">Что можно узнать глубже</h2>
+            <p>Бесплатный результат остаётся доступным. Подробные разборы — отдельный шаг, если хочется лучше понять себя или отношения.</p>
+          </div>
+          <Link className={styles.paidNav} href="/pricing">Все разборы и цены <span aria-hidden="true">→</span></Link>
+        </header>
+        <article className={styles.paidFeatured} aria-labelledby="paid-full-title">
+          <div className={styles.paidCopy}>
+            <p className={styles.paidTag}>После Big Five</p>
+            <h3 id="paid-full-title">Полный разбор личности</h3>
+            <p>Не только пять шкал, а подробный текст о том, как твои черты сочетаются в жизни.</p>
+            <div className={styles.paidPrice}>{formatRub(PRODUCT_PRICES.full)}</div>
+            <ul className={styles.paidBenefits}>
+              <li>Личный портрет и сильные стороны</li>
+              <li>Слепые зоны и рекомендации</li>
+              <li>Общение, работа и конфликты</li>
+            </ul>
+            <div className={styles.paidActions}>
+              <Link className="button" href="/pricing#price-full">Состав и примеры <span aria-hidden="true">→</span></Link>
+              <Link className={styles.paidNav} href="/test">К своему тесту <span aria-hidden="true">→</span></Link>
+            </div>
+            <p className={styles.paidFoot}>Покупка доступна после бесплатного результата и входа. Вход сам по себе не списывает деньги.</p>
+          </div>
+          <figure className={styles.paidExample}>
+            <Link href="/pricing#price-full" aria-label="Посмотреть примеры страниц полного разбора">
+              <Image src="/pricing/portrait-example-v1.webp" alt="Пример страницы полного разбора — портрет личности" width={1124} height={1328} sizes="(max-width: 760px) 82vw, 340px" />
+            </Link>
+            <figcaption>Пример страницы разбора</figcaption>
+          </figure>
+        </article>
+        <div className={styles.paidGrid}>
+          {PAID_DIRECTIONS.map((product) => (
+            <article className={styles.paidCard} key={product.href}>
+              <h3>{product.title}</h3>
+              <p className={styles.paidCardPrice}>{product.price}</p>
+              <p>{product.description}</p>
+              <p className={styles.paidCardAccess}>{product.access}</p>
+              <Link className={styles.paidNav} href={product.href}>{product.action} <span aria-hidden="true">→</span></Link>
             </article>
           ))}
         </div>
