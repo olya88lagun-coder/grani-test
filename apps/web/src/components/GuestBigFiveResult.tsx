@@ -85,6 +85,7 @@ export function GuestBigFiveResult({
       </section>
 
       <section className={styles.offer} aria-labelledby="guest-report-title">
+        <GoalOnView goal="big_five_guest_offer_view" targetId="guest-report-title" />
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>Полный разбор</p>
           <h2 id="guest-report-title">От пяти шкал — к личному портрету</h2>
