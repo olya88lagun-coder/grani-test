@@ -21,7 +21,10 @@ export function TestCrystalProgress({ items, answers, done }: { items: readonly 
     <div className={styles.progress}>
       <div className={styles.count} role="progressbar" aria-label="Прогресс ответов" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done}>
         <ProgressCrystal size={72} family={family} lit={lit} />
-        <span>Ответов: {done} из {items.length}</span>
+        <div className={styles.countText}>
+          <span>Ответов: {done} из {items.length}</span>
+          <div className={styles.track} aria-hidden="true"><span style={{ width: `${(done / items.length) * 100}%` }} /></div>
+        </div>
       </div>
       <div className={styles.teaser} data-visible={reached} aria-hidden={!reached} data-test-teaser>
         <span className={styles.silhouette}><ProgressCrystal size={46} family={family} lit={PROGRESS_FACET_COUNT} /></span>
