@@ -362,3 +362,91 @@
 /* Статьи на главной: тёмные карточки на светлом блоке */
 .page :global(.home-article-card[data-band="night"]) { background: var(--bg); border: 1px solid var(--line); box-shadow: none; }
 .page :global(.home-article-card[data-band="night"] small) { color: var(--ink-soft); }
+
+/* Быстрый выбор направлений сразу после Big Five, без дополнительной загрузки изображений. */
+.page .discovery {
+  padding: 36px max(24px, calc((100vw - 1240px) / 2)) 40px;
+  border-top: 1px solid var(--line);
+}
+.discoveryHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 20px;
+}
+.discoveryHeader h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 300;
+  line-height: 1.12;
+  color: var(--ink);
+}
+.discoveryAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--gold);
+  text-decoration: none;
+  font-size: 15px;
+}
+.discoveryAll:hover { text-decoration: underline; }
+.discoveryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.discoveryGrid li { min-width: 0; }
+.discoveryCard {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  min-height: 144px;
+  height: 100%;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.discoveryCard:hover, .discoveryCard:focus-visible { border-color: var(--gold); }
+.discoveryCard:focus-visible, .discoveryAll:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.discoveryCard h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2vw, 29px);
+  font-weight: 400;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.discoveryCard p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.discoveryMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--gold); }
+.discoveryMeta > span:last-child { flex: 0 0 auto; font-size: 19px; }
+@media (max-width: 940px) { .discoveryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .page .discovery { padding: 28px 20px 32px; }
+  .discoveryHeader { margin-bottom: 12px; }
+  .discoveryGrid { gap: 10px; }
+  .discoveryCard { padding: 12px; min-height: 144px; }
+  .discoveryCard h3 { font-size: 23px; }
+  .discoveryCard p { font-size: 14px; }
+  /* Сохраняем размер самого камня, сокращая пустое пространство вокруг него. */
+  .page :global(.home-crystal) { max-width: 246px; width: 65%; }
+  .heroFloat { width: 82%; }
+  .page :global(.home-hero__grid) { gap: 14px; }
+  .page :global(.home-hero__actions) { margin-top: 20px; }
+}
+@media (max-width: 359px) {
+  .page .discovery { padding-inline: 16px; }
+  .discoveryGrid { grid-template-columns: minmax(0, 1fr); }
+  .discoveryCard { min-height: 112px; }
+}
