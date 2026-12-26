@@ -6,12 +6,16 @@ import styles from "./attachment-pair.module.css";
 type ActivePair = { id: string; partnerFirstName: string };
 
 // Блок «Пройти вдвоём» на сохранённом результате: ссылка для партнёра и уже собранные пары. Вёрстка — за Codex
-export function ShortPairInvite({ shortResultId, title, lead, pairs }: { shortResultId: string; title: string; lead: string; pairs: readonly ActivePair[] }) {
+export function ShortPairInvite({ shortResultId, title, pairs }: { shortResultId: string; title: string; pairs: readonly ActivePair[] }) {
   return (
     <section id="pair" className={styles.invitePanel} data-band="night" aria-labelledby="pair-invite">
       <div className={styles.inviteCopy}>
         <h2 id="pair-invite">{title}</h2>
-        <p>{lead}</p>
+        <ol className={styles.inviteSteps} aria-label="Как получить карту пары">
+          <li>Получите ссылку и поделитесь ею с партнёром.</li>
+          <li>Партнёр пройдёт тест и согласится объединить результаты.</li>
+          <li>Ваша общая карта появится здесь. Оплачивать её не нужно.</li>
+        </ol>
         <InviteLink
           endpoint="/api/short-pairs/invites"
           body={{ shortResultId }}
