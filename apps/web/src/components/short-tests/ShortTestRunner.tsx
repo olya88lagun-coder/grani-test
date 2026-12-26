@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Questionnaire } from "@/components/Questionnaire";
 import type { Goal } from "@/lib/analytics";
 import { parseStoredShortAnswers, parseStoredShortResult, serializeShortResult, shortProgressStorageKey, shortResultStorageKey, shortResultView } from "@/lib/short-test-result";
-import { ATTACHMENT_RESULT_CHANGE } from "./AttachmentHeroAction";
+import { ATTACHMENT_RESULT_CHANGE, TEMPERAMENT_STATE_CHANGE } from "./AttachmentHeroAction";
 import { ShortTestResult } from "./ShortTestResult";
 import styles from "./short-tests.module.css";
 
@@ -64,13 +64,15 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
       write(shortProgressStorageKey(test!.slug), null);
       setAttempt((n) => n + 1);
     }
+    if (test!.slug === "temperament") window.dispatchEvent(new Event(TEMPERAMENT_STATE_CHANGE));
     if (test!.slug !== "attachment") window.scrollTo({ top: 0 });
   }
 
   function restart() {
-    if (test!.slug === "attachment") write(shortProgressStorageKey(test!.slug), null);
+    if (test!.slug === "attachment" || test!.slug === "temperament") write(shortProgressStorageKey(test!.slug), null);
     write(shortResultStorageKey(test!.slug), null);
     if (test!.slug === "attachment") window.dispatchEvent(new CustomEvent(ATTACHMENT_RESULT_CHANGE, { detail: false }));
+    if (test!.slug === "temperament") window.dispatchEvent(new Event(TEMPERAMENT_STATE_CHANGE));
     setScore(null);
     setAnswers(null);
     setJustCompleted(false);
@@ -109,6 +111,7 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
         onComplete={complete}
         submitLabel="Узнать результат"
         screenHeading="h2"
+        {...(test.slug === "temperament" ? { onProgressChange: () => window.dispatchEvent(new Event(TEMPERAMENT_STATE_CHANGE)) } : {})}
         attachmentLayout={test.slug === "attachment"}
         focusOnMount={test.slug === "attachment" && attempt > 0}
         {...(goals ? { startGoal: goals.start, finishGoal: goals.finish } : {})}
