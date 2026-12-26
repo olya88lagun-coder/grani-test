@@ -188,7 +188,7 @@ export function sanitizePath(path: string): string {
   return (pathname || "/").replace(PRIVATE_SEGMENTS, (_, section: string) => `/${section}/:id`);
 }
 
-const PUBLIC_ENTRY = /^\/(?:$|big-five-test\/?$|privyazannost(?:\/[a-z0-9-]+)?\/?$|articles(?:\/[a-z0-9-]+)?\/?$|types(?:\/[a-z0-9-]+)?\/?$|traits(?:\/[a-z0-9-]+)?\/?$|(?:about|pricing|compatibility|together)\/?$)/;
+const PUBLIC_ENTRY = /^\/(?:$|big-five-test\/?$|(?:privyazannost|temperament)(?:\/[a-z0-9-]+)?\/?$|articles(?:\/[a-z0-9-]+)?\/?$|types(?:\/[a-z0-9-]+)?\/?$|traits(?:\/[a-z0-9-]+)?\/?$|(?:about|pricing|compatibility|together)\/?$)/;
 const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 const CAMPAIGN_VALUE = /^[\p{L}\p{N} ._~+-]{1,100}$/u;
 

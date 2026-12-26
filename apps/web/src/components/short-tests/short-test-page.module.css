@@ -263,3 +263,27 @@
   .attachmentReturn :global(.button) { width: 100%; }
   .attachmentTypeActions :global(.button) { width: 100%; }
 }
+
+/* Temperament landing: the same two-dimensional geometry as the result. */
+.temperamentMap i { left: 70%; }
+.temperamentMap span:nth-child(1) { background: #344d50; }
+.temperamentMap span:nth-child(2) { background: #594738; }
+.temperamentMap span:nth-child(3) { background: #344d40; }
+.temperamentMap span:nth-child(4) { background: #1c5545; }
+.temperamentLanding .temperamentTypes li { padding: 0; }
+.temperamentLanding .temperamentTypes .temperamentTypeLink {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px;
+  gap: 12px; align-items: center; padding: 15px; text-decoration: none;
+  color: inherit; min-height: 76px;
+}
+.temperamentTypeLink strong, .temperamentTypeLink small { display: block; }
+.temperamentTypeLink strong { font-size: 17px; }
+.temperamentTypeLink small { font-size: 13px; line-height: 1.4; font-weight: 400; }
+.typeMiniMap { display: block; position: relative; width: 40px; height: 40px; border: 1px solid #998763; border-radius: 7px; background: linear-gradient(90deg, transparent 48%, #998763 48% 52%, transparent 52%), linear-gradient(0deg, transparent 48%, #998763 48% 52%, transparent 52%); }
+.typeMiniMap i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #b18a42; transform: translate(-50%, -50%); }
+[data-type="sanguine"] .typeMiniMap i { left: 75%; top: 75%; }
+[data-type="choleric"] .typeMiniMap i { left: 75%; top: 25%; }
+[data-type="phlegmatic"] .typeMiniMap i { left: 25%; top: 75%; }
+[data-type="melancholic"] .typeMiniMap i { left: 25%; top: 25%; }
+.temperamentTypeLink:hover strong { text-decoration: underline; }
+.temperamentTypeLink:focus-visible { outline: 2px solid #b18a42; outline-offset: -3px; border-radius: inherit; }

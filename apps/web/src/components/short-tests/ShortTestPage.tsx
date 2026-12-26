@@ -55,27 +55,29 @@ export function shortTestPageMetadata(slug: string): Metadata {
 export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, showContents, attachmentPreview }: ShortTestPageProps) {
   const test = requireShortTest(slug);
   const anchor = `${test.slug}-test`;
+  const temperamentPreview = slug === "temperament";
+  const enhancedHero = attachmentPreview || temperamentPreview;
   const contentLinks = attachmentPreview ? ATTACHMENT_CONTENT_LINKS : CONTENT_LINKS;
   return (
-    <main className={`${styles.landing}${showContents ? ` ${styles.editorial}` : ""}${attachmentPreview ? ` ${styles.attachmentLanding}` : ""}`} data-palette={palette ?? "default"} data-night-entry>
+    <main className={`${styles.landing}${showContents ? ` ${styles.editorial}` : ""}${enhancedHero ? ` ${styles.attachmentLanding}` : ""}${temperamentPreview ? ` ${styles.temperamentLanding}` : ""}`} data-palette={palette ?? "default"} data-night-entry>
       {slug === "attachment" && <GoalOnView goal="attachment_landing_view" />}
       <JsonLd data={webPageJsonLd({ title: test.title, description: test.description, path: test.path })} />
       <JsonLd data={faqJsonLd(test.faq)} />
-      <header className={`${styles.hero}${heroImage ? ` ${styles.heroWithImage}` : ""}${attachmentPreview ? ` ${styles.attachmentHero}` : ""}`} data-band="night">
+      <header className={`${styles.hero}${heroImage ? ` ${styles.heroWithImage}` : ""}${enhancedHero ? ` ${styles.attachmentHero}` : ""}`} data-band="night">
         <div className={styles.heroWrap}>
           <Breadcrumbs items={[{ name: "Тесты", path: "/tests" }, { name: test.h1, path: test.path }]} />
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <h1 className={styles.title}>{test.h1}</h1>
               <p className={styles.heroLead}>{lead}</p>
-              {attachmentPreview ? (
+              {enhancedHero ? (
                 <>
                   <ul className={styles.attachmentFacts} aria-label="О тесте">
-                    <li><strong>30</strong><span>утверждений</span></li>
-                    <li><strong>5 мин</strong><span>примерно</span></li>
+                    <li><strong>{temperamentPreview ? 24 : 30}</strong><span>утверждений</span></li>
+                    <li><strong>{temperamentPreview ? "4 мин" : "5 мин"}</strong><span>примерно</span></li>
                     <li><strong>0 ₽</strong><span>результат</span></li>
                   </ul>
-                  <AttachmentHeroAction className={`button ${styles.heroAction}`} anchor={anchor} />
+                  <AttachmentHeroAction className={`button ${styles.heroAction}`} anchor={anchor} slug={temperamentPreview ? "temperament" : "attachment"} />
                   <p className={styles.facts}>Без регистрации · Результат сразу</p>
                 </>
               ) : (
@@ -101,6 +103,18 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
                 </div>
                 <p className={styles.previewAxisX}>Избегание →</p>
                 <div className={styles.previewScores}><span>Тревожность <b>30%</b></span><span>Избегание <b>30%</b></span></div>
+              </figure>
+            )}
+            {temperamentPreview && (
+              <figure className={styles.attachmentPreview} data-testid="temperament-hero-preview">
+                <figcaption><strong>Карта темперамента</strong><span>Пример результата, не ваши данные</span></figcaption>
+                <p className={styles.previewAxis}>Эмоциональность ↑</p>
+                <div className={`${styles.previewMap} ${styles.temperamentMap}`} role="img" aria-label="Пример: экстраверсия 70 процентов, эмоциональность 30 процентов. Четыре области: меланхолик, холерик, флегматик и сангвиник.">
+                  <span>Меланхолик</span><span>Холерик</span><span>Флегматик</span><span>Сангвиник</span>
+                  <i aria-hidden="true" />
+                </div>
+                <p className={styles.previewAxisX}>Экстраверсия →</p>
+                <div className={styles.previewScores}><span>Эмоциональность <b>30%</b></span><span>Экстраверсия <b>70%</b></span></div>
               </figure>
             )}
             {heroImage ? (
@@ -133,7 +147,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
         )}
         <article className={styles.reading}>
           <section className={styles.brief} id={showContents ? `${slug}-brief` : undefined}>
-            <h2>{attachmentPreview ? "Как узнать свой тип привязанности" : "Кратко"}</h2>
+            <h2>{attachmentPreview ? "Как узнать свой тип привязанности" : temperamentPreview ? "Как узнать свой темперамент" : "Кратко"}</h2>
             <p>{test.brief}</p>
           </section>
 
@@ -146,11 +160,18 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
 
           <section id={showContents ? `${slug}-types` : undefined}>
             <h2>Все типы подробно</h2>
-            <ul className={styles.types}>
+            <ul className={`${styles.types}${temperamentPreview ? ` ${styles.temperamentTypes}` : ""}`}>
               {test.types.map((type) => (
-                <li key={type.key}>
-                  <Link href={`${test.path}/${type.slug}`}>{type.name}</Link>
-                  <span>{type.tagline}</span>
+                <li key={type.key} data-type={temperamentPreview ? type.key : undefined}>
+                  {temperamentPreview ? (
+                    <Link className={styles.temperamentTypeLink} href={`${test.path}/${type.slug}`}>
+                      <span className={styles.typeMiniMap} aria-hidden="true"><i /></span>
+                      <span><strong>{type.name}</strong><small>{type.tagline}</small></span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : (
+                    <><Link href={`${test.path}/${type.slug}`}>{type.name}</Link><span>{type.tagline}</span></>
+                  )}
                 </li>
               ))}
             </ul>
@@ -182,11 +203,11 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
 
           <p className={styles.disclaimer}>{test.disclaimer}</p>
 
-          {attachmentPreview && (
+          {enhancedHero && (
             <section className={styles.attachmentReturn}>
               <h2>Хотите узнать свой тип?</h2>
-              <p>Пройдите 30 утверждений и получите карту двух шкал бесплатно.</p>
-              <AttachmentHeroAction className="button" anchor={anchor} />
+              <p>Пройдите {temperamentPreview ? 24 : 30} утверждений и получите карту двух шкал бесплатно.</p>
+              <AttachmentHeroAction className="button" anchor={anchor} slug={temperamentPreview ? "temperament" : "attachment"} />
             </section>
           )}
           <section className={styles.next}>
