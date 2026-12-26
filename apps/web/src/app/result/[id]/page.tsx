@@ -111,18 +111,21 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
           </aside>
         </section>
 
-        <ReportOffer result={result} />
+        {reportOpen && <ReportOffer result={result} />}
 
         <section className="result-scales" aria-labelledby="scale-texts">
           <p className="eyebrow">Из чего складывается тип</p>
           <h2 id="scale-texts">Что значат твои шкалы</h2>
           <p className="result-scales__intro">{view.stabilityText}</p>
+          <p className="muted">Баллы от 0 до 100 отражают твои ответы, а не место среди других людей. Нет «хорошего» или «плохого» полюса.</p>
           <div className="result-scales__grid">
             {view.scales.map((scale, index) => (
               <ScaleDetails key={scale.trait} scale={scale} open={index === 0} />
             ))}
           </div>
         </section>
+
+        {!reportOpen && <ReportOffer result={result} />}
 
         <ShareCard
           cardUrl={`/cards/${view.dir}${user.gender === "female" ? "?f=1" : ""}`}
