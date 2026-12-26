@@ -49,3 +49,24 @@
 @media (prefers-reduced-motion: reduce) {
   .page :global(.choice), .page :global(.choice input::after) { transition: none; }
 }
+
+/* Big Five: ориентация внутри длинной анкеты, не меняя порядок вопросов и шкалу. */
+.page :global(.questionnaire[data-big-five="true"] .questionnaire__screen) { margin-bottom: -12px; }
+.page :global(.questionnaire__screen-meta) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.page :global(.questionnaire__screen-meta p) { margin: 0; }
+.page :global(.questionnaire__number) { display: block; margin-bottom: 9px; font: 600 12px/1.5 var(--font-body); letter-spacing: .05em; color: var(--gold); }
+.page :global(.questionnaire__answered) { color: var(--ink-soft); font-weight: 400; letter-spacing: 0; }
+.page :global(.questionnaire[data-big-five="true"] .question-card:has(input:checked)) { border-color: rgba(205, 181, 123, .42); opacity: 1; }
+.page :global(.questionnaire__navigation-status) { flex: 1; margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
+@media (max-width: 640px) {
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__screen) { margin-bottom: -7px; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation) {
+    position: sticky; bottom: 0; z-index: 3; flex-wrap: wrap; gap: 8px;
+    margin: 0 -12px; padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    background: #10291f; border: 1px solid var(--line); border-radius: 14px 14px 0 0;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, .2);
+  }
+  .page :global(.questionnaire__navigation-status) { flex: 0 0 100%; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation .button) { flex: 1; margin: 0; min-height: 48px; padding: 10px 12px; font-size: 14px; }
+  .page :global(.questionnaire[data-big-five="true"] .choice) { scroll-margin-bottom: 112px; }
+}

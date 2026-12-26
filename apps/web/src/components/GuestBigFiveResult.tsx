@@ -2,7 +2,7 @@
 
 import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GemPortrait } from "@/components/GemPortrait";
 import { reachGoal } from "@/lib/analytics";
 import { GoalOnView } from "@/components/GoalOnView";
@@ -24,6 +24,12 @@ export function GuestBigFiveResult({
   pairIntent?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const restartRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  useEffect(() => {
+    if (confirmRestart) confirmRef.current?.focus();
+  }, [confirmRestart]);
   const gemDir = gemAssetDir(view.dir);
   useEffect(() => {
     if (focusOnMount) titleRef.current?.focus();
@@ -79,11 +85,22 @@ export function GuestBigFiveResult({
           Полный разбор — {formatRub(PRODUCT_PRICES.full)}
         </Link>
         {onRestart && (
-          <button type="button" className="button button--ghost" onClick={onRestart}>
+          <button type="button" ref={restartRef} className="button button--ghost" aria-expanded={confirmRestart} aria-controls="guest-restart-confirm" onClick={() => setConfirmRestart(true)}>
             Пройти заново
           </button>
         )}
       </div>
+      {onRestart && <div id="guest-restart-confirm" hidden={!confirmRestart}>
+        {confirmRestart && (
+          <div className={styles.restartConfirm} role="group" aria-label="Подтверждение повторного теста">
+            <p>Начать тест заново? Текущий несохранённый результат будет удалён из этого браузера. Если хочешь его оставить, сначала сохрани результат.</p>
+            <div className={styles.actions}>
+              <button type="button" ref={confirmRef} className="button button--ghost" onClick={() => { setConfirmRestart(false); restartRef.current?.focus(); }}>Отмена</button>
+              <button type="button" className="button" onClick={onRestart}>Начать заново</button>
+            </div>
+          </div>
+        )}
+      </div>}
       <p className={styles.note}>После входа результат сохранится в кабинет — можно вернуться к нему с любого устройства.</p>
     </section>
   );

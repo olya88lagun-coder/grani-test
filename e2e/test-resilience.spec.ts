@@ -63,6 +63,11 @@ test("answers survive leaving the test and coming back, and are gone after a suc
   await answerSelfTest(page);
   await expect(page.getByTestId("guest-big-five-result")).toBeVisible();
   await page.getByRole("button", { name: "Пройти заново" }).click();
+  await expect(page.getByRole("group", { name: "Подтверждение повторного теста" })).toBeVisible();
+  await page.getByRole("button", { name: "Отмена" }).click();
+  await expect(page.getByTestId("guest-big-five-result")).toBeVisible();
+  await page.getByRole("button", { name: "Пройти заново" }).click();
+  await page.getByRole("button", { name: "Начать заново" }).click();
   await expect(page.getByText("Ответов: 0 из 50")).toBeVisible();
 });
 
@@ -78,4 +83,5 @@ test("a browser that refuses to store progress says so", async ({ page }) => {
   await page.getByRole("radio", { name: "Точно про меня" }).first().check();
 
   await expect(page.getByRole("status")).toContainText("Браузер не сохраняет прогресс");
+  await expect(page.getByText("Ответы сохранены в этом браузере")).toHaveCount(0);
 });

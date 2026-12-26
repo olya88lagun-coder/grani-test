@@ -79,3 +79,32 @@ test("unknown card and foreign result are not found", async ({ page }) => {
   const response = await page.goto("/result/00000000-0000-0000-0000-000000000000");
   expect(response?.status()).toBe(404);
 });
+
+test("Big Five mobile navigation, numbered questions and partial draft recovery", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/test");
+  const cards = page.locator(".question-card");
+  const next = page.getByRole("button", { name: "Дальше" });
+  await expect(cards).toHaveCount(5);
+  await expect(page.getByText("Вопросы 1–5 из 50")).toBeVisible();
+  await expect(cards.first().locator(".questionnaire__number")).toHaveText("Вопрос 1");
+  await expect(next).toBeDisabled();
+  await expect(next).toBeInViewport();
+  await expect(page.locator(".questionnaire__navigation")).toHaveCSS("position", "sticky");
+  await cards.first().getByRole("radio", { name: "Отчасти" }).check();
+  await expect(cards.first().locator(".questionnaire__number")).toContainText("Ответ дан");
+  await expect(page.getByText("На этом экране: 1 из 5 ответов")).toBeVisible();
+  await expect(page.getByText("Ответы сохранены в этом браузере")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Продолжаем с сохранённого места")).toBeVisible();
+  await expect(cards.first().getByRole("radio", { name: "Отчасти" })).toBeChecked();
+  await answerCurrentPage(page, "Отчасти");
+  await expect(next).toBeEnabled();
+  await expect(page.getByText("Можно переходить дальше")).toBeVisible();
+  await next.click();
+  await expect(page.getByRole("heading", { name: "Экран 2 из 10" })).toBeFocused();
+  await expect(page.getByText("Вопросы 6–10 из 50")).toBeVisible();
+  await page.getByRole("button", { name: "Назад" }).click();
+  await expect(cards.first().getByRole("radio", { name: "Отчасти" })).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

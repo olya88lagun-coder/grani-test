@@ -66,6 +66,7 @@ export function BigFiveTestRunner({ items, crystalKeys, pairIntent = false }: { 
     setView(null);
     setJustCompleted(false);
     setAttempt((n) => n + 1);
+    window.scrollTo({ top: 0 });
   }
 
   if (!restored) return <p className="muted questionnaire__loading" role="status">Загружаем тест…</p>;

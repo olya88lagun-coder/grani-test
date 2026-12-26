@@ -169,3 +169,6 @@
   .heroActions :global(.button) { width: 100%; text-align: center; }
   .cardHead :global([data-gem-dir]) { max-width: 220px; }
 }
+
+.restartConfirm { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.restartConfirm p { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: var(--ink); }
