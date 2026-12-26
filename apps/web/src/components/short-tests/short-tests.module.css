@@ -356,3 +356,78 @@
 .pairLegendRing, .pairLegendDiamond { flex: none; width: 11px; height: 11px; }
 .pairLegendRing { border: 2px solid var(--ink); border-radius: 50%; }
 .pairLegendDiamond { background: var(--gold); transform: rotate(45deg) scale(.8); }
+
+
+/* Привязанность: компактная анкета с закреплённым прогрессом и явным состоянием ответов. */
+.runner :global(.questionnaire[data-attachment="true"]) {
+  scroll-margin-top: 16px;
+  gap: 14px;
+}
+.runner :global(.questionnaire[data-attachment="true"] > *) { margin-top: 0; }
+.runner :global(.questionnaire[data-attachment="true"] .progress) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 14px 16px;
+  border: 1px solid var(--page-rule);
+  border-radius: 12px;
+  background: #f9f6f0;
+  box-shadow: 0 4px 14px rgb(30 40 31 / 7%);
+}
+.runner :global(.questionnaire[data-attachment="true"] .progress__head) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.runner :global(.questionnaire[data-attachment="true"] .progress__head .muted) { color: #4f6055; font-weight: 600; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__remaining) { color: #254a37; font-size: 13px; font-weight: 600; }
+.runner :global(.questionnaire[data-attachment="true"] .progress__bar) { height: 7px; background: #e1e6dd; }
+.runner :global(.questionnaire[data-attachment="true"] .progress__bar > span) { background: #2c654a; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__screen) { font-size: 13px; letter-spacing: .06em; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__screen-meta) {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 16px;
+  font-size: 13px; color: var(--ink-soft);
+}
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__screen-meta p) { margin: 0; }
+.runner :global(.questionnaire[data-attachment="true"] .question-card) {
+  padding: clamp(16px, 3vw, 26px);
+  scroll-margin-top: 92px;
+  border: 1px solid #d7ddd3;
+  background: #fffdf8;
+}
+.runner :global(.questionnaire[data-attachment="true"] .question-card[data-answered="true"]) { border-color: #86a38e; }
+.runner :global(.questionnaire[data-attachment="true"] .question) { color: #294536; margin-bottom: 16px; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__number) {
+  display: block; margin-bottom: 8px; color: #55705d;
+  font: 600 12px/1.4 var(--font-body); letter-spacing: .025em;
+}
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__answered) { color: #2c654a; font-weight: 600; }
+.runner :global(.questionnaire[data-attachment="true"] .choice) {
+  --accent: #28583e; --accent-ink: #fffdf8; --bg: #f5f7f1;
+  border-color: #d9e2d5;
+  min-height: 64px;
+}
+.runner :global(.questionnaire[data-attachment="true"] .choice:has(input:checked)) { background: #28583e; color: #fffdf8; border-color: #28583e; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation) {
+  padding: 16px; border-radius: 12px; background: #f9f6f0; border: 1px solid #d7ddd3; scroll-margin-top: 92px;
+}
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation-status) {
+  flex-basis: 100%; margin: 0; font-size: 14px; color: #4f6055;
+}
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation .button:not(.button--ghost)) { background: #28583e; color: #fffdf8; }
+.runner :global(.questionnaire[data-attachment="true"] .questionnaire__notice) { padding: 12px 16px; border: 1px solid #ad825a; border-radius: 10px; color: #6a482e; background: #fff7eb; }
+.restartConfirmation { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.restartConfirmation p { margin: 0; }
+.restartConfirmation p + p { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+@media (max-width: 680px) {
+  .runner :global(.questionnaire[data-attachment="true"] .progress) { padding: 11px 12px; }
+  .runner :global(.questionnaire[data-attachment="true"] .question) { font-size: clamp(23px, 6.6vw, 29px); }
+  .runner :global(.questionnaire[data-attachment="true"] .choice) { min-height: 48px; padding: 10px 12px; gap: 10px; }
+  .runner :global(.questionnaire[data-attachment="true"] .choices) { gap: 6px; }
+  .runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+  .runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation-status) { grid-column: 1 / -1; }
+  .runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation .button:only-of-type) { grid-column: 1 / -1; }
+  .runner :global(.questionnaire[data-attachment="true"] .questionnaire__navigation .button) { min-width: 0; padding-inline: 8px; text-align: center; }
+}
