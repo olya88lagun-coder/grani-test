@@ -22,9 +22,9 @@ import styles from "./home-refined.module.css";
 
 // Главная — бренд и продукт «Граней». Запрос «тест Big Five / большая пятёрка» отдан /big-five-test:
 // две страницы под один запрос сменяли бы друг друга в выдаче
-const HOME_TITLE = "Грани — тест личности по модели Big Five";
+const HOME_TITLE = "Грани — тесты личности и совместимости онлайн";
 const HOME_DESCRIPTION =
-  "«Грани»: бесплатный тест личности, 50 утверждений и пять шкал Big Five. Тип и шкалы — сразу после теста. Сохранение и карточка — через вход с VK ID.";
+  "Бесплатные тесты личности Big Five, темперамента и типа привязанности, совместимость для пары. Узнай себя глубже и открой новые грани отношений.";
 
 const HOME = publicMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/" });
 
@@ -40,6 +40,13 @@ export const metadata: Metadata = {
   openGraph: { ...HOME.openGraph, title: SHARE_TITLE, description: SHARE_DESCRIPTION },
   twitter: { ...HOME.twitter, title: SHARE_TITLE, description: SHARE_DESCRIPTION },
 };
+
+const DISCOVERY_LINKS = [
+  { href: "/compatibility", title: "Совместимость", description: "Сравните ваши профили", meta: "Для пары" },
+  { href: "/privyazannost", title: "Тип привязанности", description: "Как ты строишь близость", meta: "Около 5 минут" },
+  { href: "/temperament", title: "Темперамент", description: "Твой ритм и реакции", meta: "Около 4 минут" },
+  { href: "/together", title: "Грани. Вдвоём", description: "Вопросы и задания для двоих", meta: "3 бесплатные карточки" },
+] as const;
 
 const HERO_TRAITS = [
   "Открытость к новому",
@@ -229,7 +236,7 @@ export default function HomePage() {
           </h1>
           <CrystalScene />
           <div className="home-hero__copy">
-            <p className="home-kicker">Тест личности</p>
+            <p className="home-kicker">Тест личности Big Five</p>
             <p className="home-lead">
               <span>50 утверждений — твой тип личности.</span>
               <span>Пять ключевых черт, взгляд друзей и карточка для сторис.</span>
@@ -251,6 +258,27 @@ export default function HomePage() {
             ))}
           </ul>
         </div>
+      </section>
+
+      <section className={styles.discovery} data-band="night" aria-labelledby="discovery-title">
+        <div className={styles.discoveryHeader}>
+          <h2 id="discovery-title">Что хочешь узнать?</h2>
+          <Link href="/tests" className={styles.discoveryAll}>Все тесты <span aria-hidden="true">→</span></Link>
+        </div>
+        <ul className={styles.discoveryGrid}>
+          {DISCOVERY_LINKS.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className={styles.discoveryCard}>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <span className={styles.discoveryMeta}>
+                  <span>{item.meta}</span>
+                  <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <HomeTrialClient item={{ id, text }} continueHref="/test" remaining={SELF_ITEMS.length - 1} />
