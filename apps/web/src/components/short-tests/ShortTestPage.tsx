@@ -73,7 +73,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
               {enhancedHero ? (
                 <>
                   <ul className={styles.attachmentFacts} aria-label="О тесте">
-                    <li><strong>{temperamentPreview ? 24 : 30}</strong><span>утверждений</span></li>
+                    <li><strong>{temperamentPreview ? 24 : 30}</strong><span>{temperamentPreview ? "утверждения" : "утверждений"}</span></li>
                     <li><strong>{temperamentPreview ? "4 мин" : "5 мин"}</strong><span>примерно</span></li>
                     <li><strong>0 ₽</strong><span>результат</span></li>
                   </ul>
@@ -206,7 +206,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
           {enhancedHero && (
             <section className={styles.attachmentReturn}>
               <h2>Хотите узнать свой тип?</h2>
-              <p>Пройдите {temperamentPreview ? 24 : 30} утверждений и получите карту двух шкал бесплатно.</p>
+              <p>Пройдите {temperamentPreview ? "24 утверждения" : "30 утверждений"} и получите карту двух шкал бесплатно.</p>
               <AttachmentHeroAction className="button" anchor={anchor} slug={temperamentPreview ? "temperament" : "attachment"} />
             </section>
           )}

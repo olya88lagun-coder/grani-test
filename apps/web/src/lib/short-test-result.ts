@@ -65,3 +65,13 @@ export function quadrantLabels(test: ShortTestDefinition, xKey: string, yKey: st
   };
   return [name("low", "low"), name("high", "low"), name("low", "high"), name("high", "high")];
 }
+
+// Для результата темперамента пограничную ось нельзя считать однозначным полюсом.
+// Возвращаем все подходящие квадранты, не изменяя тип и баллы в сохранённом результате.
+export function temperamentCandidates(test: ShortTestDefinition, view: ShortResultView): ShortTestType[] {
+  if (test.slug !== "temperament") return [view.type];
+  return test.types.filter((type) => {
+    const rule = test.scoring.types.find((candidate) => candidate.key === type.key);
+    return Boolean(rule && view.axes.every((axis) => axis.mixed || rule.when[axis.info.key] === (axis.value >= test.scoring.threshold ? "high" : "low")));
+  });
+}
