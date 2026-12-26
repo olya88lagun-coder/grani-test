@@ -97,10 +97,10 @@ export function GuestBigFiveResult({
           <li><strong>Персональный портрет</strong><span>Связь черт, примеры и практические рекомендации.</span></li>
         </ul>
         <div className={styles.heroActions}>
-          <Link className="button" href="/login" onClick={() => reachGoal("report_click", { place: "guest_offer" })}>Полный разбор — {formatRub(PRODUCT_PRICES.full)} <span aria-hidden="true">→</span></Link>
+          <Link className="button" href="/login?to=report" onClick={() => reachGoal("report_click", { place: "guest_offer" })}>Полный разбор — {formatRub(PRODUCT_PRICES.full)} <span aria-hidden="true">→</span></Link>
           <Link className="button button--ghost" href="/pricing#price-full">Посмотреть состав и примеры</Link>
         </div>
-        <p className={styles.note}>Сначала бесплатный вход через VK ID, затем выбор покупки на странице сохранённого результата. Оплата не списывается при входе.</p>
+        <p className={styles.note}>После бесплатного входа через VK ID ты вернёшься к предложению разбора. Оплата не списывается при входе.</p>
       </section>
 
       <div className={styles.actions}>

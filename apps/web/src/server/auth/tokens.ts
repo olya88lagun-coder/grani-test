@@ -34,7 +34,7 @@ export async function verifySession(token: string, secret: string): Promise<stri
   return typeof payload?.sub === "string" ? payload.sub : null;
 }
 
-export type VkState = { state: string; codeVerifier: string; pairIntent?: true };
+export type VkState = { state: string; codeVerifier: string; pairIntent?: true; reportIntent?: true };
 
 export async function signVkState(state: VkState, secret: string): Promise<string> {
   return sign({ ...state }, AUDIENCE.vkState, VK_STATE_TTL, secret);
@@ -43,7 +43,7 @@ export async function signVkState(state: VkState, secret: string): Promise<strin
 export async function verifyVkState(token: string, secret: string): Promise<VkState | null> {
   const payload = await verify(token, AUDIENCE.vkState, secret);
   if (typeof payload?.state !== "string" || typeof payload.codeVerifier !== "string") return null;
-  return { state: payload.state, codeVerifier: payload.codeVerifier, ...(payload.pairIntent === true ? { pairIntent: true as const } : {}) };
+  return { state: payload.state, codeVerifier: payload.codeVerifier, ...(payload.pairIntent === true ? { pairIntent: true as const } : {}), ...(payload.reportIntent === true ? { reportIntent: true as const } : {}) };
 }
 
 export async function signPending(answers: Answers, secret: string): Promise<string> {

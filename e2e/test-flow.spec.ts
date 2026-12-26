@@ -52,6 +52,14 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   expect(cardResponse.headers()["content-type"]).toBe("image/png");
 
   // Вошедший видит «Мой профиль» — и на главной, и в общей шапке; ссылка ведёт к его результату
+  await page.goto("/me?to=report");
+  await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}#report$/);
+  const offer = page.locator("#report");
+  await expect(offer.locator(".result-offer__price")).toBeInViewport();
+  await expect(offer.getByRole("button", { name: "Открыть полный разбор за 299 ₽" })).toBeInViewport();
+  await expect(offer.locator(".result-offer__item")).toHaveCount(4);
+  await expect(offer.locator(".result-offer__locked")).toHaveCount(0);
+
   await page.goto("/");
   await page.getByRole("link", { name: "Мой профиль" }).click();
   await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}$/);
@@ -128,7 +136,7 @@ for (const width of [320, 390, 1440]) {
     await expect(result.locator("[data-guest-scale]")).toHaveCount(5);
     await expect(result.getByRole("img", { name: /50 из 100/ })).toHaveCount(5);
     await expect(result.getByText("Баллы от 0 до 100 отражают твои ответы", { exact: false })).toBeVisible();
-    await expect(result.getByRole("link", { name: "Полный разбор — 299 ₽" })).toHaveAttribute("href", "/login");
+    await expect(result.getByRole("link", { name: "Полный разбор — 299 ₽" })).toHaveAttribute("href", "/login?to=report");
     await expect(result.getByRole("button", { name: "Пройти заново" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
@@ -143,4 +151,13 @@ test("mobile navigation does not compete with the first-visit cookie banner", as
   await expect(navigation).toHaveCSS("position", "static");
   await page.getByRole("button", { name: "Понятно" }).click();
   await expect(navigation).toHaveCSS("position", "sticky");
+});
+
+test("report login keeps the purchase intent without starting checkout", async ({ page }) => {
+  await page.goto("/login?to=report");
+  await expect(page.getByRole("heading", { name: "Откроем твой полный разбор" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Продолжить" })).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await expect(page.getByRole("link", { name: "Войти через VK ID" })).toHaveAttribute("href", "/api/auth/vk/start?to=report");
 });

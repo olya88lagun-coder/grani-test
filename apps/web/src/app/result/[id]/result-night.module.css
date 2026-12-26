@@ -77,7 +77,19 @@
 .page.page :global(.result-offer__price) { color: var(--gold); font-family: var(--font-body); font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; }
 .page.page :global(.result-offer__preview) { gap: 16px; }
 .page.page :global(.result-offer__item) { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); box-shadow: none; }
-.page.page :global(.result-offer__item::after) { background: linear-gradient(transparent, var(--surface-2)); }
+.page.page :global(.result-offer__item::after) { content: none; }
+.page.page :global(.result-offer), .page.page :global(#report-buy) { scroll-margin-top: 84px; }
+.page.page :global(.result-offer__contents) { display: grid; gap: 12px; }
+.page.page :global(.result-offer__contents > h3) { margin: 0; }
+.page.page :global(.result-offer__item h3) { font-size: clamp(21px, 2.2vw, 26px); }
+.page.page :global(.result-offer__links) { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.page.page :global(.result-offer__links a) { color: var(--gold); text-underline-offset: 3px; }
+@media (max-width: 759px) {
+  .page.page :global(.result-offer) { gap: 18px; scroll-margin-top: 16px; }
+  .page.page :global(#report-buy) { scroll-margin-top: 16px; }
+  .page.page :global(.result-offer__hero .lead) { font-size: 15px; line-height: 1.5; }
+  .page.page :global(.result-offer__item) { padding: 16px; }
+}
 .page.page :global(.result-offer__legal),
 .page.page :global(.result-offer__note) { color: var(--ink-soft); }
 .page.page :global(.result-offer__buy .button) { width: auto; max-width: 100%; min-height: 56px; font-size: 16px; }
