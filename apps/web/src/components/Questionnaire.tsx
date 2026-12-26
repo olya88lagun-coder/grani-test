@@ -42,6 +42,7 @@ type QuestionnaireBase = {
   // Сценарий короткого теста привязанности, не меняет Big Five и темперамент.
   attachmentLayout?: boolean;
   focusOnMount?: boolean;
+  onProgressChange?: () => void;
 };
 
 // Либо ответы уходят на сервер, либо результат считает сам вызывающий (короткие тесты, без сервера).
@@ -78,7 +79,7 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, focusOnMount = false }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, focusOnMount = false, onProgressChange }: QuestionnaireProps) {
   const router = useRouter();
   const bigFive = crystalKeys !== undefined;
   const guided = bigFive || attachmentLayout;
@@ -140,6 +141,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     setAnswers(next);
     setResumed(false);
     setStorageFailed(!writeStorage(storageKey, JSON.stringify(next)));
+    onProgressChange?.();
     if (attachmentLayout) window.clearTimeout(revealTimer.current);
     if (autoScroll && answers[id] === undefined) {
       if (attachmentLayout) {
