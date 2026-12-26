@@ -1,7 +1,7 @@
 import { scoreShortTest, type Answer, type Answers } from "@grani/core";
 import { getShortTest } from "@grani/content/short-tests";
 import { describe, expect, test } from "vitest";
-import { parseStoredShortResult, serializeShortResult, shortResultStorageKey, shortResultView } from "./short-test-result";
+import { parseStoredShortResult, serializeShortResult, shortResultStorageKey, shortResultView, temperamentCandidates } from "./short-test-result";
 
 const TEST = getShortTest("attachment")!;
 const ALL_3: Answers = Object.fromEntries(TEST.items.map((item) => [item.id, 3 as Answer]));
@@ -59,5 +59,27 @@ describe("shortResultView", () => {
     expect(anxiety.value).toBe(100);
     expect(anxiety.text).toBe(anxiety.info.high);
     expect(avoidance.text).toBe(avoidance.info.low);
+  });
+});
+
+describe("temperament candidates", () => {
+  const temperament = getShortTest("temperament")!;
+  function candidates(emotionality: "low" | "mid" | "high", extraversion: "low" | "mid" | "high") {
+    const answers: Answers = Object.fromEntries(temperament.scoring.items.map((item) => {
+      const level = item.axis === "emotionality" ? emotionality : extraversion;
+      return [item.id, (level === "mid" ? 3 : (level === "high") !== item.reverse ? 5 : 1) as Answer];
+    }));
+    return temperamentCandidates(temperament, shortResultView(temperament, scoreShortTest(temperament.scoring, answers))).map((type) => type.key).sort();
+  }
+  test("both axes in the middle retain all four types", () => {
+    expect(candidates("mid", "mid")).toEqual(["choleric", "melancholic", "phlegmatic", "sanguine"]);
+  });
+  test("one middle axis retains only adjacent types", () => {
+    expect(candidates("mid", "high")).toEqual(["choleric", "sanguine"]);
+    expect(candidates("low", "mid")).toEqual(["phlegmatic", "sanguine"]);
+  });
+  test("clear axes retain only the matching quadrant", () => {
+    expect(candidates("low", "high")).toEqual(["sanguine"]);
+    expect(candidates("high", "low")).toEqual(["melancholic"]);
   });
 });
