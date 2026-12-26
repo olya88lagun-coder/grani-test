@@ -17,7 +17,9 @@ async function answerAll(page: Page) {
 
 test("temperament test shows a result without login and keeps it after reload", async ({ page }) => {
   await page.goto(PATH);
+  await expect(page.getByTestId("temperament-hero-preview")).toBeVisible();
   await answerAll(page);
+  await expect(page.locator("main > header").getByRole("link", { name: "Посмотреть свой результат" })).toBeVisible();
   const result = page.getByTestId("short-result");
   await expect(result).toBeVisible();
   await expect(result.getByRole("heading", { level: 2 })).toHaveText(/Сангвиник|Холерик|Флегматик|Меланхолик/);
@@ -51,7 +53,7 @@ test("an attachment result does not show up on the temperament page", async ({ p
 test("temperament page has one H1 and FAQ markup", async ({ page }) => {
   await page.goto(PATH);
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page).toHaveTitle(/Тест на темперамент/);
+  await expect(page).toHaveTitle(/Тест на тип темперамента/);
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(ld.some((text) => text.includes('"FAQPage"'))).toBe(true);
 });
@@ -69,7 +71,7 @@ test("temperament page has no horizontal scroll on a phone", async ({ page }) =>
   await page.goto(PATH);
   const width = await page.evaluate(() => document.documentElement.clientWidth);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
-  const start = page.locator("main > header").getByRole("link", { name: "Пройти тест", exact: true });
+  const start = page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест", exact: true });
   await expect(start).toBeInViewport({ ratio: 1 });
   const contents = page.getByRole("navigation", { name: "На этой странице" });
   await contents.getByRole("link", { name: "Четыре темперамента" }).click();
@@ -82,4 +84,12 @@ test("the site footer links to both short tests from the home page", async ({ pa
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Тест на тип привязанности", exact: true })).toHaveAttribute("href", "/privyazannost");
   await expect(footer.getByRole("link", { name: "Тест на темперамент", exact: true })).toHaveAttribute("href", "/temperament");
+});
+
+test("temperament hero resumes a partial attempt", async ({ page }) => {
+  await page.goto(PATH);
+  await page.locator(".question-card").first().getByRole("radio", { name: "Точно про меня" }).check();
+  await expect(page.locator("main > header").getByRole("link", { name: "Продолжить тест" })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("main > header").getByRole("link", { name: "Продолжить тест" })).toBeVisible();
 });
