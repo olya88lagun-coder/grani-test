@@ -39,8 +39,9 @@ type QuestionnaireBase = {
   crystalKeys?: readonly ItemKey[];
   // На странице со своим H1 (короткие тесты) заголовок экрана — h2
   screenHeading?: "h1" | "h2";
-  // Сценарий короткого теста привязанности, не меняет Big Five и темперамент.
+  // Режимы коротких тестов с закреплённым прогрессом и фокусом при навигации.
   attachmentLayout?: boolean;
+  temperamentLayout?: boolean;
   focusOnMount?: boolean;
   onProgressChange?: () => void;
 };
@@ -79,10 +80,11 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, focusOnMount = false, onProgressChange }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, temperamentLayout = false, focusOnMount = false, onProgressChange }: QuestionnaireProps) {
   const router = useRouter();
   const bigFive = crystalKeys !== undefined;
-  const guided = bigFive || attachmentLayout;
+  const shortTestGuided = attachmentLayout || temperamentLayout;
+  const guided = bigFive || shortTestGuided;
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -98,15 +100,15 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   const navigationRef = useRef<HTMLDivElement>(null);
   const revealTimer = useRef<number | undefined>(undefined);
 
-  function focusAttachmentScreen() {
+  function focusShortTestScreen() {
     rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
     headingRef.current?.focus({ preventScroll: true });
   }
 
   useEffect(() => () => window.clearTimeout(revealTimer.current), []);
   useEffect(() => {
-    if (attachmentLayout && restored && focusOnMount) focusAttachmentScreen();
-  }, [attachmentLayout, restored, focusOnMount]);
+    if (shortTestGuided && restored && focusOnMount) focusShortTestScreen();
+  }, [shortTestGuided, restored, focusOnMount]);
 
   useEffect(() => {
     if (bigFive && error) errorRef.current?.scrollIntoView({ block: "center" });
@@ -114,7 +116,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
 
   // localStorage есть только в браузере, поэтому прогресс восстанавливается после гидратации
   useEffect(() => {
-    if (attachmentLayout) {
+    if (shortTestGuided) {
       try { window.localStorage.getItem(storageKey); } catch { setStorageFailed(true); }
     }
     const saved = parseStoredProgress(readStorage(storageKey), items);
@@ -122,7 +124,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     setResumed(guided && answeredCount(items, saved) > 0);
     setPage(firstIncompletePage(items, saved, pageSize));
     setRestored(true);
-  }, [items, storageKey, pageSize, guided, attachmentLayout]);
+  }, [items, storageKey, pageSize, guided, shortTestGuided]);
 
   const pages = pageCount(items.length, pageSize);
   const isLastPage = page === pages - 1;
@@ -142,9 +144,9 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     setResumed(false);
     setStorageFailed(!writeStorage(storageKey, JSON.stringify(next)));
     onProgressChange?.();
-    if (attachmentLayout) window.clearTimeout(revealTimer.current);
+    if (shortTestGuided) window.clearTimeout(revealTimer.current);
     if (autoScroll && answers[id] === undefined) {
-      if (attachmentLayout) {
+      if (shortTestGuided) {
         // На сенсорном экране мягко подводим к следующему вопросу, не отбирая фокус.
         if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const nextCard = rootRef.current?.querySelector(`[data-item="${CSS.escape(id)}"]`)?.nextElementSibling;
@@ -159,9 +161,9 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     setPage(nextPage);
     setError(null);
     setResumed(false);
-    if (attachmentLayout) {
+    if (shortTestGuided) {
       window.clearTimeout(revealTimer.current);
-      requestAnimationFrame(focusAttachmentScreen);
+      requestAnimationFrame(focusShortTestScreen);
       return;
     }
     window.scrollTo({ top: 0 });
@@ -227,13 +229,13 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   if (!restored && !crystalKeys) return <p className="muted questionnaire__loading" role="status">Загружаем вопросы…</p>;
 
   return (
-    <div className="stack questionnaire" ref={rootRef} data-big-five={bigFive ? "true" : undefined} data-attachment={attachmentLayout ? "true" : undefined} aria-busy={sending || !restored}>
+    <div className="stack questionnaire" ref={rootRef} data-big-five={bigFive ? "true" : undefined} data-attachment={attachmentLayout ? "true" : undefined} data-short-test-guided={shortTestGuided ? "true" : undefined} data-temperament={temperamentLayout ? "true" : undefined} aria-busy={sending || !restored}>
       {crystalKeys ? <TestCrystalProgress items={crystalKeys} answers={answers} done={done} /> : <div className="progress">
         <div className="progress__head">
           <span className="muted">
             Ответов: {done} из {items.length}
           </span>
-          {attachmentLayout && <strong className="questionnaire__remaining">{done === items.length ? "Все ответы даны" : `Осталось: ${items.length - done}`}</strong>}
+          {shortTestGuided && <strong className="questionnaire__remaining">{done === items.length ? "Все ответы даны" : `Осталось: ${items.length - done}`}</strong>}
         </div>
         <div className="progress__bar" role="progressbar" aria-label="Прогресс ответов" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done}>
           <span style={{ transform: `scaleX(${done / items.length})` }} />
@@ -252,7 +254,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
       )}
 
       {currentItems.map((item, index) => (
-        <fieldset key={item.id} className="card question-card" disabled={!restored || (guided && sending)} data-item={item.id} data-answered={attachmentLayout && answers[item.id] !== undefined ? "true" : undefined}>
+        <fieldset key={item.id} className="card question-card" disabled={!restored || (guided && sending)} data-item={item.id} data-answered={shortTestGuided && answers[item.id] !== undefined ? "true" : undefined}>
           <legend className="question">
             {guided && <span className="questionnaire__number">Вопрос {page * pageSize + index + 1}{answers[item.id] !== undefined && <span className="questionnaire__answered"> · Ответ дан</span>}</span>}
             {item.text}

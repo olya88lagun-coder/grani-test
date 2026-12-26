@@ -22,6 +22,7 @@ test("temperament test shows a result without login and keeps it after reload", 
   await expect(page.locator("main > header").getByRole("link", { name: "Посмотреть свой результат" })).toBeVisible();
   const result = page.getByTestId("short-result");
   await expect(result).toBeVisible();
+  await expect(result.getByRole("heading", { level: 2 })).toBeFocused();
   await expect(result.getByRole("heading", { level: 2 })).toHaveText(/Сангвиник|Холерик|Флегматик|Меланхолик/);
   await expect(result.getByRole("img", { name: /Экстраверсия.*Эмоциональность/i })).toBeVisible();
   await expect(result.getByText("Ваша точка", { exact: true })).toBeVisible();
@@ -92,4 +93,34 @@ test("temperament hero resumes a partial attempt", async ({ page }) => {
   await expect(page.locator("main > header").getByRole("link", { name: "Продолжить тест" })).toBeVisible();
   await page.reload();
   await expect(page.locator("main > header").getByRole("link", { name: "Продолжить тест" })).toBeVisible();
+});
+
+test("temperament guided questionnaire preserves answers, focus and progress on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(PATH);
+  await page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест", exact: true }).click();
+  const runner = page.locator('.questionnaire[data-temperament="true"]');
+  const cards = runner.locator(".question-card");
+  const next = runner.getByRole("button", { name: "Дальше" });
+  await expect(runner.getByText("Вопросы 1–5 из 24")).toBeVisible();
+  await expect(next).toBeDisabled();
+  await cards.first().getByRole("radio", { name: "Точно про меня" }).check();
+  await expect(cards.first()).toHaveAttribute("data-answered", "true");
+  await expect(runner.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  await expect(runner.getByText("Осталось: 23")).toBeVisible();
+  await expect(next).toBeDisabled();
+  await page.reload();
+  await expect(runner.getByText("Продолжаем с сохранённого места")).toBeVisible();
+  await expect(cards.first().getByRole("radio", { name: "Точно про меня" })).toBeChecked();
+  for (let i = 1; i < 5; i++) await cards.nth(i).getByRole("radio", { name: "Точно про меня" }).check();
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(runner.getByRole("heading", { name: "Экран 2 из 5" })).toBeFocused();
+  await expect(runner.getByText("Вопросы 6–10 из 24")).toBeVisible();
+  await runner.getByRole("button", { name: "Назад" }).click();
+  await expect(runner.getByRole("heading", { name: "Экран 1 из 5" })).toBeFocused();
+  await expect(cards.first().getByRole("radio", { name: "Точно про меня" })).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
+  expect(await cards.first().locator(".choice").first().evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48);
 });
