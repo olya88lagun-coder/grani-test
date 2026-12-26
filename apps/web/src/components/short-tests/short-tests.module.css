@@ -494,3 +494,32 @@
   .attachmentResult .resultGrid { gap: 22px; }
   .attachmentResult .mixedNote { font-size: 14px; padding: 12px; }
 }
+
+/* Переход к покупке и к уже оплаченному разбору сохраняет намерение пользователя. */
+.reportAnchor, .attachmentPurchase { scroll-margin-top: 24px; min-width: 0; }
+.attachmentPurchase { gap: 18px; padding: clamp(22px, 5vw, 42px); background: var(--bg); }
+.attachmentPurchase h2 { font-size: clamp(30px, 4.5vw, 48px); line-height: 1.12; text-wrap: balance; }
+.purchaseLead { margin: 0; max-width: 62ch; color: var(--ink-soft); line-height: 1.65; }
+.attachmentPurchase .preview { width: 100%; padding: 0; list-style: none; filter: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; color: var(--ink); }
+.attachmentPurchase .preview li { padding-block: 11px; border-top: 1px solid var(--line); line-height: 1.5; }
+.purchaseCheckout { width: 100%; display: grid; gap: 14px; padding: clamp(16px, 3vw, 26px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.purchasePrice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.purchasePrice strong { font-family: var(--font-display); font-size: 44px; line-height: 1; font-weight: 400; color: var(--ink); }
+.purchasePrice span, .purchaseHint { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+.purchaseCheckout :global(.button) { width: min(100%, 420px); min-height: 48px; text-align: center; }
+.purchaseCheckout :global(.buy-form) { width: min(100%, 420px); }
+@media (max-width: 560px) {
+  .attachmentPurchase .preview { grid-template-columns: minmax(0, 1fr); }
+  .purchaseCheckout :global(.button) { width: 100%; }
+}
+
+.purchaseContents { grid-area: contents; min-width: 0; width: 100%; display: grid; gap: 12px; }
+.purchaseContents h3 { margin: 0; font-size: 25px; line-height: 1.2; }
+.attachmentPurchase { grid-template-areas: "title title" "lead lead" "contents checkout"; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+.attachmentPurchase h2 { grid-area: title; }
+.attachmentPurchase .purchaseLead { grid-area: lead; }
+.attachmentPurchase .purchaseCheckout { grid-area: checkout; }
+.attachmentPurchase .preview { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 680px) {
+  .attachmentPurchase { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lead" "checkout" "contents"; }
+}
