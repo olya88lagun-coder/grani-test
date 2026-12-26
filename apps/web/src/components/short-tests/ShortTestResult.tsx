@@ -62,12 +62,35 @@ export function ShortTestResult({
   const attachment = test.slug === "attachment";
   const resultVariant = faceted ? styles.facetedResult : attachment ? styles.attachmentResult : "";
   const mapTexture = faceted ? "/temperament/result-map.webp" : attachment ? "/attachment/pair-map.webp" : undefined;
+  const mixed = attachment && view.axes.some((axis) => axis.mixed);
+  const reflection = view.type.key === "secure"
+    ? "В каких ситуациях мне легко говорить о своих потребностях, а в каких я предпочитаю промолчать?"
+    : view.type.key === "anxious"
+      ? "Когда близкий человек не отвечает, что я знаю точно, а что только предполагаю?"
+      : view.type.key === "avoidant"
+        ? "Как мне удобнее говорить о необходимости личного пространства, не прерывая общение?"
+        : "В какие моменты мне хочется сблизиться, а в какие — отдалиться? Что меняется в ситуации?";
+  const share = (
+    <ShortResultShare
+      path={`${test.path}/${view.type.slug}`}
+      typeName={view.type.name}
+      shareTitle={
+        attachment
+          ? `Мой тип привязанности — ${view.type.name}`
+          : faceted
+            ? `Мой темперамент — ${view.type.name}`
+            : `Мой тип — ${view.type.name}`
+      }
+    />
+  );
   return (
     <section className={`${styles.result} ${resultVariant}`} data-band="night" aria-labelledby="short-result-title" data-testid="short-result">
       <header className={styles.resultHeader}>
+        {attachment && <p className={styles.resultKicker}>Ваш результат теста</p>}
         <h2 id="short-result-title" className={styles.resultTitle} ref={titleRef} tabIndex={-1}>{view.type.name}</h2>
-        <p className={styles.tagline}>{view.type.tagline}</p>
+        <p className={styles.tagline}>{mixed ? "Результат близок к границе типов." : view.type.tagline}</p>
         {faceted && <p className={styles.summary}>{view.type.summary}</p>}
+        {mixed && <p className={styles.mixedNote} data-testid="attachment-mixed-note">{view.axes.filter((axis) => axis.mixed).length === 2 ? "Обе шкалы близки" : "Одна из шкал близка"} к середине. Название условно: реакции могут различаться в зависимости от ситуации и отношений.</p>}
       </header>
       <div className={styles.resultGrid}>
         <AxisMap
@@ -79,35 +102,36 @@ export function ShortTestResult({
           texture={mapTexture}
         />
         <div className={styles.axes}>
+          {attachment && <p className={styles.axisIntro}>Две независимые шкалы</p>}
           {view.axes.map((axis) => (
             <div key={axis.info.key} className={styles.axis}>
               <div className={styles.axisHead}>
-                <span>{axis.info.label}</span>
+                <span>{axis.info.label}{attachment && <small className={styles.axisLevel}>{axis.mixed ? "Около середины" : axis.value >= test.scoring.threshold ? "Выше середины" : "Ниже середины"}</small>}</span>
                 <b>{axis.value}%</b>
               </div>
               <div className={styles.meter} aria-hidden="true">
                 <span style={{ width: `${axis.value}%` }} />
               </div>
+              {attachment && <div className={styles.scaleLabels} aria-hidden="true"><span>0</span><span>{test.scoring.threshold}</span><span>100</span></div>}
               <p>{axis.text}</p>
             </div>
           ))}
+          {attachment && <p className={styles.scaleHelp}>Проценты — баллы на шкалах от 0 до 100, не вероятность и не оценка качества отношений.</p>}
         </div>
       </div>
       <div className={styles.explanation}>
-        {!faceted && <p className={styles.summary}>{view.type.summary}</p>}
+        {attachment && <h3 className={styles.resultSectionTitle}>Что это значит для вас</h3>}
+        {!faceted && <p className={styles.summary}>{mixed ? "Сопоставьте объяснения шкал выше со своим опытом. Название типа — ориентир, а не точный ярлык: важны ситуации, в которых вы замечаете тревогу или потребность в дистанции." : view.type.summary}</p>}
         <p className={styles.disclaimer}>{test.disclaimer}</p>
       </div>
-      <ShortResultShare
-        path={`${test.path}/${view.type.slug}`}
-        typeName={view.type.name}
-        shareTitle={
-          test.slug === "attachment"
-            ? `Мой тип привязанности — ${view.type.name}`
-            : test.slug === "temperament"
-              ? `Мой темперамент — ${view.type.name}`
-              : `Мой тип — ${view.type.name}`
-        }
-      />
+      {attachment && (
+        <section className={styles.attachmentReflection} aria-labelledby="attachment-reflection-title">
+          <h3 id="attachment-reflection-title">Вопрос для себя</h3>
+          <p>{mixed ? "Вспомните, когда вам было комфортно рядом с близким человеком, а когда хотелось отдалиться или получить подтверждение. Чем отличались эти ситуации?" : reflection}</p>
+          <Link className={styles.attachmentReadingLink} href={`${test.path}/${view.type.slug}`}>Подробнее о своём типе</Link>
+        </section>
+      )}
+      {!attachment && share}
       {!saved && partnerInvite && onOpenReport && (
         <div className={pairStyles.partnerAction}>
           <button type="button" className="button" onClick={() => openReport("pair")} disabled={opening}>
@@ -146,12 +170,13 @@ export function ShortTestResult({
           {openError}
         </p>
       )}
+      {attachment && share}
       <div className={styles.actions}>
-        <Link className={saved || test.pairOffer ? "button button--ghost" : "button"} href={`${test.path}/${view.type.slug}`}>
+        {!attachment && <Link className={saved || test.pairOffer ? "button button--ghost" : "button"} href={`${test.path}/${view.type.slug}`}>
           Подробнее о своём типе
-        </Link>
+        </Link>}
         <Link className="button button--ghost" href="/big-five-test">
-          Почему у вас так — тест Big Five
+          {attachment ? "Узнать свои черты личности — Big Five" : "Почему у вас так — тест Big Five"}
         </Link>
         {onRestart && !saved && (
           <button ref={restartRef} type="button" className="button button--ghost" onClick={attachment ? () => setConfirmRestart(true) : onRestart} aria-expanded={attachment ? confirmRestart : undefined}>
