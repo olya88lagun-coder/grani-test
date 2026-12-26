@@ -4,9 +4,11 @@ import {
   scoreItems,
   TRAITS,
   typeName,
+  traitLevel,
   typeCodeOf,
   type Answers,
   type Trait,
+  type TraitLevel,
   type TypeCode,
 } from "@grani/core";
 
@@ -79,4 +81,40 @@ export function parseStoredGuestBigFiveResult(raw: string | null): GuestBigFiveV
   } catch {
     return null;
   }
+}
+
+type ScaleGuide = { low: string; high: string; readings: Readonly<Record<TraitLevel, string>> };
+
+// Короткие пояснения для бесплатного результата. Полюса нейтральны: балл не является оценкой человека.
+const SCALE_GUIDES: Readonly<Record<Trait, ScaleGuide>> = {
+  openness: { low: "Привычное", high: "Новое", readings: {
+    low: "Тебе может быть ближе проверенный опыт и конкретные решения.",
+    borderline: "В ответах сочетаются интерес к новому и опора на знакомое.",
+    high: "Тебя могут привлекать новые идеи, впечатления и эксперименты.",
+  } },
+  conscientiousness: { low: "Гибкость", high: "Структура", readings: {
+    low: "Тебе может быть удобнее действовать гибко, по обстоятельствам.",
+    borderline: "В ответах сочетаются планирование и готовность менять планы.",
+    high: "Тебе могут быть важны порядок, подготовка и выполнение планов.",
+  } },
+  extraversion: { low: "Уединение", high: "Общение", readings: {
+    low: "Тебе может быть комфортнее восстанавливать силы наедине или в узком кругу.",
+    borderline: "В ответах есть и потребность в общении, и время наедине с собой.",
+    high: "Тебе могут быть ближе активное общение и совместные занятия.",
+  } },
+  agreeableness: { low: "Прямота", high: "Согласие", readings: {
+    low: "Тебе может быть проще прямо выражать несогласие и отстаивать своё мнение.",
+    borderline: "В ответах сочетаются внимание к другим и защита своих интересов.",
+    high: "Тебе может быть важно учитывать чувства других и искать согласие.",
+  } },
+  stability: { low: "Чувствительность", high: "Устойчивость", readings: {
+    low: "Ты можешь сильнее реагировать на напряжение и перемены.",
+    borderline: "В ответах есть как спокойные реакции, так и чувствительность к стрессу.",
+    high: "Тебе может быть легче сохранять спокойствие в напряжённых ситуациях.",
+  } },
+};
+
+export function guestScaleReading(scale: GuestBigFiveScale): { low: string; high: string; text: string } {
+  const guide = SCALE_GUIDES[scale.trait];
+  return { low: guide.low, high: guide.high, text: guide.readings[traitLevel(scale.score)] };
 }

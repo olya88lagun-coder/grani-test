@@ -1,6 +1,6 @@
 "use client";
 
-import type { Answers, ItemKey } from "@grani/core";
+import type { Answers, ItemKey, TypeCode } from "@grani/core";
 import { useEffect, useState } from "react";
 import { Questionnaire } from "@/components/Questionnaire";
 import { GuestBigFiveResult } from "@/components/GuestBigFiveResult";
@@ -37,7 +37,7 @@ function write(key: string, value: string | null): void {
 }
 
 // После ответа сервера с pending гость остаётся на /test и сразу видит тип и шкалы
-export function BigFiveTestRunner({ items, crystalKeys, pairIntent = false }: { items: readonly Item[]; crystalKeys: readonly ItemKey[]; pairIntent?: boolean }) {
+export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = false }: { items: readonly Item[]; crystalKeys: readonly ItemKey[]; summaries: Readonly<Record<TypeCode, string>>; pairIntent?: boolean }) {
   const [view, setView] = useState<GuestBigFiveView | null>(null);
   const [restored, setRestored] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
@@ -70,7 +70,7 @@ export function BigFiveTestRunner({ items, crystalKeys, pairIntent = false }: { 
   }
 
   if (!restored) return <p className="muted questionnaire__loading" role="status">Загружаем тест…</p>;
-  if (view) return <GuestBigFiveResult view={view} onRestart={restart} focusOnMount={justCompleted} pairIntent={pairIntent} />;
+  if (view) return <GuestBigFiveResult view={view} summary={summaries[view.typeCode]} onRestart={restart} focusOnMount={justCompleted} pairIntent={pairIntent} />;
 
   return (
     <>
