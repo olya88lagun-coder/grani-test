@@ -177,3 +177,40 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
   });
 }
+
+for (const width of [1440, 390, 320]) {
+  test(`neutral attachment answers explain the boundary without changing the score at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      const answers = Object.fromEntries(["an", "av"].flatMap((axis) =>
+        Array.from({ length: 15 }, (_, index) => [axis + String(index + 1).padStart(2, "0"), 3])));
+      window.localStorage.setItem("grani:short:attachment:result", JSON.stringify({ v: 1, slug: "attachment", answers, at: "2026-12-26T00:00:00Z" }));
+    });
+    await page.goto(PATH);
+    const result = page.getByTestId("short-result");
+    await expect(result.getByRole("heading", { level: 2 })).toHaveText("Тревожно-избегающий тип привязанности");
+    await expect(result.getByTestId("attachment-mixed-note")).toContainText("Обе шкалы близки к середине");
+    await expect(result.getByText("Около середины", { exact: true })).toHaveCount(2);
+    await expect(result.getByRole("img", { name: "Избегание: 50%, Тревожность: 50%" })).toBeVisible();
+    await expect(result.getByRole("heading", { name: "Вопрос для себя" })).toBeVisible();
+    await expect(result.getByRole("link", { name: "Подробнее о своём типе" })).toHaveAttribute("href", PATH + "/trevozhno-izbegayushchiy");
+    await expect(result.getByRole("button", { name: /^Открыть личный разбор — 199/ })).toBeVisible();
+    await expect(result.getByRole("button", { name: "Пройти вдвоём с партнёром" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
+  });
+}
+
+test("a distinct secure attachment result does not show the boundary note", async ({ page }) => {
+  await page.addInitScript(() => {
+    const answers = Object.fromEntries(["an", "av"].flatMap((axis) =>
+      Array.from({ length: 15 }, (_, index) => [axis + String(index + 1).padStart(2, "0"), index < 8 ? 1 : 5])));
+    window.localStorage.setItem("grani:short:attachment:result", JSON.stringify({ v: 1, slug: "attachment", answers, at: "2026-12-26T00:00:00Z" }));
+  });
+  await page.goto(PATH);
+  const result = page.getByTestId("short-result");
+  await expect(result.getByRole("heading", { level: 2 })).toHaveText("Надёжный тип привязанности");
+  await expect(result.getByTestId("attachment-mixed-note")).toHaveCount(0);
+  await expect(result.getByText("Ниже середины", { exact: true })).toHaveCount(2);
+  await expect(result.getByRole("img", { name: "Избегание: 0%, Тревожность: 0%" })).toBeVisible();
+  await expect(result.getByRole("link", { name: "Подробнее о своём типе" })).toHaveAttribute("href", PATH + "/nadezhnyy");
+});
