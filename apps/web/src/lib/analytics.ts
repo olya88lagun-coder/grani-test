@@ -37,6 +37,14 @@ export const GOALS = [
   // Короткие тесты: старт и завершение считаются и в Метрике, и на сервере
   "attachment_start",
   "attachment_finish",
+  "attachment_landing_view",
+  "attachment_result_view",
+  "attachment_report_click",
+  "attachment_pair_click",
+  "attachment_offer_view",
+  "attachment_checkout_start",
+  "attachment_pair_map_view",
+  "attachment_pair_checkout_start",
   "temperament_start",
   "temperament_finish",
   "purchase_attachment",
@@ -173,14 +181,14 @@ export function saveChoice(storage: StorageLike, choice: CookieChoice): void {
 }
 
 // Идентификаторы результатов и токены приглашений не должны попадать в Метрику
-const PRIVATE_SEGMENTS = /^\/(result|report|pair|purchases|p|f|cards\/manual|dev\/pay|together\/invite)\/[^/]+/;
+const PRIVATE_SEGMENTS = /^\/(result|report|pair|short|short-pair|sp|purchases|p|f|cards\/manual|dev\/pay|together\/invite)\/[^/]+/;
 
 export function sanitizePath(path: string): string {
   const [pathname] = path.split(/[?#]/);
   return (pathname || "/").replace(PRIVATE_SEGMENTS, (_, section: string) => `/${section}/:id`);
 }
 
-const PUBLIC_ENTRY = /^\/(?:$|big-five-test\/?$|articles(?:\/[a-z0-9-]+)?\/?$|types(?:\/[a-z0-9-]+)?\/?$|traits(?:\/[a-z0-9-]+)?\/?$|(?:about|pricing|compatibility|together)\/?$)/;
+const PUBLIC_ENTRY = /^\/(?:$|big-five-test\/?$|privyazannost(?:\/[a-z0-9-]+)?\/?$|articles(?:\/[a-z0-9-]+)?\/?$|types(?:\/[a-z0-9-]+)?\/?$|traits(?:\/[a-z0-9-]+)?\/?$|(?:about|pricing|compatibility|together)\/?$)/;
 const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 const CAMPAIGN_VALUE = /^[\p{L}\p{N} ._~+-]{1,100}$/u;
 
