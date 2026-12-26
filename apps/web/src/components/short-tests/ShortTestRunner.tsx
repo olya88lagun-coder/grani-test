@@ -65,7 +65,7 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
       setAttempt((n) => n + 1);
     }
     if (test!.slug === "temperament") window.dispatchEvent(new Event(TEMPERAMENT_STATE_CHANGE));
-    if (test!.slug !== "attachment") window.scrollTo({ top: 0 });
+    if (test!.slug !== "attachment" && test!.slug !== "temperament") window.scrollTo({ top: 0 });
   }
 
   function restart() {
@@ -113,7 +113,8 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
         screenHeading="h2"
         {...(test.slug === "temperament" ? { onProgressChange: () => window.dispatchEvent(new Event(TEMPERAMENT_STATE_CHANGE)) } : {})}
         attachmentLayout={test.slug === "attachment"}
-        focusOnMount={test.slug === "attachment" && attempt > 0}
+        temperamentLayout={test.slug === "temperament"}
+        focusOnMount={(test.slug === "attachment" || test.slug === "temperament") && attempt > 0}
         {...(goals ? { startGoal: goals.start, finishGoal: goals.finish } : {})}
       />
     </div>
