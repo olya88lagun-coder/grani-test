@@ -3,6 +3,7 @@ import { formatRub, PRODUCT_PRICES, typeCodeOf, typeName } from "@grani/core";
 import Image from "next/image";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { GoalOnView } from "@/components/GoalOnView";
 import { JsonLd } from "@/components/JsonLd";
 import { SourceList } from "@/components/SourceList";
 import { TestCta } from "@/components/TestCta";
@@ -103,6 +104,7 @@ const FAQ = [
 export default function BigFiveTestPage() {
   return (
     <main className={`inner-page ${styles.page}`} data-night-entry>
+      <GoalOnView goal="big_five_landing_view" />
       <section className={styles.night} data-band="night">
       <div className={`page page--wide ${styles.nightInner}`}>
         <Breadcrumbs items={[{ name: "Тесты", path: "/tests" }, { name: "Тест Big Five", path: PATH }]} />

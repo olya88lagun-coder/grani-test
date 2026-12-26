@@ -220,6 +220,12 @@ describe("goals", () => {
       "together_first_answer",
       "together_offer_view",
       "together_checkout_start",
+      "big_five_landing_view",
+      "big_five_guest_offer_view",
+      "big_five_report_login_start",
+      "big_five_offer_view",
+      "big_five_buy_click",
+      "big_five_checkout_start",
     ]);
   });
 
@@ -303,4 +309,17 @@ describe("goalForProduct for short test reports", () => {
   it("maps the attachment solo report to its own purchase goal", () => {
     expect(goalForProduct("attachment_solo")).toBe("purchase_attachment");
   });
+});
+
+// Новые события различают показ предложения, клик и фактическую выдачу ссылки оплаты.
+it("sends the Big Five commercial goals without personal data or internal funnel beacons", () => {
+  const ym = vi.fn();
+  const sendBeacon = vi.fn();
+  vi.stubGlobal("window", { location: { origin: "https://grani-test.ru" }, ym, navigator: { sendBeacon } });
+  try {
+    const goals = ["big_five_landing_view", "big_five_guest_offer_view", "big_five_report_login_start", "big_five_offer_view", "big_five_buy_click", "big_five_checkout_start"] as const;
+    for (const goal of goals) reachGoal(goal);
+    expect(ym.mock.calls).toEqual(goals.map(goal => [METRIKA_ID, "reachGoal", goal, undefined]));
+    expect(sendBeacon).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
 });

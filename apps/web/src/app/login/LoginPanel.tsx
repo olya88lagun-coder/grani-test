@@ -48,7 +48,7 @@ export function LoginPanel({ lead, pairIntent = false, reportIntent = false, tog
       )}
 
       {ready && (
-        <a className={`button button--block ${styles.action}`} href={pairIntent ? "/api/auth/vk/start?to=pairs" : reportIntent ? "/api/auth/vk/start?to=report" : "/api/auth/vk/start"} onClick={() => { reachGoal("login_start"); if (pairIntent) reachGoal("pair_login_start"); }}>
+        <a className={`button button--block ${styles.action}`} href={pairIntent ? "/api/auth/vk/start?to=pairs" : reportIntent ? "/api/auth/vk/start?to=report" : "/api/auth/vk/start"} onClick={() => { reachGoal("login_start"); if (pairIntent) reachGoal("pair_login_start"); if (reportIntent) reachGoal("big_five_report_login_start"); }}>
           Войти через VK ID
         </a>
       )}

@@ -91,6 +91,13 @@ export const GOALS = [
   "together_first_answer",
   "together_offer_view",
   "together_checkout_start",
+  // Воронка Big Five: только фиксированные события, без ответов, ID и email.
+  "big_five_landing_view",
+  "big_five_guest_offer_view",
+  "big_five_report_login_start",
+  "big_five_offer_view",
+  "big_five_buy_click",
+  "big_five_checkout_start",
 ] as const;
 export type Goal = (typeof GOALS)[number];
 
