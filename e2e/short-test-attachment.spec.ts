@@ -36,11 +36,14 @@ test("attachment test shows a result without login and keeps answers in the brow
   // Кроме счётчика воронки, никаких запросов с ответами
   expect(posts.filter((p) => !p.startsWith("/api/funnel"))).toEqual([]);
 
+  await expect(page.locator("main > header").getByRole("link", { name: "Посмотреть свой результат" })).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("short-result")).toBeVisible();
+  await expect(page.locator("main > header").getByRole("link", { name: "Посмотреть свой результат" })).toBeVisible();
 
   await page.getByRole("button", { name: "Пройти заново" }).click();
   await expect(page.locator(".question-card").first()).toBeVisible();
+  await expect(page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест" })).toBeVisible();
 });
 
 test("keyboard focus moves to the result heading when the result appears", async ({ page }) => {
@@ -79,6 +82,8 @@ test("attachment page is indexable, has one H1, FAQ markup and server-rendered t
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page).toHaveTitle(/Тест на тип привязанности/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
+  await expect(page.getByTestId("attachment-hero-preview")).toContainText("Пример результата, не ваши данные");
+  await expect(page.getByRole("link", { name: "Сочетания типов привязанности в паре: все десять" })).toHaveAttribute("href", `${PATH}/sochetaniya`);
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(ld.some((text) => text.includes('"FAQPage"'))).toBe(true);
 
@@ -86,6 +91,7 @@ test("attachment page is indexable, has one H1, FAQ markup and server-rendered t
   const raw = await noJs.newPage();
   await raw.goto(PATH);
   await expect(raw.getByRole("heading", { name: "Две оси: тревожность и избегание" })).toBeVisible();
+  await expect(raw.getByText("Можно ли пройти тест на тип привязанности онлайн бесплатно?", { exact: true })).toBeVisible();
   await noJs.close();
 });
 
@@ -93,6 +99,10 @@ test("attachment type pages exist and unknown ones are 404", async ({ page }) =>
   const ok = await page.goto(`${PATH}/nadezhnyy`);
   expect(ok?.status()).toBe(200);
   await expect(page.locator("h1")).toHaveText("Надёжный тип привязанности");
+  await expect(page.getByRole("link", { name: "Пройти бесплатный тест" })).toHaveAttribute("href", `${PATH}#attachment-test`);
+  const combinations = await page.goto(`${PATH}/sochetaniya`);
+  expect(combinations?.status()).toBe(200);
+  await expect(page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест" })).toHaveAttribute("href", `${PATH}#attachment-test`);
   const missing = await page.goto(`${PATH}/nope`);
   expect(missing?.status()).toBe(404);
 });
@@ -106,7 +116,7 @@ test("the test and result map remain usable on a narrow phone", async ({ page })
   const hero = page.locator("main > header");
   const art = hero.locator("img");
   await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.naturalWidth > 0 && image.naturalWidth <= 800)).toBe(true);
-  const start = hero.getByRole("link", { name: "Пройти тест", exact: true });
+  const start = hero.getByRole("link", { name: "Пройти бесплатный тест", exact: true });
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.click();
   await expect(page).toHaveURL(/#attachment-test$/);
@@ -121,3 +131,17 @@ test("the test and result map remain usable on a narrow phone", async ({ page })
   expect(fontSize).toBeGreaterThanOrEqual(14);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`attachment landing preview and CTA fit at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(PATH);
+    const header = page.locator("main > header");
+    await expect(header.getByRole("link", { name: "Пройти бесплатный тест" })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByTestId("attachment-hero-preview")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
+    await header.getByRole("link", { name: "Пройти бесплатный тест" }).click();
+    await expect(page).toHaveURL(/#attachment-test$/);
+    await expect(page.locator(".question-card").first()).toBeInViewport();
+  });
+}
