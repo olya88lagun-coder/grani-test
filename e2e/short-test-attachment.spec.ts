@@ -42,7 +42,12 @@ test("attachment test shows a result without login and keeps answers in the brow
   await expect(page.locator("main > header").getByRole("link", { name: "Посмотреть свой результат" })).toBeVisible();
 
   await page.getByRole("button", { name: "Пройти заново" }).click();
+  await page.getByRole("button", { name: "Отмена", exact: true }).click();
+  await expect(result).toBeVisible();
+  await page.getByRole("button", { name: "Пройти заново" }).click();
+  await page.getByRole("button", { name: "Начать заново", exact: true }).click();
   await expect(page.locator(".question-card").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Экран 1 из 6" })).toBeFocused();
   await expect(page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест" })).toBeVisible();
 });
 
@@ -83,7 +88,7 @@ test("attachment page is indexable, has one H1, FAQ markup and server-rendered t
   await expect(page).toHaveTitle(/Тест на тип привязанности/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
   await expect(page.getByTestId("attachment-hero-preview")).toContainText("Пример результата, не ваши данные");
-  await expect(page.getByRole("link", { name: "Сочетания типов привязанности в паре: все десять" })).toHaveAttribute("href", `${PATH}/sochetaniya`);
+  await expect(page.getByRole("link", { name: "Сочетания типов в паре: все десять" })).toHaveAttribute("href", `${PATH}/sochetaniya`);
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(ld.some((text) => text.includes('"FAQPage"'))).toBe(true);
 
@@ -143,5 +148,32 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await header.getByRole("link", { name: "Пройти бесплатный тест" }).click();
     await expect(page).toHaveURL(/#attachment-test$/);
     await expect(page.locator(".question-card").first()).toBeInViewport();
+  });
+}
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 780 }]) {
+  test(`attachment questionnaire resumes and stays in view at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(PATH);
+    await page.locator("main > header").getByRole("link", { name: "Пройти бесплатный тест" }).click();
+    const questionnaire = page.locator('[data-attachment="true"]');
+    const cards = questionnaire.locator(".question-card");
+    await expect(questionnaire.getByText("Осталось: 30")).toBeVisible();
+    await expect(questionnaire.getByRole("button", { name: "Дальше" })).toBeDisabled();
+    await expect(cards.first()).toContainText("Вопрос 1");
+    for (let i = 0; i < 5; i++) await cards.nth(i).getByRole("radio", { name: "Точно про меня" }).check();
+    await expect(questionnaire.getByText("Осталось: 25")).toBeVisible();
+    await questionnaire.getByRole("button", { name: "Дальше" }).click();
+    await expect(questionnaire.getByRole("heading", { name: "Экран 2 из 6" })).toBeFocused();
+    await expect(cards.first()).toBeInViewport();
+    await expect(cards.first()).toContainText("Вопрос 6");
+    await cards.first().getByRole("radio", { name: "Отчасти" }).check();
+    await page.reload();
+    await expect(questionnaire.getByText("Продолжаем с сохранённого места")).toBeVisible();
+    await expect(questionnaire.getByText("Осталось: 24")).toBeVisible();
+    await expect(cards.first().getByRole("radio", { name: "Отчасти" })).toBeChecked();
+    await questionnaire.getByRole("button", { name: "Назад" }).click();
+    await expect(cards.first().getByRole("radio", { name: "Точно про меня" })).toBeChecked();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
   });
 }
