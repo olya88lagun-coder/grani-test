@@ -28,3 +28,7 @@
   .progress:has(.teaser[data-visible="false"]) { grid-template-columns: minmax(0, 1fr); }
   .teaser[data-visible="false"] { display: none; }
 }
+
+.countText { min-width: 0; flex: 1; display: grid; gap: 8px; }
+.track { height: 4px; border-radius: 99px; background: rgba(205, 181, 123, .18); overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
