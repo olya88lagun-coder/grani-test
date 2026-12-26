@@ -236,21 +236,21 @@ export default function HomePage() {
           </h1>
           <CrystalScene />
           <div className="home-hero__copy">
-            <p className="home-kicker">Тест личности Big Five</p>
+            <p className="home-kicker"><Link href="/big-five-test" className={styles.methodLink}>Тест личности Big Five</Link></p>
             <p className="home-lead">
-              <span>50 утверждений — твой тип личности.</span>
-              <span>Пять ключевых черт, взгляд друзей и карточка для сторис.</span>
+              <span>Узнай свой тип личности и пять ключевых черт.</span>
+              <span>Пойми, что даёт тебе энергию, как ты общаешься и принимаешь решения.</span>
             </p>
+            <div className="home-time">
+              50 утверждений · ≈ 10 минут · Без регистрации
+            </div>
             <div className="home-hero__actions">
               <Link className="button button--lg" href="/test">
                 Пройти тест бесплатно <span aria-hidden="true">→</span>
               </Link>
-              <Link className={styles.secondaryAction} href="/big-five-test">о тесте Big Five</Link>
+              <Link className={styles.secondaryAction} href="#about">Пример результата</Link>
             </div>
-            <div className="home-time">
-              Бесплатно · ≈ 10 минут
-            </div>
-            <TestAccessNote />
+            <TestAccessNote compact />
           </div>
           <ul className={styles.traitTease} aria-label="Пять черт Big Five">
             {HERO_TRAITS.map((trait) => (
@@ -303,8 +303,8 @@ export default function HomePage() {
           <p className="home-kicker">Твой результат</p>
           <h2 id="result-title">Больше, чем просто тип</h2>
           <p>
-            Бесплатно ты получишь свой тип, 5 ключевых черт и карточку для сторис. Если захочется глубже — подробный
-            разбор можно открыть отдельно за {formatRub(PRODUCT_PRICES.full)}.
+            Сразу после теста ты бесплатно увидишь свой тип и пять шкал личности. Вход через VK ID нужен только для
+            сохранения, карточки для сторис и других дополнительных возможностей. Подробный разбор можно открыть отдельно за {formatRub(PRODUCT_PRICES.full)}.
           </p>
           <Link className="button button--lg" href="/test">
             Пройти тест <span aria-hidden="true">→</span>
