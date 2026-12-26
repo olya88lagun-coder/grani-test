@@ -31,21 +31,28 @@ export default async function ShortResultPage({ params }: { params: Promise<{ id
           <ShortPairInvite
             shortResultId={page.resultId}
             title={page.test.pairOffer.title}
-            lead={page.test.pairOffer.lead}
             pairs={pairs.map((pair) => ({ id: pair.id, partnerFirstName: firstName(pair.partner.displayName) }))}
           />
         )}
         {page.report ? (
-          <ShortTestReport report={page.report} />
+          <div id="report" className={styles.reportAnchor}><ShortTestReport report={page.report} /></div>
         ) : page.canBuy && page.product ? (
-          <section className={styles.offer} aria-labelledby="report-offer">
+          <section id="report" className={`${styles.offer} ${styles.attachmentPurchase}`} aria-labelledby="report-offer">
             <h2 id="report-offer">{page.test.reportOffer?.title}</h2>
-            <ul className={styles.preview} aria-label="Что внутри разбора">
-              {preview.map((heading) => (
-                <li key={heading}>{heading}</li>
-              ))}
-            </ul>
-            <BuyButton product={page.product} targetId={page.resultId} label={`Открыть за ${formatRub(PRODUCT_PRICES[page.product])}`} />
+            <p className={styles.purchaseLead}>Разбор откроется сразу после оплаты и будет доступен для всех ваших результатов этого теста, даже если пройдёте его заново.</p>
+            <div className={styles.purchaseCheckout}>
+              <div className={styles.purchasePrice}><strong>{formatRub(PRODUCT_PRICES[page.product])}</strong><span>Один раз, без подписки</span></div>
+              <BuyButton product={page.product} targetId={page.resultId} label={`Открыть за ${formatRub(PRODUCT_PRICES[page.product])}`} />
+              <p className={styles.purchaseHint}>Для оплаты потребуется почта для чека.</p>
+            </div>
+            <div className={styles.purchaseContents}>
+              <h3>Что внутри разбора</h3>
+              <ul className={styles.preview} aria-label="Что внутри разбора">
+                {preview.map((heading) => (
+                  <li key={heading}>{heading}</li>
+                ))}
+              </ul>
+            </div>
           </section>
         ) : null}
       </div>

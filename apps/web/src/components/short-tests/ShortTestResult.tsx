@@ -39,16 +39,19 @@ export function ShortTestResult({
   useEffect(() => {
     if (confirmRestart) cancelRestartRef.current?.focus();
   }, [confirmRestart]);
-  const [opening, setOpening] = useState(false);
+  const [opening, setOpening] = useState<"pair" | "report" | null>(null);
+  const openingRef = useRef(false);
   const [openError, setOpenError] = useState<string | null>(null);
   async function openReport(intent: "report" | "pair") {
-    if (!onOpenReport || opening) return;
-    setOpening(true);
+    if (!onOpenReport || openingRef.current) return;
+    openingRef.current = true;
+    setOpening(intent);
     setOpenError(null);
     const error = await onOpenReport(intent);
     if (error) {
       setOpenError(error);
-      setOpening(false);
+      setOpening(null);
+      openingRef.current = false;
     }
   }
   // Кнопка отправки исчезла вместе с тестом: фокус переводим на результат, чтобы клавиатура и читалка не потерялись.
@@ -134,7 +137,7 @@ export function ShortTestResult({
       {!attachment && share}
       {!saved && partnerInvite && onOpenReport && (
         <div className={pairStyles.partnerAction}>
-          <button type="button" className="button" onClick={() => openReport("pair")} disabled={opening}>
+          <button type="button" className="button" onClick={() => openReport("pair")} disabled={opening !== null}>
             {opening ? "Открываем…" : "Увидеть общую карту"}
           </button>
           <p className={styles.disclaimer}>Нужно войти через VK и согласиться объединить результаты.</p>
@@ -144,22 +147,26 @@ export function ShortTestResult({
         <div className={pairStyles.resultOffers}>
           {test.pairOffer && (
             <section className={`${pairStyles.resultOffer} ${pairStyles.resultPairOffer}`}>
+              <p className={pairStyles.offerKind}>Бесплатная карта пары</p>
               <AttachmentPairArt />
               <h3>{test.pairOffer.title}</h3>
               <p>{test.pairOffer.lead}</p>
-              <button type="button" className="button" onClick={() => openReport("pair")} disabled={opening}>
-                Пройти вдвоём с партнёром
+              <p className={pairStyles.offerHint}>Если вы ещё не вошли, потребуется вход через VK ID.</p>
+              <button type="button" className="button button--ghost" onClick={() => openReport("pair")} disabled={opening !== null}>
+                {opening === "pair" ? "Открываем…" : "Пройти вдвоём с партнёром"}
               </button>
             </section>
           )}
           {test.reportOffer && (
-            <section className={pairStyles.resultOffer}>
+            <section className={`${pairStyles.resultOffer} ${pairStyles.resultSoloOffer}`}>
+              <p className={pairStyles.offerKind}>Личный разбор · разовая покупка</p>
               <h3>{test.reportOffer.title}</h3>
               <ul className={pairStyles.soloPreview} role="list">
-                {test.reportOffer.preview.slice(0, 4).map((item) => <li key={item}>{item}</li>)}
+                {test.reportOffer.preview.filter((_, index) => index < 3 || index === test.reportOffer!.preview.length - 1).map((item) => <li key={item}>{item}</li>)}
               </ul>
-              <button type="button" className="button button--ghost" onClick={() => openReport("report")} disabled={opening}>
-                {opening ? "Открываем…" : `Открыть личный разбор — ${formatRub(PRODUCT_PRICES.attachment_solo)}`}
+              <p className={pairStyles.offerHint}>Если нужно, войдите через VK ID. Оплата — отдельно. Разбор доступен при повторном прохождении.</p>
+              <button type="button" className="button" onClick={() => openReport("report")} disabled={opening !== null}>
+                {opening === "report" ? "Открываем…" : `Открыть личный разбор — ${formatRub(PRODUCT_PRICES.attachment_solo)}`}
               </button>
             </section>
           )}

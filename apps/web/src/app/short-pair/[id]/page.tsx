@@ -56,6 +56,8 @@ export default async function ShortPairPage({ params }: { params: Promise<{ id: 
         ) : page.canBuy ? (
           <section className={pairStyles.purchasePanel} aria-labelledby="pair-report-offer">
             <h2 id="pair-report-offer">{offer.reportTitle}</h2>
+            <p className={pairStyles.purchaseIntro}>Общая карта и сочетание типов уже доступны бесплатно. Дополнительный разбор откроется сразу обоим участникам после одной оплаты — оплачивает любой из вас.</p>
+            <p className={pairStyles.pairPrice}>{price} <span>· разовая покупка</span></p>
             <ul className={pairStyles.purchasePreview} role="list" aria-label="Что внутри разбора">
               {offer.preview.map((heading) => (
                 <li key={heading}>{heading}</li>
