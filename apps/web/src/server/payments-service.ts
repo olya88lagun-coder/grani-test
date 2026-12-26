@@ -230,7 +230,7 @@ export async function getPurchaseView(deps: PaymentsDeps, p: { purchaseId: strin
   const reportUrl = !target
     ? "/me"
     : "shortResultId" in target
-      ? `/short/${target.shortResultId}`
+      ? `/short/${target.shortResultId}#report`
       : "shortPairId" in target
         ? `/short-pair/${target.shortPairId}`
         : "pairId" in target
