@@ -151,3 +151,38 @@ test("one borderline axis shows exactly the two adjacent temperaments on a narro
   await expect(result.getByRole("link", { name: /Холерик.*Читать описание/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
 });
+
+
+test("all four temperament guides have a map, navigation, FAQ and test CTA on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const types = [["sangvinik", "Сангвиник"], ["kholerik", "Холерик"], ["flegmatik", "Флегматик"], ["melankholik", "Меланхолик"]] as const;
+  for (const [slug, name] of types) {
+    const response = await page.goto(`${PATH}/${slug}`);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveText(name);
+    await expect(page.getByRole("img", { name: new RegExp(`${name}: экстраверсия`, "i") })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "На этой странице" });
+    await expect(nav.getByRole("link", { name: "Отношения" })).toHaveAttribute("href", "#relationships");
+    await expect(page.locator("#relationships h2")).toBeVisible();
+    const cta = page.locator("main header").getByRole("link", { name: "Пройти бесплатный тест" });
+    await expect(cta).toHaveAttribute("href", "/temperament#temperament-test");
+    await expect(page.locator("#other-types li")).toHaveCount(3);
+    await expect(page.locator("#type-faq details")).toHaveCount(2);
+    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(ld.some((value) => value.includes('"FAQPage"'))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
+  }
+  await page.locator("main header").getByRole("link", { name: "Пройти бесплатный тест" }).click();
+  await expect(page).toHaveURL(/\/temperament#temperament-test$/);
+  await expect(page.locator(".question-card").first()).toBeVisible();
+});
+
+test("a temperament guide offers return to the saved result", async ({ page }) => {
+  await page.goto(PATH);
+  await answerAll(page);
+  await page.goto(`${PATH}/kholerik`);
+  const cta = page.locator("main header").getByRole("link", { name: "Посмотреть свой результат" });
+  await expect(cta).toBeVisible();
+  await cta.click();
+  await expect(page.getByTestId("short-result")).toBeVisible();
+});
