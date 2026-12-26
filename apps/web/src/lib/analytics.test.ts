@@ -185,6 +185,9 @@ describe("goals", () => {
       "attachment_checkout_start",
       "attachment_pair_map_view",
       "attachment_pair_checkout_start",
+      "temperament_landing_view",
+      "temperament_guide_view",
+      "temperament_guide_test_click",
       "temperament_start",
       "temperament_finish",
       "temperament_result_view",
@@ -349,7 +352,7 @@ it("sends attachment funnel goals without result ids, answers, invite tokens or 
   const sendBeacon = vi.fn();
   vi.stubGlobal("window", { location: { origin: "https://grani-test.ru" }, ym, navigator: { sendBeacon } });
   try {
-    const goals = ["attachment_landing_view", "attachment_result_view", "attachment_report_click", "attachment_pair_click", "attachment_offer_view", "attachment_checkout_start", "attachment_pair_map_view", "attachment_pair_checkout_start"] as const;
+    const goals = ["temperament_landing_view", "temperament_guide_view", "temperament_guide_test_click", "attachment_landing_view", "attachment_result_view", "attachment_report_click", "attachment_pair_click", "attachment_offer_view", "attachment_checkout_start", "attachment_pair_map_view", "attachment_pair_checkout_start"] as const;
     for (const goal of goals) reachGoal(goal);
     expect(ym.mock.calls).toEqual(goals.map(goal => [METRIKA_ID, "reachGoal", goal, undefined]));
     expect(sendBeacon).not.toHaveBeenCalled();
