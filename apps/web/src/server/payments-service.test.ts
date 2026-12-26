@@ -351,7 +351,7 @@ describe("attachment solo report", () => {
     await syncPayment(deps, payment.id);
     expect(enqueue).not.toHaveBeenCalled();
     const view = await getPurchaseView(deps, { purchaseId: payment.purchaseId!, userId: anna.userId });
-    expect(view).toMatchObject({ status: "succeeded", ready: true, reportUrl: `/short/${short.id}` });
+    expect(view).toMatchObject({ status: "succeeded", ready: true, reportUrl: `/short/${short.id}#report` });
     expect(await startPurchase(deps, { userId: anna.userId, product: "attachment_solo", targetId: short.id, email: EMAIL })).toEqual({ ok: false, error: "not_available" });
   });
 
