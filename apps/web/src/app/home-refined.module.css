@@ -450,3 +450,23 @@
   .discoveryGrid { grid-template-columns: minmax(0, 1fr); }
   .discoveryCard { min-height: 112px; }
 }
+
+/* Сначала понятная польза, затем время и вход в тест. */
+.page .methodLink { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.page .methodLink:hover { color: var(--gold); }
+.page .methodLink:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.page :global(.home-hero__copy .home-time) { margin-top: 12px; color: var(--ink); }
+.page :global(.home-hero__copy .home-hero__actions) { margin-top: 16px; }
+.page :global(.home-hero__copy .test-access-note) { margin-top: 12px; }
+.discoveryCard h3 { overflow-wrap: normal; }
+@media (max-width: 760px) {
+  .page .secondaryAction { min-height: 44px; }
+  .discoveryCard h3 { font-size: 22px; }
+}
+@media (max-width: 480px) {
+  /* На узком экране названия полностью помещаются, без разрыва слов. */
+  .discoveryGrid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .discoveryCard { min-height: 0; padding: 12px 14px; gap: 5px; }
+  .discoveryMeta { margin-top: 2px; }
+  .page :global(.home-hero__copy .home-time) { font-size: 13px; }
+}
