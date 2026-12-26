@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { answerSelfTest } from "./helpers";
+import { SELF_ITEMS } from "../packages/content/src/items";
 
 async function answerCurrentPage(page: Page, label: string) {
   const choices = page.getByRole("radio", { name: label });
@@ -19,6 +20,9 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   await expect(page).toHaveURL(/\/test$/);
   await expect(page.getByTestId("guest-big-five-result")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Вдохновитель" })).toBeVisible();
+  await expect(page.locator("[data-guest-scale]")).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Пять шкал личности" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Посмотреть состав и примеры" })).toHaveAttribute("href", "/pricing#price-full");
   await page.getByRole("link", { name: "Сохранить результат" }).click();
 
   await expect(page).toHaveURL(/\/login$/);
@@ -31,6 +35,7 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Вдохновитель" })).toBeVisible();
   await expect(page.getByText("Чувствительность", { exact: true })).toBeVisible();
+  expect(await page.locator(".result-scales").evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector(".result-block--offer")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   // Название шкалы есть и в карточке первого экрана, и в пояснениях ниже
   await expect(page.getByText("Эмоциональная устойчивость", { exact: true }).first()).toBeVisible();
   const temperament = page.locator(".result-temperament");
@@ -107,4 +112,35 @@ test("Big Five mobile navigation, numbered questions and partial draft recovery"
   await page.getByRole("button", { name: "Назад" }).click();
   await expect(cards.first().getByRole("radio", { name: "Отчасти" })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+for (const width of [320, 390, 1440]) {
+  test(`guest result exposes all free scales at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const answers = Object.fromEntries(SELF_ITEMS.map(item => [item.id, 3]));
+    await page.addInitScript(saved => {
+      localStorage.setItem("grani:big-five:guest-result", JSON.stringify({ v: 1, answers: saved, at: "2026-12-26T00:00:00Z" }));
+    }, answers);
+    await page.goto("/test");
+    const result = page.getByTestId("guest-big-five-result");
+    await expect(result.getByRole("heading", { name: "Вдохновитель", level: 1 })).toBeVisible();
+    await expect(result.getByText("Часть шкал близка к середине.", { exact: false })).toBeVisible();
+    await expect(result.locator("[data-guest-scale]")).toHaveCount(5);
+    await expect(result.getByRole("img", { name: /50 из 100/ })).toHaveCount(5);
+    await expect(result.getByText("Баллы от 0 до 100 отражают твои ответы", { exact: false })).toBeVisible();
+    await expect(result.getByRole("link", { name: "Полный разбор — 299 ₽" })).toHaveAttribute("href", "/login");
+    await expect(result.getByRole("button", { name: "Пройти заново" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+test("mobile navigation does not compete with the first-visit cookie banner", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.removeItem("grani-cookie-consent"));
+  await page.goto("/test");
+  await expect(page.getByRole("dialog", { name: "Cookie" })).toBeVisible();
+  const navigation = page.locator(".questionnaire__navigation");
+  await expect(navigation).toHaveCSS("position", "static");
+  await page.getByRole("button", { name: "Понятно" }).click();
+  await expect(navigation).toHaveCSS("position", "sticky");
 });
