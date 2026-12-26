@@ -11,11 +11,12 @@ type ShortResultShareProps = {
   path: string;
   typeName: string;
   shareTitle: string;
+  generalTest?: boolean;
 };
 
 // MVP для коротких тестов: ссылка на публичную страницу типа (без ответов и логина).
 // Карточек PNG как у Big Five пока нет — шарим URL через Web Share / копирование.
-export function ShortResultShare({ path, typeName, shareTitle }: ShortResultShareProps) {
+export function ShortResultShare({ path, typeName, shareTitle, generalTest = false }: ShortResultShareProps) {
   const url = `${SITE_URL}${path}`;
   const [status, setStatus] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -60,10 +61,10 @@ export function ShortResultShare({ path, typeName, shareTitle }: ShortResultShar
     <section className={styles.share} aria-labelledby="short-share-title" data-testid="short-result-share">
       <p className={styles.shareEyebrow}>Поделиться</p>
       <h3 id="short-share-title" className={styles.shareTitle}>
-        Расскажи о типе «{typeName}»
+        {generalTest ? "Поделитесь тестом на темперамент" : `Расскажи о типе «${typeName}»`}
       </h3>
       <p className={styles.shareLead}>
-        Ссылка ведёт на страницу типа — без ответов и личных данных. Вход не нужен.
+        {generalTest ? "Ссылка открывает бесплатный тест, а не ваши баллы или ответы." : "Ссылка ведёт на страницу типа — без ответов и личных данных. Вход не нужен."}
       </p>
       <textarea
         ref={field}
@@ -71,7 +72,7 @@ export function ShortResultShare({ path, typeName, shareTitle }: ShortResultShar
         readOnly
         rows={1}
         value={url}
-        aria-label="Ссылка на страницу типа"
+        aria-label={generalTest ? "Ссылка на тест" : "Ссылка на страницу типа"}
         onFocus={(event) => event.currentTarget.select()}
       />
       <div className="invite-link__actions">
