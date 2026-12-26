@@ -32,7 +32,7 @@ async function saveShortPending(deps: LoginDeps, userId: string, token: string |
   const saved = await saveShortAnswers({ db: deps.db }, { userId, slug: pending.slug, answers: pending.answers });
   if (!saved.ok) return null;
   if (pending.invite) return `/sp/${pending.invite}`;
-  return pending.intent === "pair" ? `/short/${saved.id}#pair` : `/short/${saved.id}`;
+  return pending.intent === "pair" ? `/short/${saved.id}#pair` : pending.intent === "report" ? `/short/${saved.id}#report` : `/short/${saved.id}`;
 }
 
 export async function completeLogin(deps: LoginDeps, identity: IdentityInput, cookies: LoginCookies, pairIntent = false, reportIntent = false): Promise<LoginOutcome> {
