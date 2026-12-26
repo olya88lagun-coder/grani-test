@@ -34,11 +34,21 @@ export function ShortTestTypePage({ slug, typeSlug, palette }: { slug: string; t
         <header className={styles.header}>
           <h1 className={styles.title}>{type.name}</h1>
           <p className={styles.lead}>{type.tagline}</p>
-          <p>
-            <Link className="button" href={test.path}>
-              Пройти {test.h1.toLowerCase()} <span aria-hidden="true">→</span>
-            </Link>
-          </p>
+          {slug === "attachment" ? (
+            <>
+              <div className={styles.attachmentTypeActions}>
+                <Link className="button" href={`${test.path}#attachment-test`}>Пройти бесплатный тест <span aria-hidden="true">→</span></Link>
+                <Link href={`${test.path}/sochetaniya`}>Сочетания типов в паре</Link>
+              </div>
+              <p className={styles.facts}>30 утверждений · около 5 минут · без регистрации</p>
+            </>
+          ) : (
+            <p>
+              <Link className="button" href={test.path}>
+                Пройти {test.h1.toLowerCase()} <span aria-hidden="true">→</span>
+              </Link>
+            </p>
+          )}
         </header>
         <article className={styles.reading}>
           {type.page.sections.map((section) => (
