@@ -23,14 +23,21 @@ test("temperament test shows a result without login and keeps it after reload", 
   const result = page.getByTestId("short-result");
   await expect(result).toBeVisible();
   await expect(result.getByRole("heading", { level: 2 })).toBeFocused();
-  await expect(result.getByRole("heading", { level: 2 })).toHaveText(/Сангвиник|Холерик|Флегматик|Меланхолик/);
+  await expect(result.getByRole("heading", { level: 2 })).toHaveText("Смешанный темперамент");
   await expect(result.getByRole("img", { name: /Экстраверсия.*Эмоциональность/i })).toBeVisible();
   await expect(result.getByText("Ваша точка", { exact: true })).toBeVisible();
   const share = result.getByTestId("short-result-share");
   await expect(share).toBeVisible();
   await expect(share.getByRole("button", { name: "Поделиться" })).toBeVisible();
   await expect(share.getByRole("button", { name: /Скопировать ссылку|Скопировано/ })).toBeVisible();
-  await expect(share.locator("textarea")).toHaveValue(/\/temperament\//);
+  await expect(share.locator("textarea")).toHaveValue(/\/temperament$/);
+  await expect(result.getByRole("heading", { name: "Какие типы стоит сравнить" })).toBeVisible();
+  await expect(result.getByRole("link", { name: /Читать описание/ })).toHaveCount(4);
+  await expect(result.getByRole("link", { name: /Пройти бесплатный Big Five/ })).toHaveAttribute("href", "/big-five-test");
+  await expect(result.getByRole("link", { name: /Пройти тест на привязанность/ })).toHaveAttribute("href", "/privyazannost");
+  await result.getByRole("button", { name: "Пройти заново" }).click();
+  await expect(result.getByRole("group", { name: "Подтверждение повторного прохождения" })).toBeVisible();
+  await result.getByRole("button", { name: "Отмена" }).click();
   await page.reload();
   await expect(page.getByTestId("short-result")).toBeVisible();
   await expect(page.getByTestId("short-result-share")).toBeVisible();
@@ -123,4 +130,24 @@ test("temperament guided questionnaire preserves answers, focus and progress on 
   await expect(cards.first().getByRole("radio", { name: "Точно про меня" })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
   expect(await cards.first().locator(".choice").first().evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48);
+});
+
+test("one borderline axis shows exactly the two adjacent temperaments on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const answers: Record<string, number> = {};
+    for (let i = 1; i <= 12; i++) {
+      const n = String(i).padStart(2, "0");
+      answers[`em${n}`] = 3;
+      answers[`ex${n}`] = i <= 7 ? 5 : 1;
+    }
+    window.localStorage.setItem("grani:short:temperament:result", JSON.stringify({v: 1, slug: "temperament", answers, at: "x"}));
+  });
+  await page.goto(PATH);
+  const result = page.getByTestId("short-result");
+  await expect(result.getByRole("heading", { level: 2 })).toHaveText("Смешанный темперамент");
+  await expect(result.getByRole("link", { name: /Читать описание/ })).toHaveCount(2);
+  await expect(result.getByRole("link", { name: /Сангвиник.*Читать описание/ })).toBeVisible();
+  await expect(result.getByRole("link", { name: /Холерик.*Читать описание/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth) + 1);
 });
