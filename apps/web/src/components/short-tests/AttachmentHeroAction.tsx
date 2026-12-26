@@ -9,7 +9,7 @@ import { answeredCount, parseStoredProgress } from "@/lib/test-progress";
 export const TEMPERAMENT_STATE_CHANGE = "grani:temperament-state-change";
 export const ATTACHMENT_RESULT_CHANGE = "grani:attachment-result-change";
 
-export function AttachmentHeroAction({ className, anchor, slug = "attachment" }: { className: string; anchor: string; slug?: "attachment" | "temperament" }) {
+export function AttachmentHeroAction({ className, anchor, slug = "attachment", path = "" }: { className: string; anchor: string; path?: string; slug?: "attachment" | "temperament" }) {
   const [hasResult, setHasResult] = useState(false);
   const [hasProgress, setHasProgress] = useState(false);
   useEffect(() => {
@@ -35,5 +35,5 @@ export function AttachmentHeroAction({ className, anchor, slug = "attachment" }:
     };
   }, [slug]);
 
-  return <a className={className} href={`#${anchor}`}>{hasResult ? "Посмотреть свой результат" : hasProgress ? "Продолжить тест" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
+  return <a className={className} href={`${path}#${anchor}`}>{hasResult ? "Посмотреть свой результат" : hasProgress ? "Продолжить тест" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
 }

@@ -287,3 +287,41 @@
 [data-type="melancholic"] .typeMiniMap i { left: 25%; top: 25%; }
 .temperamentTypeLink:hover strong { text-decoration: underline; }
 .temperamentTypeLink:focus-visible { outline: 2px solid #b18a42; outline-offset: -3px; border-radius: inherit; }
+
+
+/* Temperament type guides — scoped independently of the landing and attachment. */
+.typeStandardCopy { display: contents; }
+.temperamentProfile .container { max-width: 1100px; gap: 28px; }
+.typeHero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: center; gap: clamp(24px, 5vw, 70px); padding: clamp(24px, 5vw, 56px); border: 1px solid #746445; border-radius: 18px; color: #f4eddf; background: radial-gradient(ellipse at 90% 20%, #254c3d, transparent 68%), #10271e; }
+.typeHeroCopy { display: grid; justify-items: start; gap: 16px; min-width: 0; }
+.typeHero .title, .typeHero .lead { color: #f4eddf; }
+.typeHero .title { overflow-wrap: anywhere; }
+.typeHero .facts { color: #d0dacf; }
+.typeEyebrow { margin: 0; color: #dec99d; font-size: 14px; }
+.typeFigure { margin: 0; min-width: 0; }
+.typeFigure figcaption { font: 300 clamp(23px, 3vw, 30px)/1.2 var(--font-display); margin-bottom: 14px; }
+.typeAxis, .typeAxisX, .typeAxisNote { font-size: 12px; color: #d0dacf; margin: 5px 0; }
+.typeAxisX { text-align: right; }
+.typeMatrix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid #968463; background: #968463; border-radius: 10px; overflow: hidden; }
+.typeMatrix span { min-width: 0; min-height: 76px; padding: 12px 8px; display: grid; place-items: center; color: #e3e9de; background: #233e34; font-size: clamp(12px, 1.4vw, 15px); text-align: center; overflow-wrap: anywhere; }
+.typeMatrix span[data-active="true"] { font-weight: 700; color: #182c21; background: #e2c68f; box-shadow: inset 0 0 0 2px #f7e5be; }
+.typeContents { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 10px 0; border-block: 1px solid var(--line); }
+.typeContents a { display: flex; align-items: center; min-height: 44px; padding-inline: 6px; color: var(--accent); font-size: 14px; text-underline-offset: .2em; }
+.temperamentProfile .reading { max-width: 76ch; width: 100%; margin-inline: auto; gap: 32px; }
+.temperamentProfile .reading > section { scroll-margin-top: 24px; }
+.temperamentProfile .reading > section + section { padding-top: 24px; border-top: 1px solid var(--line); }
+.temperamentProfile .types li { padding: 0; }
+.temperamentProfile .temperamentTypeLink { display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 15px; text-decoration: none; min-height: 72px; }
+.typeFinish { display: grid; justify-items: start; gap: 14px; padding: clamp(20px, 4vw, 36px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.typeFinish h2 { margin: 0; }
+.typeRelated { display: grid; gap: 12px; }
+.typeRelated a { color: var(--accent); text-underline-offset: .2em; }
+@media (max-width: 680px) {
+  .temperamentProfile .container { gap: 20px; padding-inline: 16px; }
+  .typeHero { grid-template-columns: minmax(0, 1fr); padding: 22px 16px; gap: 22px; }
+  .typeHeroCopy { gap: 12px; }
+  .typeHero .title { font-size: clamp(35px, 10vw, 54px); }
+  .typeHeroCopy :global(.button), .typeFinish :global(.button) { width: 100%; }
+  .typeMatrix span { min-height: 62px; }
+  .typeContents { gap: 0 8px; }
+}
