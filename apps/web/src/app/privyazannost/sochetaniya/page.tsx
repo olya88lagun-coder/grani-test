@@ -58,6 +58,7 @@ export default function AttachmentCombinationsPage() {
           <div className={styles.coverCopy}>
             <h1 className="display">{H1}</h1>
             <p className="lead">{INTRO}</p>
+            <p><Link className="button" href={`${test.path}#attachment-test`}>Пройти бесплатный тест <span aria-hidden="true">→</span></Link></p>
           </div>
         </div>
       </header>
@@ -93,8 +94,8 @@ export default function AttachmentCombinationsPage() {
             ))}
           </section>
           <p>
-            <Link className="button" href={test.path}>
-              Пройти тест на тип привязанности
+            <Link className="button" href={`${test.path}#attachment-test`}>
+              Пройти бесплатный тест на тип привязанности
             </Link>
           </p>
           <p className="muted">{test.disclaimer}</p>

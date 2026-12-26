@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { faqJsonLd, publicMetadata, webPageJsonLd } from "@/lib/seo";
+import { AttachmentHeroAction } from "./AttachmentHeroAction";
 import { ShortTestRunner } from "./ShortTestRunner";
 import styles from "./short-test-page.module.css";
 
@@ -18,7 +19,16 @@ type ShortTestPageProps = {
   palette?: string;
   heroImage?: HeroImage;
   showContents?: boolean;
+  attachmentPreview?: boolean;
 };
+
+const ATTACHMENT_CONTENT_LINKS = [
+  { id: "brief", label: "Кратко о привязанности" },
+  { id: "guide", label: "Что показывает тест" },
+  { id: "types", label: "Четыре типа и сочетания" },
+  { id: "faq", label: "Вопросы и ответы" },
+  { id: "sources", label: "Источники" },
+] as const;
 
 const CONTENT_LINKS = [
   { id: "brief", label: "Кратко о темпераменте" },
@@ -41,25 +51,56 @@ export function shortTestPageMetadata(slug: string): Metadata {
 
 // Страница короткого теста. Первый экран и раскладка — по дизайну Codex для /privyazannost (PR #180),
 // вынесены сюда, чтобы все короткие тесты выглядели одинаково
-export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, showContents }: ShortTestPageProps) {
+export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, showContents, attachmentPreview }: ShortTestPageProps) {
   const test = requireShortTest(slug);
   const anchor = `${test.slug}-test`;
+  const contentLinks = attachmentPreview ? ATTACHMENT_CONTENT_LINKS : CONTENT_LINKS;
   return (
-    <main className={showContents ? `${styles.landing} ${styles.editorial}` : styles.landing} data-palette={palette ?? "default"} data-night-entry>
+    <main className={`${styles.landing}${showContents ? ` ${styles.editorial}` : ""}${attachmentPreview ? ` ${styles.attachmentLanding}` : ""}`} data-palette={palette ?? "default"} data-night-entry>
       <JsonLd data={webPageJsonLd({ title: test.title, description: test.description, path: test.path })} />
       <JsonLd data={faqJsonLd(test.faq)} />
-      <header className={heroImage ? `${styles.hero} ${styles.heroWithImage}` : styles.hero} data-band="night">
+      <header className={`${styles.hero}${heroImage ? ` ${styles.heroWithImage}` : ""}${attachmentPreview ? ` ${styles.attachmentHero}` : ""}`} data-band="night">
         <div className={styles.heroWrap}>
           <Breadcrumbs items={[{ name: "Тесты", path: "/tests" }, { name: test.h1, path: test.path }]} />
           <div className={styles.heroGrid}>
             <div className={styles.heroCopy}>
               <h1 className={styles.title}>{test.h1}</h1>
               <p className={styles.heroLead}>{lead}</p>
-              <a className={`button ${styles.heroAction}`} href={`#${anchor}`}>
-                Пройти тест <span aria-hidden="true">→</span>
-              </a>
-              <p className={styles.facts}>{facts}</p>
+              {attachmentPreview ? (
+                <>
+                  <ul className={styles.attachmentFacts} aria-label="О тесте">
+                    <li><strong>30</strong><span>утверждений</span></li>
+                    <li><strong>5 мин</strong><span>примерно</span></li>
+                    <li><strong>0 ₽</strong><span>результат</span></li>
+                  </ul>
+                  <AttachmentHeroAction className={`button ${styles.heroAction}`} anchor={anchor} />
+                  <p className={styles.facts}>Без регистрации · Результат сразу</p>
+                </>
+              ) : (
+                <>
+                  <a className={`button ${styles.heroAction}`} href={`#${anchor}`}>
+                    Пройти тест <span aria-hidden="true">→</span>
+                  </a>
+                  <p className={styles.facts}>{facts}</p>
+                </>
+              )}
             </div>
+            {attachmentPreview && (
+              <figure className={styles.attachmentPreview} data-testid="attachment-hero-preview">
+                <figcaption>
+                  <strong>Карта привязанности</strong>
+                  <span>Пример результата, не ваши данные</span>
+                </figcaption>
+                <p className={styles.previewAxis}>Тревожность ↑</p>
+                <div className={styles.previewMap} role="img" aria-label="Пример: тревожность 30 процентов, избегание 30 процентов. Четыре области: тревожный, тревожно-избегающий, надёжный и избегающий типы.">
+                  <span>Тревожный</span><span>Тревожно-избегающий</span>
+                  <span>Надёжный</span><span>Избегающий</span>
+                  <i aria-hidden="true" />
+                </div>
+                <p className={styles.previewAxisX}>Избегание →</p>
+                <div className={styles.previewScores}><span>Тревожность <b>30%</b></span><span>Избегание <b>30%</b></span></div>
+              </figure>
+            )}
             {heroImage ? (
               <picture className={styles.heroPicture} aria-hidden="true">
                 <source media="(max-width: 680px)" srcSet={heroImage.mobile} />
@@ -82,7 +123,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
           <nav className={styles.contents} aria-label="На этой странице">
             <p>На этой странице</p>
             <ul>
-              {CONTENT_LINKS.map(({ id, label }) => (
+              {contentLinks.map(({ id, label }) => (
                 <li key={id}><a href={`#${slug}-${id}`}>{label}</a></li>
               ))}
             </ul>
@@ -90,7 +131,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
         )}
         <article className={styles.reading}>
           <section className={styles.brief} id={showContents ? `${slug}-brief` : undefined}>
-            <h2>Кратко</h2>
+            <h2>{attachmentPreview ? "Как узнать свой тип привязанности" : "Кратко"}</h2>
             <p>{test.brief}</p>
           </section>
 
@@ -139,6 +180,13 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
 
           <p className={styles.disclaimer}>{test.disclaimer}</p>
 
+          {attachmentPreview && (
+            <section className={styles.attachmentReturn}>
+              <h2>Хотите узнать свой тип?</h2>
+              <p>Пройдите 30 утверждений и получите карту двух шкал бесплатно.</p>
+              <AttachmentHeroAction className="button" anchor={anchor} />
+            </section>
+          )}
           <section className={styles.next}>
             <h2>Что ещё пройти</h2>
             <ul className={styles.types}>

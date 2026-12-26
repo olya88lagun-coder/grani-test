@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Questionnaire } from "@/components/Questionnaire";
 import type { Goal } from "@/lib/analytics";
 import { parseStoredShortAnswers, parseStoredShortResult, serializeShortResult, shortProgressStorageKey, shortResultStorageKey, shortResultView } from "@/lib/short-test-result";
+import { ATTACHMENT_RESULT_CHANGE } from "./AttachmentHeroAction";
 import { ShortTestResult } from "./ShortTestResult";
 import styles from "./short-tests.module.css";
 
@@ -57,6 +58,7 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
       setAnswers(answers);
       setJustCompleted(true);
       write(shortResultStorageKey(test!.slug), serializeShortResult(test!.slug, answers, new Date()));
+      if (test!.slug === "attachment") window.dispatchEvent(new CustomEvent(ATTACHMENT_RESULT_CHANGE, { detail: true }));
     } catch {
       // Испорченные ответы (подделанное хранилище) — начинаем заново
       write(shortProgressStorageKey(test!.slug), null);
@@ -67,6 +69,7 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
 
   function restart() {
     write(shortResultStorageKey(test!.slug), null);
+    if (test!.slug === "attachment") window.dispatchEvent(new CustomEvent(ATTACHMENT_RESULT_CHANGE, { detail: false }));
     setScore(null);
     setAnswers(null);
     setAttempt((n) => n + 1);

@@ -12,10 +12,12 @@ export default function AttachmentTestPage() {
   return (
     <ShortTestPage
       slug="attachment"
-      lead="Посмотрите, как вы реагируете на близость и дистанцию в отношениях. В результате вы увидите свою точку на карте четырёх типов."
+      lead="Узнайте, как вы реагируете на близость и дистанцию в отношениях. Получите карту четырёх типов и объяснение двух шкал."
       facts="30 утверждений · около 5 минут · бесплатно · без регистрации"
       related={RELATED}
       palette="pair"
+      showContents
+      attachmentPreview
       heroImage={{ desktop: "/attachment/hero-desktop.webp", mobile: "/attachment/hero-mobile.webp", width: 1600, height: 800 }}
     />
   );

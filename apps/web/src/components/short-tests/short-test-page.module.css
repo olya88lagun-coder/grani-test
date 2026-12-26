@@ -194,3 +194,72 @@
   .heroPicture img { object-position: 88% center; }
   .heroPicture::after { background: linear-gradient(0deg, var(--bg), transparent 32%); }
 }
+
+
+/* Только посадочная привязанности: интерактивный тест и другие короткие тесты не меняются. */
+.attachmentLanding .test { width: 100%; max-width: 824px; justify-self: center; }
+.attachmentHero .heroGrid {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(28px, 6vw, 90px);
+  min-block-size: 0;
+}
+.attachmentHero .title { max-width: 14ch; font-size: clamp(42px, 5.6vw, 78px); }
+.attachmentHero .heroPicture::after {
+  background: linear-gradient(90deg, rgb(5 22 15 / 90%), rgb(5 22 15 / 35%) 65%, rgb(5 22 15 / 18%));
+}
+.attachmentHero .heroAction { margin-top: 0; min-height: 54px; padding-inline: 26px; }
+.attachmentFacts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 390px);
+  list-style: none; margin: 2px 0; padding: 0; gap: 0;
+}
+.attachmentFacts li { display: grid; gap: 0; padding-inline: 12px; border-left: 1px solid rgba(227,179,160,.35); }
+.attachmentFacts li:first-child { padding-left: 0; border-left: 0; }
+.attachmentFacts strong { font-family: var(--font-display); font-size: clamp(26px, 3vw, 36px); line-height: 1; font-weight: 300; color: #ead6ad; }
+.attachmentFacts span { color: #d3dbce; font-size: 13px; line-height: 1.5; }
+.attachmentPreview {
+  position: relative; z-index: 1; width: min(100%, 420px); justify-self: center; margin: 0;
+  padding: clamp(16px, 2.5vw, 28px); border: 1px solid rgba(227,179,160,.4);
+  border-radius: 16px; background: #0d261e; color: #f0e9db;
+  box-shadow: 0 22px 60px rgb(0 0 0 / 25%);
+}
+.attachmentPreview figcaption { display: grid; gap: 3px; margin-bottom: 12px; }
+.attachmentPreview figcaption strong { font: 300 clamp(25px, 3vw, 32px)/1.1 var(--font-display); }
+.attachmentPreview figcaption span { font-size: 12px; color: #b8c6b9; }
+.previewAxis, .previewAxisX { margin: 0 0 5px; color: #e9caa3; font-size: 12px; }
+.previewAxisX { margin: 5px 0 12px; text-align: right; }
+.previewMap {
+  position: relative; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  aspect-ratio: 1.42; overflow: hidden; border-radius: 9px; border: 1px solid #8e8064; gap: 1px;
+  background: #8e8064;
+}
+.previewMap span { display: block; padding: 10px; background: #344d40; font-size: clamp(12px, 1.2vw, 14px); line-height: 1.25; overflow-wrap: anywhere; }
+.previewMap span:nth-child(2) { background: #594738; }
+.previewMap span:nth-child(3) { background: #1c5545; }
+.previewMap span:nth-child(4) { background: #324d50; }
+.previewMap i { position: absolute; top: 70%; left: 30%; width: 12px; height: 12px; transform: translate(-50%, -50%); border: 2px solid #fff2d2; background: #d9b86d; border-radius: 50%; box-shadow: 0 0 0 7px rgb(233 202 163 / 22%); }
+.previewScores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid rgba(227,179,160,.25); padding-top: 10px; }
+.previewScores span { display: grid; gap: 2px; font-size: 12px; color: #cbd7cc; }
+.previewScores b { font: 300 26px/1 var(--font-display); color: #ead6ad; }
+.attachmentReturn { display: grid; gap: 12px; justify-items: start; }
+.attachmentReturn h2 { margin: 0; }
+.attachmentTypeActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+@media (max-width: 680px) {
+  .attachmentHero .heroWrap { padding-top: 18px; padding-bottom: 28px; }
+  .attachmentHero .heroGrid { grid-template-columns: minmax(0, 1fr); gap: 19px; padding-top: 20px; }
+  .attachmentHero .heroCopy { gap: 12px; }
+  .attachmentHero .title { font-size: clamp(38px, 10vw, 51px); max-width: 15ch; line-height: 1.04; }
+  .attachmentHero .heroLead { font-size: 16px; line-height: 1.5; }
+  .attachmentHero .heroPicture { position: absolute; z-index: -1; inset: 0; grid-row: auto; margin: 0; aspect-ratio: auto; max-block-size: none; }
+  .attachmentHero .heroPicture img { object-position: center top; }
+  .attachmentHero .heroPicture::after { background: linear-gradient(180deg, rgb(5 22 15 / 88%), rgb(5 22 15 / 55%) 55%, #0a1f17); }
+  .attachmentHero .facts { width: 100%; text-align: center; font-size: 13px; color: #d3dbce; }
+  .attachmentPreview { width: 100%; max-width: 390px; padding: 14px; }
+  .attachmentPreview figcaption { margin-bottom: 8px; }
+  .previewMap { aspect-ratio: 2; }
+  .previewMap span { padding: 7px; }
+  .previewScores { padding-top: 8px; }
+  .previewScores span { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .previewScores b { font-size: 23px; }
+  .attachmentReturn :global(.button) { width: 100%; }
+  .attachmentTypeActions :global(.button) { width: 100%; }
+}
