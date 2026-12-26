@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { GoalOnView } from "@/components/GoalOnView";
 import { JsonLd } from "@/components/JsonLd";
 import { faqJsonLd, publicMetadata, webPageJsonLd } from "@/lib/seo";
 import { AttachmentHeroAction } from "./AttachmentHeroAction";
@@ -65,6 +66,7 @@ export function ShortTestTypePage({ slug, typeSlug, palette }: { slug: string; t
     <main className={`inner-page ${styles.page}${temperament ? ` ${styles.temperamentProfile}` : ""}`} data-palette={palette}>
       <JsonLd data={webPageJsonLd({ title: type.page.title, description: type.page.description, path })} />
       {temperament && <JsonLd data={faqJsonLd(temperament.faq)} />}
+      {temperament && <GoalOnView key={type.slug} goal="temperament_guide_view" />}
       <div className={styles.container}>
         <Breadcrumbs items={[{ name: test.h1, path: test.path }, { name: type.name, path }]} />
         <header className={temperament ? `${styles.header} ${styles.typeHero}` : styles.header}>

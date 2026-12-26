@@ -61,6 +61,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
   return (
     <main className={`${styles.landing}${showContents ? ` ${styles.editorial}` : ""}${enhancedHero ? ` ${styles.attachmentLanding}` : ""}${temperamentPreview ? ` ${styles.temperamentLanding}` : ""}`} data-palette={palette ?? "default"} data-night-entry>
       {slug === "attachment" && <GoalOnView goal="attachment_landing_view" />}
+      {temperamentPreview && <GoalOnView goal="temperament_landing_view" />}
       <JsonLd data={webPageJsonLd({ title: test.title, description: test.description, path: test.path })} />
       <JsonLd data={faqJsonLd(test.faq)} />
       <header className={`${styles.hero}${heroImage ? ` ${styles.heroWithImage}` : ""}${enhancedHero ? ` ${styles.attachmentHero}` : ""}`} data-band="night">

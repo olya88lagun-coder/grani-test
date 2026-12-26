@@ -4,6 +4,7 @@ import { getShortTest } from "@grani/content/short-tests";
 import { useEffect, useState } from "react";
 import { parseStoredShortResult, shortProgressStorageKey, shortResultStorageKey } from "@/lib/short-test-result";
 
+import { reachGoal } from "@/lib/analytics";
 import { answeredCount, parseStoredProgress } from "@/lib/test-progress";
 
 export const TEMPERAMENT_STATE_CHANGE = "grani:temperament-state-change";
@@ -35,5 +36,5 @@ export function AttachmentHeroAction({ className, anchor, slug = "attachment", p
     };
   }, [slug]);
 
-  return <a className={className} href={`${path}#${anchor}`}>{hasResult ? "Посмотреть свой результат" : hasProgress ? "Продолжить тест" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
+  return <a className={className} href={`${path}#${anchor}`} onClick={slug === "temperament" && path ? () => { reachGoal("temperament_guide_test_click"); } : undefined}>{hasResult ? "Посмотреть свой результат" : hasProgress ? "Продолжить тест" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
 }
