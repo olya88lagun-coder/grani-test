@@ -77,27 +77,38 @@ function writeStorage(key: string, value: string | null): boolean {
 
 export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
   const router = useRouter();
+  const bigFive = crystalKeys !== undefined;
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
   const [restored, setRestored] = useState(false);
+  const [resumed, setResumed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageFailed, setStorageFailed] = useState(false);
   // Состояние обновляется после отрисовки, поэтому второй быстрый щелчок успевает пройти: отправку закрывает ref
   const sendingRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (bigFive && error) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [bigFive, error]);
 
   // localStorage есть только в браузере, поэтому прогресс восстанавливается после гидратации
   useEffect(() => {
     const saved = parseStoredProgress(readStorage(storageKey), items);
     setAnswers(saved);
+    setResumed(bigFive && answeredCount(items, saved) > 0);
     setPage(firstIncompletePage(items, saved, pageSize));
     setRestored(true);
-  }, [items, storageKey, pageSize]);
+  }, [items, storageKey, pageSize, bigFive]);
 
   const pages = pageCount(items.length, pageSize);
   const isLastPage = page === pages - 1;
   const done = answeredCount(items, answers);
+  const currentItems = pageItems(items, page, pageSize);
+  const screenAnswered = answeredCount(currentItems, answers);
+  const screenRemaining = currentItems.length - screenAnswered;
 
   function choose(id: string, value: Answer) {
     // Начало — первый ответ в пустом тесте; восстановленный прогресс не считается новым началом
@@ -107,6 +118,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     const next = withAnswer(answers, id, value);
     if (trackProgress) for (const goal of progressGoalsCrossed(before, answeredCount(items, next), items.length)) reachGoal(goal);
     setAnswers(next);
+    setResumed(false);
     setStorageFailed(!writeStorage(storageKey, JSON.stringify(next)));
     if (autoScroll && answers[id] === undefined) revealNext(id);
   }
@@ -114,8 +126,14 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   function goTo(nextPage: number) {
     setPage(nextPage);
     setError(null);
+    setResumed(false);
     window.scrollTo({ top: 0 });
-    headingRef.current?.focus();
+    if (bigFive) {
+      // Дождаться обновления заголовка, не прокручивать к нему повторно.
+      requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
+    } else {
+      headingRef.current?.focus();
+    }
   }
 
   async function submit() {
@@ -172,7 +190,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   if (!restored && !crystalKeys) return <p className="muted questionnaire__loading" role="status">Загружаем вопросы…</p>;
 
   return (
-    <div className="stack questionnaire" aria-busy={sending || !restored}>
+    <div className="stack questionnaire" data-big-five={bigFive ? "true" : undefined} aria-busy={sending || !restored}>
       {crystalKeys ? <TestCrystalProgress items={crystalKeys} answers={answers} done={done} /> : <div className="progress">
         <div className="progress__head">
           <span className="muted">
@@ -188,9 +206,19 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
         Экран {page + 1} из {pages}
       </ScreenHeading>
 
-      {pageItems(items, page, pageSize).map((item) => (
-        <fieldset key={item.id} className="card question-card" disabled={!restored} data-item={item.id}>
-          <legend className="question">{item.text}</legend>
+      {bigFive && (
+        <div className="questionnaire__screen-meta">
+          <p>Вопросы {page * pageSize + 1}–{page * pageSize + currentItems.length} из {items.length}</p>
+          {restored && !storageFailed && <p>{resumed ? "Продолжаем с сохранённого места" : done > 0 ? "Ответы сохранены в этом браузере" : "Ответы сохраняются в этом браузере"}</p>}
+        </div>
+      )}
+
+      {currentItems.map((item, index) => (
+        <fieldset key={item.id} className="card question-card" disabled={!restored || (bigFive && sending)} data-item={item.id}>
+          <legend className="question">
+            {bigFive && <span className="questionnaire__number">Вопрос {page * pageSize + index + 1}{answers[item.id] !== undefined && <span className="questionnaire__answered"> · Ответ дан</span>}</span>}
+            {item.text}
+          </legend>
           <div className="choices">
             {ANSWER_VALUES.map((value) => (
               <label key={value} className="choice">
@@ -215,14 +243,15 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
       )}
 
       {error && (
-        <p className="error questionnaire__error" role="alert">
+        <p className="error questionnaire__error" role="alert" ref={errorRef}>
           {error}
         </p>
       )}
 
       <div className="row questionnaire__navigation">
+        {bigFive && <p className="questionnaire__navigation-status" aria-live="polite">{!restored ? "Загружаем ответы…" : screenRemaining > 0 ? `На этом экране: ${screenAnswered} из ${currentItems.length} ответов` : isLastPage && !isComplete(items, answers) ? "Проверь предыдущие экраны" : isLastPage ? "Можно узнать результат" : "Можно переходить дальше"}</p>}
         {page > 0 && (
-          <button type="button" className="button button--ghost" onClick={() => goTo(page - 1)}>
+          <button type="button" className="button button--ghost" disabled={bigFive && sending} onClick={() => goTo(page - 1)}>
             Назад
           </button>
         )}
