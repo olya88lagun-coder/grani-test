@@ -3,6 +3,7 @@ import { formatRub, PRODUCT_PRICES, unlockedKinds } from "@grani/core";
 import { listOwnedProducts, listReports, type ResultRecord } from "@grani/db";
 import Link from "next/link";
 import { BuyButton } from "@/components/BuyButton";
+import { GoalOnView } from "@/components/GoalOnView";
 import { buildReportPreview } from "@/lib/report-view";
 import { getDb } from "@/server/db";
 
@@ -30,6 +31,7 @@ export async function ReportOffer({ result }: { result: ResultRecord }) {
   const friends = preview.at(-1);
   return (
     <section data-band="night" id="report" className="card stack result-block result-block--report result-block--offer result-offer" aria-labelledby="report-title">
+      <GoalOnView goal="big_five_offer_view" targetId="report-buy" />
       <div className="result-offer__hero">
         <p className="eyebrow">Полный разбор · <span className="result-offer__price">{price}</span></p>
         <h2 id="report-title">Разверни свой результат в личный портрет</h2>
