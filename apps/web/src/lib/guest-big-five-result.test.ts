@@ -3,6 +3,7 @@ import type { Answers } from "@grani/core";
 import { describe, expect, test } from "vitest";
 import {
   guestBigFiveView,
+  guestScaleReading,
   parseGuestBigFiveAnswers,
   parseStoredGuestBigFiveResult,
   serializeGuestBigFiveResult,
@@ -54,5 +55,19 @@ describe("guest result storage", () => {
     expect(parseStoredGuestBigFiveResult(null)).toBeNull();
     expect(parseStoredGuestBigFiveResult("{")).toBeNull();
     expect(parseStoredGuestBigFiveResult(JSON.stringify({ v: 1, answers: { "ipip-01": 3 } }))).toBeNull();
+  });
+});
+
+describe("guest scale interpretation", () => {
+  test("every scale has a neutral explanation for both poles and the middle", () => {
+    for (const scale of guestBigFiveView(all(3)).scales) {
+      const low = guestScaleReading({ ...scale, score: 0, borderline: false });
+      const middle = guestScaleReading({ ...scale, score: 50, borderline: true });
+      const high = guestScaleReading({ ...scale, score: 100, borderline: false });
+      expect(low.low).not.toBe(low.high);
+      expect(new Set([low.text, middle.text, high.text]).size).toBe(3);
+      expect(guestScaleReading({ ...scale, score: 45 }).text).toBe(middle.text);
+      expect(guestScaleReading({ ...scale, score: 55 }).text).toBe(middle.text);
+    }
   });
 });
