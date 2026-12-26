@@ -51,10 +51,18 @@ describe("POST /api/short-results", () => {
     expect(saveShortAnswers).not.toHaveBeenCalled();
   });
 
+  test("a guest keeps the report intent in the signed cookie", async () => {
+    const response = await POST(request({ slug: "attachment", answers, intent: "report" }));
+    expect(await response.json()).toEqual({ ok: true, redirect: "/login" });
+    expect(await verifyShortPending(response.cookies.get("grani_short_pending")?.value ?? "", SECRET)).toMatchObject({ slug: "attachment", intent: "report" });
+    expect(saveShortAnswers).not.toHaveBeenCalled();
+  });
+
   test("a signed-in user is sent to the invite, to the invite block or to the result", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", displayName: "Аня", gender: null });
     expect(await (await POST(request({ slug: "attachment", answers, invite: INVITE }))).json()).toEqual({ ok: true, redirect: `/sp/${INVITE}` });
     expect(await (await POST(request({ slug: "attachment", answers, intent: "pair" }))).json()).toEqual({ ok: true, redirect: "/short/11111111-1111-1111-1111-111111111111#pair" });
+    expect(await (await POST(request({ slug: "attachment", answers, intent: "report" }))).json()).toEqual({ ok: true, redirect: "/short/11111111-1111-1111-1111-111111111111#report" });
     expect(await (await POST(request({ slug: "attachment", answers }))).json()).toEqual({ ok: true, redirect: "/short/11111111-1111-1111-1111-111111111111" });
   });
 });
