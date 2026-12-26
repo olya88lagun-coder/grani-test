@@ -39,6 +39,9 @@ type QuestionnaireBase = {
   crystalKeys?: readonly ItemKey[];
   // На странице со своим H1 (короткие тесты) заголовок экрана — h2
   screenHeading?: "h1" | "h2";
+  // Сценарий короткого теста привязанности, не меняет Big Five и темперамент.
+  attachmentLayout?: boolean;
+  focusOnMount?: boolean;
 };
 
 // Либо ответы уходят на сервер, либо результат считает сам вызывающий (короткие тесты, без сервера).
@@ -75,9 +78,10 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1" }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, focusOnMount = false }: QuestionnaireProps) {
   const router = useRouter();
   const bigFive = crystalKeys !== undefined;
+  const guided = bigFive || attachmentLayout;
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -89,6 +93,19 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   const sendingRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const revealTimer = useRef<number | undefined>(undefined);
+
+  function focusAttachmentScreen() {
+    rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    headingRef.current?.focus({ preventScroll: true });
+  }
+
+  useEffect(() => () => window.clearTimeout(revealTimer.current), []);
+  useEffect(() => {
+    if (attachmentLayout && restored && focusOnMount) focusAttachmentScreen();
+  }, [attachmentLayout, restored, focusOnMount]);
 
   useEffect(() => {
     if (bigFive && error) errorRef.current?.scrollIntoView({ block: "center" });
@@ -96,12 +113,15 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
 
   // localStorage есть только в браузере, поэтому прогресс восстанавливается после гидратации
   useEffect(() => {
+    if (attachmentLayout) {
+      try { window.localStorage.getItem(storageKey); } catch { setStorageFailed(true); }
+    }
     const saved = parseStoredProgress(readStorage(storageKey), items);
     setAnswers(saved);
-    setResumed(bigFive && answeredCount(items, saved) > 0);
+    setResumed(guided && answeredCount(items, saved) > 0);
     setPage(firstIncompletePage(items, saved, pageSize));
     setRestored(true);
-  }, [items, storageKey, pageSize, bigFive]);
+  }, [items, storageKey, pageSize, guided, attachmentLayout]);
 
   const pages = pageCount(items.length, pageSize);
   const isLastPage = page === pages - 1;
@@ -120,13 +140,28 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
     setAnswers(next);
     setResumed(false);
     setStorageFailed(!writeStorage(storageKey, JSON.stringify(next)));
-    if (autoScroll && answers[id] === undefined) revealNext(id);
+    if (attachmentLayout) window.clearTimeout(revealTimer.current);
+    if (autoScroll && answers[id] === undefined) {
+      if (attachmentLayout) {
+        // На сенсорном экране мягко подводим к следующему вопросу, не отбирая фокус.
+        if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const nextCard = rootRef.current?.querySelector(`[data-item="${CSS.escape(id)}"]`)?.nextElementSibling;
+          const nextTarget = nextCard instanceof HTMLFieldSetElement ? nextCard : isPageComplete(items, next, page, pageSize) ? navigationRef.current : null;
+          if (nextTarget) revealTimer.current = window.setTimeout(() => nextTarget.scrollIntoView({ behavior: "smooth", block: "start" }), 180);
+        }
+      } else revealNext(id);
+    }
   }
 
   function goTo(nextPage: number) {
     setPage(nextPage);
     setError(null);
     setResumed(false);
+    if (attachmentLayout) {
+      window.clearTimeout(revealTimer.current);
+      requestAnimationFrame(focusAttachmentScreen);
+      return;
+    }
     window.scrollTo({ top: 0 });
     if (bigFive) {
       // Дождаться обновления заголовка, не прокручивать к нему повторно.
@@ -190,12 +225,13 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   if (!restored && !crystalKeys) return <p className="muted questionnaire__loading" role="status">Загружаем вопросы…</p>;
 
   return (
-    <div className="stack questionnaire" data-big-five={bigFive ? "true" : undefined} aria-busy={sending || !restored}>
+    <div className="stack questionnaire" ref={rootRef} data-big-five={bigFive ? "true" : undefined} data-attachment={attachmentLayout ? "true" : undefined} aria-busy={sending || !restored}>
       {crystalKeys ? <TestCrystalProgress items={crystalKeys} answers={answers} done={done} /> : <div className="progress">
         <div className="progress__head">
           <span className="muted">
             Ответов: {done} из {items.length}
           </span>
+          {attachmentLayout && <strong className="questionnaire__remaining">{done === items.length ? "Все ответы даны" : `Осталось: ${items.length - done}`}</strong>}
         </div>
         <div className="progress__bar" role="progressbar" aria-label="Прогресс ответов" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done}>
           <span style={{ transform: `scaleX(${done / items.length})` }} />
@@ -206,7 +242,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
         Экран {page + 1} из {pages}
       </ScreenHeading>
 
-      {bigFive && (
+      {guided && (
         <div className="questionnaire__screen-meta">
           <p>Вопросы {page * pageSize + 1}–{page * pageSize + currentItems.length} из {items.length}</p>
           {restored && !storageFailed && <p>{resumed ? "Продолжаем с сохранённого места" : done > 0 ? "Ответы сохранены в этом браузере" : "Ответы сохраняются в этом браузере"}</p>}
@@ -214,9 +250,9 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
       )}
 
       {currentItems.map((item, index) => (
-        <fieldset key={item.id} className="card question-card" disabled={!restored || (bigFive && sending)} data-item={item.id}>
+        <fieldset key={item.id} className="card question-card" disabled={!restored || (guided && sending)} data-item={item.id} data-answered={attachmentLayout && answers[item.id] !== undefined ? "true" : undefined}>
           <legend className="question">
-            {bigFive && <span className="questionnaire__number">Вопрос {page * pageSize + index + 1}{answers[item.id] !== undefined && <span className="questionnaire__answered"> · Ответ дан</span>}</span>}
+            {guided && <span className="questionnaire__number">Вопрос {page * pageSize + index + 1}{answers[item.id] !== undefined && <span className="questionnaire__answered"> · Ответ дан</span>}</span>}
             {item.text}
           </legend>
           <div className="choices">
@@ -248,10 +284,10 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
         </p>
       )}
 
-      <div className="row questionnaire__navigation">
-        {bigFive && <p className="questionnaire__navigation-status" aria-live="polite">{!restored ? "Загружаем ответы…" : screenRemaining > 0 ? `На этом экране: ${screenAnswered} из ${currentItems.length} ответов` : isLastPage && !isComplete(items, answers) ? "Проверь предыдущие экраны" : isLastPage ? "Можно узнать результат" : "Можно переходить дальше"}</p>}
+      <div className="row questionnaire__navigation" ref={navigationRef}>
+        {guided && <p className="questionnaire__navigation-status" aria-live="polite">{!restored ? "Загружаем ответы…" : screenRemaining > 0 ? `На этом экране: ${screenAnswered} из ${currentItems.length} ответов` : isLastPage && !isComplete(items, answers) ? "Проверь предыдущие экраны" : isLastPage ? "Можно узнать результат" : "Можно переходить дальше"}</p>}
         {page > 0 && (
-          <button type="button" className="button button--ghost" disabled={bigFive && sending} onClick={() => goTo(page - 1)}>
+          <button type="button" className="button button--ghost" disabled={guided && sending} onClick={() => goTo(page - 1)}>
             Назад
           </button>
         )}
