@@ -24,10 +24,11 @@ test("a guest opens the attachment report: login, payment, report; a retaken tes
 
   // Dev-вход читает ту же cookie с ответами, что и вход через VK
   await page.goto(`/api/dev/login?name=${encodeURIComponent(uniqueName("Аня"))}`);
-  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}#report$/);
   const firstUrl = page.url();
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Личный разбор типа привязанности" })).toBeVisible();
+  await expect(page.locator("#report").getByRole("heading", { name: "Личный разбор типа привязанности" })).toBeInViewport();
+  await expect(page.locator("#report")).toContainText("Один раз, без подписки");
   await expect(page.getByTestId("short-report")).toHaveCount(0);
 
   await page.getByRole("button", { name: /^Открыть за 199/ }).click();
@@ -35,7 +36,7 @@ test("a guest opens the attachment report: login, payment, report; a retaken tes
   await page.getByRole("button", { name: "Перейти к оплате" }).click();
   await expect(page).toHaveURL(/\/dev\/pay\/fake-/);
   await page.getByRole("button", { name: "Оплатить" }).click();
-  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}#report$/, { timeout: 60_000 });
   await expect(page.getByTestId("short-report")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Упражнения на месяц" })).toBeVisible();
 
@@ -45,7 +46,7 @@ test("a guest opens the attachment report: login, payment, report; a retaken tes
   await page.getByRole("button", { name: "Начать заново", exact: true }).click();
   await answerAll(page);
   await page.getByRole("button", { name: /^Открыть личный разбор — 199/ }).click();
-  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}#report$/);
   expect(page.url()).not.toBe(firstUrl);
   await expect(page.getByTestId("short-report")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Открыть за 199/ })).toHaveCount(0);
@@ -58,7 +59,7 @@ test("someone else's saved short result is not found", async ({ page, browser })
   await page.getByRole("button", { name: /^Открыть личный разбор — 199/ }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto(`/api/dev/login?name=${encodeURIComponent(uniqueName("Вера"))}`);
-  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}/);
+  await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}#report$/);
   const url = page.url();
 
   const other = await browser.newContext();
