@@ -4,6 +4,8 @@ import type { ShortTestDefinition } from "@grani/content/short-tests";
 import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { GoalOnView } from "@/components/GoalOnView";
+import { reachGoal } from "@/lib/analytics";
 import { quadrantLabels, type ShortResultView } from "@/lib/short-test-result";
 import { AxisMap } from "./AxisMap";
 import { AttachmentPairArt } from "./AttachmentPairArt";
@@ -45,6 +47,9 @@ export function ShortTestResult({
   async function openReport(intent: "report" | "pair") {
     if (!onOpenReport || openingRef.current) return;
     openingRef.current = true;
+    if (test.slug === "attachment" && !saved && !partnerInvite) {
+      reachGoal(intent === "report" ? "attachment_report_click" : "attachment_pair_click");
+    }
     setOpening(intent);
     setOpenError(null);
     const error = await onOpenReport(intent);
@@ -88,6 +93,7 @@ export function ShortTestResult({
   );
   return (
     <section className={`${styles.result} ${resultVariant}`} data-band="night" aria-labelledby="short-result-title" data-testid="short-result">
+      {attachment && !saved && !partnerInvite && <GoalOnView goal="attachment_result_view" targetId="short-result-title" />}
       <header className={styles.resultHeader}>
         {attachment && <p className={styles.resultKicker}>Ваш результат теста</p>}
         <h2 id="short-result-title" className={styles.resultTitle} ref={titleRef} tabIndex={-1}>{view.type.name}</h2>

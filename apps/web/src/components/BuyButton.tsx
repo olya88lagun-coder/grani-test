@@ -65,6 +65,8 @@ export function BuyButton({ product, targetId, label, ghost = false }: { product
         reachGoal("checkout_start", { product });
         if (product === "pair") reachGoal("pair_checkout_start");
         if (product === "full") reachGoal("big_five_checkout_start");
+        if (product === "attachment_solo") reachGoal("attachment_checkout_start");
+        if (product === "attachment_pair" || product === "attachment_pair_discount") reachGoal("attachment_pair_checkout_start");
         if (email.trim()) rememberEmail(email.trim());
         window.location.assign(body.url);
         return;

@@ -2,6 +2,7 @@ import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GoalOnView } from "@/components/GoalOnView";
 import { BuyButton } from "@/components/BuyButton";
 import { AxisMap } from "@/components/short-tests/AxisMap";
 import { quadrantLabels } from "@/lib/short-test-result";
@@ -28,6 +29,7 @@ export default async function ShortPairPage({ params }: { params: Promise<{ id: 
   const price = formatRub(PRODUCT_PRICES[page.product]);
   return (
     <main className={pairStyles.page} data-palette="pair" data-night-entry>
+      {page.test.slug === "attachment" && <GoalOnView goal="attachment_pair_map_view" />}
       <header className={pairStyles.mapCover} data-band="night">
         <div className={`${pairStyles.wrap} ${pairStyles.mapLayout}`}>
           <div className={`${pairStyles.coverCopy} ${pairStyles.mapTitle}`}>

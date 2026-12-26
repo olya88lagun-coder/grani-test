@@ -93,6 +93,9 @@ describe("sanitizePath", () => {
     expect(sanitizePath("/f/AbC123xyz/done")).toBe("/f/:id/done");
     expect(sanitizePath("/p/AbC123xyz")).toBe("/p/:id");
     expect(sanitizePath(`/pair/${UUID}`)).toBe("/pair/:id");
+    expect(sanitizePath(`/short/${UUID}?email=private`)).toBe("/short/:id");
+    expect(sanitizePath(`/short-pair/${UUID}`)).toBe("/short-pair/:id");
+    expect(sanitizePath("/sp/AbC123xyz")).toBe("/sp/:id");
     expect(sanitizePath(`/purchases/${UUID}`)).toBe("/purchases/:id");
     expect(sanitizePath(`/cards/manual/${UUID}`)).toBe("/cards/manual/:id");
     expect(sanitizePath("/together/invite/AbC123xyzAbC123xyzAbC12")).toBe("/together/invite/:id");
@@ -119,6 +122,10 @@ describe("public campaign attribution", () => {
 
   it("keeps private pages anonymous and drops query data even when named as marketing tags", () => {
     expect(analyticsHitPath(`/result/${UUID}`, "?utm_source=vk&token=secret")).toBe("/result/:id");
+    expect(analyticsHitPath("/privyazannost/trevozhnyy", "?utm_source=vk&token=secret")).toBe("/privyazannost/trevozhnyy?utm_source=vk");
+    expect(analyticsHitPath(`/short/${UUID}`, "?utm_source=vk")).toBe("/short/:id");
+    expect(analyticsHitPath(`/short-pair/${UUID}`, "?utm_source=vk")).toBe("/short-pair/:id");
+    expect(analyticsHitPath("/sp/AbC123xyz", "?utm_source=vk")).toBe("/sp/:id");
     expect(analyticsHitPath("/big-five-test", "?utm_source=person%40example.ru&utm_campaign=https%3A%2F%2Fprivate.test")).toBe("/big-five-test");
     expect(analyticsHitPath("/admin/receipts", "?utm_source=vk")).toBe("/admin/receipts");
   });
@@ -170,6 +177,14 @@ describe("goals", () => {
       "checkout_start",
       "attachment_start",
       "attachment_finish",
+      "attachment_landing_view",
+      "attachment_result_view",
+      "attachment_report_click",
+      "attachment_pair_click",
+      "attachment_offer_view",
+      "attachment_checkout_start",
+      "attachment_pair_map_view",
+      "attachment_pair_checkout_start",
       "temperament_start",
       "temperament_finish",
       "purchase_attachment",
@@ -322,4 +337,19 @@ it("sends the Big Five commercial goals without personal data or internal funnel
     expect(ym.mock.calls).toEqual(goals.map(goal => [METRIKA_ID, "reachGoal", goal, undefined]));
     expect(sendBeacon).not.toHaveBeenCalled();
   } finally { vi.unstubAllGlobals(); }
+});
+
+
+it("sends attachment funnel goals without result ids, answers, invite tokens or internal beacons", () => {
+  const ym = vi.fn();
+  const sendBeacon = vi.fn();
+  vi.stubGlobal("window", { location: { origin: "https://grani-test.ru" }, ym, navigator: { sendBeacon } });
+  try {
+    const goals = ["attachment_landing_view", "attachment_result_view", "attachment_report_click", "attachment_pair_click", "attachment_offer_view", "attachment_checkout_start", "attachment_pair_map_view", "attachment_pair_checkout_start"] as const;
+    for (const goal of goals) reachGoal(goal);
+    expect(ym.mock.calls).toEqual(goals.map(goal => [METRIKA_ID, "reachGoal", goal, undefined]));
+    expect(sendBeacon).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

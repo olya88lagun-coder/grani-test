@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { GoalOnView } from "@/components/GoalOnView";
 import { BuyButton } from "@/components/BuyButton";
 import { ShortTestReport } from "@/components/short-tests/ShortTestReport";
 import { ShortTestSavedResult } from "@/components/short-tests/ShortTestSavedResult";
@@ -38,6 +39,7 @@ export default async function ShortResultPage({ params }: { params: Promise<{ id
           <div id="report" className={styles.reportAnchor}><ShortTestReport report={page.report} /></div>
         ) : page.canBuy && page.product ? (
           <section id="report" className={`${styles.offer} ${styles.attachmentPurchase}`} aria-labelledby="report-offer">
+            {page.test.slug === "attachment" && <GoalOnView goal="attachment_offer_view" targetId="report-offer" />}
             <h2 id="report-offer">{page.test.reportOffer?.title}</h2>
             <p className={styles.purchaseLead}>Разбор откроется сразу после оплаты и будет доступен для всех ваших результатов этого теста, даже если пройдёте его заново.</p>
             <div className={styles.purchaseCheckout}>

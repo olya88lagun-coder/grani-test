@@ -1,6 +1,7 @@
 import { getShortTest, type ShortTestDefinition } from "@grani/content/short-tests";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoalOnView } from "@/components/GoalOnView";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { faqJsonLd, publicMetadata, webPageJsonLd } from "@/lib/seo";
@@ -57,6 +58,7 @@ export function ShortTestPage({ slug, lead, facts, related, palette, heroImage, 
   const contentLinks = attachmentPreview ? ATTACHMENT_CONTENT_LINKS : CONTENT_LINKS;
   return (
     <main className={`${styles.landing}${showContents ? ` ${styles.editorial}` : ""}${attachmentPreview ? ` ${styles.attachmentLanding}` : ""}`} data-palette={palette ?? "default"} data-night-entry>
+      {slug === "attachment" && <GoalOnView goal="attachment_landing_view" />}
       <JsonLd data={webPageJsonLd({ title: test.title, description: test.description, path: test.path })} />
       <JsonLd data={faqJsonLd(test.faq)} />
       <header className={`${styles.hero}${heroImage ? ` ${styles.heroWithImage}` : ""}${attachmentPreview ? ` ${styles.attachmentHero}` : ""}`} data-band="night">
