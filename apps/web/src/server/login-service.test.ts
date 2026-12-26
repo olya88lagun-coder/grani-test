@@ -125,6 +125,13 @@ describe("VK ID login", () => {
     expect(outcome.ok && outcome.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#pairs$/);
   });
 
+  test("carries report intent through the signed VK state", async () => {
+    const { redirectUrl, stateCookie } = await startVkLogin(deps, false, true);
+    deps.fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse({ access_token: "at" })).mockResolvedValueOnce(jsonResponse({ user: { user_id: 777, first_name: "Аня", sex: 1 } }));
+    const outcome = await finishVkLogin(deps, { code: "code", deviceId: "device", state: new URL(redirectUrl).searchParams.get("state"), stateCookie, cookies: { ...NO_COOKIES, consent: await giveConsent(deps), pending: await pendingToken() } });
+    expect(outcome.ok && outcome.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#report$/);
+  });
+
   test("round-trips state and creates a user with gender from VK", async () => {
     const { redirectUrl, stateCookie } = await startVkLogin(deps);
     const state = new URL(redirectUrl).searchParams.get("state");
