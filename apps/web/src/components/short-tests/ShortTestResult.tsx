@@ -32,6 +32,13 @@ export function ShortTestResult({
   partnerInvite?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const restartRef = useRef<HTMLButtonElement>(null);
+  const cancelRestartRef = useRef<HTMLButtonElement>(null);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+
+  useEffect(() => {
+    if (confirmRestart) cancelRestartRef.current?.focus();
+  }, [confirmRestart]);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   async function openReport(intent: "report" | "pair") {
@@ -147,11 +154,21 @@ export function ShortTestResult({
           Почему у вас так — тест Big Five
         </Link>
         {onRestart && !saved && (
-          <button type="button" className="button button--ghost" onClick={onRestart}>
+          <button ref={restartRef} type="button" className="button button--ghost" onClick={attachment ? () => setConfirmRestart(true) : onRestart} aria-expanded={attachment ? confirmRestart : undefined}>
             Пройти заново
           </button>
         )}
       </div>
+      {attachment && onRestart && !saved && confirmRestart && (
+        <div className={styles.restartConfirmation} role="group" aria-label="Подтверждение повторного прохождения">
+          <p><strong>Начать тест заново?</strong></p>
+          <p>Текущий результат в этом браузере будет заменён. Сохранённые в профиле разборы останутся доступны.</p>
+          <div className={styles.actions}>
+            <button ref={cancelRestartRef} type="button" className="button button--ghost" onClick={() => { setConfirmRestart(false); restartRef.current?.focus(); }}>Отмена</button>
+            <button type="button" className="button" onClick={onRestart}>Начать заново</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
