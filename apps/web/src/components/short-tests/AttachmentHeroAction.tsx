@@ -2,30 +2,38 @@
 
 import { getShortTest } from "@grani/content/short-tests";
 import { useEffect, useState } from "react";
-import { parseStoredShortResult, shortResultStorageKey } from "@/lib/short-test-result";
+import { parseStoredShortResult, shortProgressStorageKey, shortResultStorageKey } from "@/lib/short-test-result";
 
+import { answeredCount, parseStoredProgress } from "@/lib/test-progress";
+
+export const TEMPERAMENT_STATE_CHANGE = "grani:temperament-state-change";
 export const ATTACHMENT_RESULT_CHANGE = "grani:attachment-result-change";
 
-export function AttachmentHeroAction({ className, anchor }: { className: string; anchor: string }) {
+export function AttachmentHeroAction({ className, anchor, slug = "attachment" }: { className: string; anchor: string; slug?: "attachment" | "temperament" }) {
   const [hasResult, setHasResult] = useState(false);
+  const [hasProgress, setHasProgress] = useState(false);
   useEffect(() => {
     const check = () => {
       try {
-        const test = getShortTest("attachment");
-        setHasResult(Boolean(test && parseStoredShortResult(window.localStorage.getItem(shortResultStorageKey("attachment")), test)));
+        const test = getShortTest(slug);
+        setHasResult(Boolean(test && parseStoredShortResult(window.localStorage.getItem(shortResultStorageKey(slug)), test)));
+        setHasProgress(Boolean(slug === "temperament" && test && answeredCount(test.items, parseStoredProgress(window.localStorage.getItem(shortProgressStorageKey(slug)), test.items)) > 0));
       } catch {
         setHasResult(false);
+        setHasProgress(false);
       }
     };
     const changed = (event: Event) => setHasResult(Boolean((event as CustomEvent<boolean>).detail));
     check();
     window.addEventListener("storage", check);
-    window.addEventListener(ATTACHMENT_RESULT_CHANGE, changed);
+    if (slug === "attachment") window.addEventListener(ATTACHMENT_RESULT_CHANGE, changed);
+    else window.addEventListener(TEMPERAMENT_STATE_CHANGE, check);
     return () => {
       window.removeEventListener("storage", check);
       window.removeEventListener(ATTACHMENT_RESULT_CHANGE, changed);
+      window.removeEventListener(TEMPERAMENT_STATE_CHANGE, check);
     };
-  }, []);
+  }, [slug]);
 
-  return <a className={className} href={`#${anchor}`}>{hasResult ? "Посмотреть свой результат" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
+  return <a className={className} href={`#${anchor}`}>{hasResult ? "Посмотреть свой результат" : hasProgress ? "Продолжить тест" : "Пройти бесплатный тест"} <span aria-hidden="true">→</span></a>;
 }
