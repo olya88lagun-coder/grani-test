@@ -64,14 +64,16 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
       write(shortProgressStorageKey(test!.slug), null);
       setAttempt((n) => n + 1);
     }
-    window.scrollTo({ top: 0 });
+    if (test!.slug !== "attachment") window.scrollTo({ top: 0 });
   }
 
   function restart() {
+    if (test!.slug === "attachment") write(shortProgressStorageKey(test!.slug), null);
     write(shortResultStorageKey(test!.slug), null);
     if (test!.slug === "attachment") window.dispatchEvent(new CustomEvent(ATTACHMENT_RESULT_CHANGE, { detail: false }));
     setScore(null);
     setAnswers(null);
+    setJustCompleted(false);
     setAttempt((n) => n + 1);
   }
 
@@ -107,6 +109,8 @@ export function ShortTestRunner({ slug, invite }: { slug: string; invite?: strin
         onComplete={complete}
         submitLabel="Узнать результат"
         screenHeading="h2"
+        attachmentLayout={test.slug === "attachment"}
+        focusOnMount={test.slug === "attachment" && attempt > 0}
         {...(goals ? { startGoal: goals.start, finishGoal: goals.finish } : {})}
       />
     </div>
