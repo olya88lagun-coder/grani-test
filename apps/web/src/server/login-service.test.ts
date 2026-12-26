@@ -214,6 +214,13 @@ describe("completeLogin with short test answers", () => {
     expect(outcome.ok && outcome.redirectTo).toMatch(/^\/short\/[0-9a-f-]{36}#pair$/);
   });
 
+  test("a report buyer lands directly at the report after login", async () => {
+    const consent = await giveConsent(deps);
+    const shortPending = await signShortPending({ slug: "attachment", answers, intent: "report" }, ENV.SESSION_SECRET);
+    const outcome = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent, shortPending });
+    expect(outcome.ok && outcome.redirectTo).toMatch(/^\/short\/[0-9a-f-]{36}#report$/);
+  });
+
   test("a pair invite still wins over short test answers", async () => {
     const consent = await giveConsent(deps);
     const shortPending = await signShortPending({ slug: "attachment", answers }, ENV.SESSION_SECRET);
