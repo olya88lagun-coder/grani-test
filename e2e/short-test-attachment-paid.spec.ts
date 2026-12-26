@@ -42,6 +42,7 @@ test("a guest opens the attachment report: login, payment, report; a retaken tes
   // Пройти заново: уже вошедший человек сразу попадает на новый результат, и разбор открыт без оплаты
   await page.goto("/privyazannost");
   await page.getByRole("button", { name: "Пройти заново" }).click();
+  await page.getByRole("button", { name: "Начать заново", exact: true }).click();
   await answerAll(page);
   await page.getByRole("button", { name: /^Открыть личный разбор — 199/ }).click();
   await expect(page).toHaveURL(/\/short\/[0-9a-f-]{36}/);
