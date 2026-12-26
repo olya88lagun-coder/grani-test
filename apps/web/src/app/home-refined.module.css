@@ -470,3 +470,92 @@
   .discoveryMeta { margin-top: 2px; }
   .page :global(.home-hero__copy .home-time) { font-size: 13px; }
 }
+
+/* Продукты: сначала бесплатный результат, затем прозрачное предложение углубления. */
+.resultOfferLink { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.resultOfferLink:hover { color: var(--accent-hover); }
+.page .paidSection {
+  padding: clamp(40px, 5vw, 72px) max(24px, calc((100vw - 1240px) / 2));
+  color: var(--ink);
+  background: var(--bg);
+}
+.paidHeader { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+.paidHeader > div { max-width: 680px; min-width: 0; }
+.paidHeader h2 {
+  margin: 6px 0 12px;
+  font: 300 clamp(32px, 4.3vw, 56px) / 1.08 var(--font-display);
+  color: var(--ink);
+}
+.paidHeader p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--ink-soft); }
+.paidHeader :global(.home-kicker) { font-size: 11px; }
+.paidNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+  color: var(--gold);
+}
+.paidNav:hover { text-decoration: underline; text-underline-offset: 3px; }
+.paidNav:focus-visible, .paidExample a:focus-visible, .resultOfferLink:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.paidFeatured {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 90% 30%, rgba(63,174,124,.16), transparent 62%), var(--surface);
+}
+.paidCopy { min-width: 0; }
+.paidCopy p, .paidCard p { color: var(--ink-soft); line-height: 1.55; font-size: 15px; margin: 0; }
+.paidCopy .paidTag { color: var(--gold); font-size: 13px; margin-bottom: 8px; }
+.paidCopy h3 { font: 300 clamp(30px, 3.5vw, 46px) / 1.12 var(--font-display); color: var(--ink); margin: 0 0 12px; }
+.paidPrice { margin: 18px 0 12px; color: var(--gold); font-size: clamp(30px, 3.6vw, 48px); line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.paidBenefits { display: grid; gap: 8px; margin: 0 0 18px; padding-left: 1.15em; line-height: 1.45; }
+.paidBenefits li::marker { color: var(--gold); }
+.paidActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
+.paidActions :global(.button) { min-height: 48px; padding: 12px 20px; }
+.paidCopy .paidFoot { margin-top: 14px; font-size: 13px; }
+.paidExample { display: grid; justify-items: center; gap: 10px; margin: 0; min-width: 0; }
+.paidExample a { display: block; width: min(100%, 340px); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+.paidExample img { display: block; width: 100%; height: auto; }
+.paidExample figcaption { font-size: 13px; color: var(--ink-soft); text-align: center; }
+.paidGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.paidCard {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(18px, 2vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.paidCard h3 { color: var(--ink); font: 400 clamp(23px, 2.2vw, 32px) / 1.15 var(--font-display); margin: 0; }
+.paidCard .paidCardPrice { color: var(--gold); font-size: 26px; font-weight: 600; line-height: 1.15; }
+.paidCard .paidCardAccess { color: var(--ink); font-size: 13px; }
+.paidCard .paidNav { justify-content: space-between; border-top: 1px solid var(--line); }
+@media (max-width: 940px) {
+  .paidGrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .page .paidSection { padding-inline: 20px; }
+  .paidHeader { flex-direction: column; align-items: start; gap: 6px; margin-bottom: 16px; }
+  .paidFeatured { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .paidExample a { max-width: 260px; }
+  .paidActions { align-items: stretch; flex-direction: column; }
+  .paidActions :global(.button) { width: 100%; }
+  .paidActions .paidNav { justify-content: center; }
+  .paidCard { grid-template-rows: none; gap: 8px; }
+}
+@media (max-width: 359px) { .page .paidSection { padding-inline: 16px; } }
+
+/* Мобильный фон ярче под пояснением; повышаем читаемость, сохраняя изображение. */
+@media (max-width: 760px) {
+  .page :global(.home-hero__copy .home-lead) { color: var(--ink); text-shadow: 0 1px 3px #03140c, 0 1px 10px #03140c; }
+}
