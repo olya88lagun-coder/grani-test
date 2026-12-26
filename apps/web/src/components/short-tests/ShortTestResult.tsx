@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { GoalOnView } from "@/components/GoalOnView";
 import { reachGoal } from "@/lib/analytics";
-import { quadrantLabels, type ShortResultView } from "@/lib/short-test-result";
+import { quadrantLabels, temperamentCandidates, type ShortResultView } from "@/lib/short-test-result";
 import { AxisMap } from "./AxisMap";
 import { AttachmentPairArt } from "./AttachmentPairArt";
 import { ShortResultShare } from "./ShortResultShare";
@@ -71,6 +71,10 @@ export function ShortTestResult({
   const resultVariant = faceted ? styles.facetedResult : attachment ? styles.attachmentResult : "";
   const mapTexture = faceted ? "/temperament/result-map.webp" : attachment ? "/attachment/pair-map.webp" : undefined;
   const mixed = attachment && view.axes.some((axis) => axis.mixed);
+  const candidates = faceted ? temperamentCandidates(test, view) : [];
+  const temperamentMixed = faceted && view.axes.some((axis) => axis.mixed);
+  const confirmableRestart = attachment || faceted;
+  const resultTitle = temperamentMixed ? "Смешанный темперамент" : view.type.name;
   const reflection = view.type.key === "secure"
     ? "В каких ситуациях мне легко говорить о своих потребностях, а в каких я предпочитаю промолчать?"
     : view.type.key === "anxious"
@@ -80,25 +84,27 @@ export function ShortTestResult({
         : "В какие моменты мне хочется сблизиться, а в какие — отдалиться? Что меняется в ситуации?";
   const share = (
     <ShortResultShare
-      path={`${test.path}/${view.type.slug}`}
+      path={temperamentMixed ? test.path : `${test.path}/${view.type.slug}`}
+      generalTest={temperamentMixed}
       typeName={view.type.name}
       shareTitle={
         attachment
           ? `Мой тип привязанности — ${view.type.name}`
           : faceted
-            ? `Мой темперамент — ${view.type.name}`
+            ? temperamentMixed ? "Тест на темперамент — Грани" : `Мой темперамент — ${view.type.name}`
             : `Мой тип — ${view.type.name}`
       }
     />
   );
   return (
     <section className={`${styles.result} ${resultVariant}`} data-band="night" aria-labelledby="short-result-title" data-testid="short-result">
+      {faceted && !saved && <GoalOnView goal="temperament_result_view" targetId="short-result-title" />}
       {attachment && !saved && !partnerInvite && <GoalOnView goal="attachment_result_view" targetId="short-result-title" />}
       <header className={styles.resultHeader}>
-        {attachment && <p className={styles.resultKicker}>Ваш результат теста</p>}
-        <h2 id="short-result-title" className={styles.resultTitle} ref={titleRef} tabIndex={-1}>{view.type.name}</h2>
-        <p className={styles.tagline}>{mixed ? "Результат близок к границе типов." : view.type.tagline}</p>
-        {faceted && <p className={styles.summary}>{view.type.summary}</p>}
+        {(attachment || faceted) && <p className={styles.resultKicker}>Ваш результат теста</p>}
+        <h2 id="short-result-title" className={styles.resultTitle} ref={titleRef} tabIndex={-1}>{resultTitle}</h2>
+        <p className={styles.tagline}>{temperamentMixed ? (candidates.length === 4 ? "Обе шкалы близки к середине." : "Одна из шкал близка к середине.") : mixed ? "Результат близок к границе типов." : view.type.tagline}</p>
+        {faceted && <p className={styles.summary}>{temperamentMixed ? "Ваши ответы не выделяют один тип однозначно. Смотрите на обе шкалы и сопоставляйте их со своим опытом, а не с жёстким ярлыком." : view.type.summary}</p>}
         {mixed && <p className={styles.mixedNote} data-testid="attachment-mixed-note">{view.axes.filter((axis) => axis.mixed).length === 2 ? "Обе шкалы близки" : "Одна из шкал близка"} к середине. Название условно: реакции могут различаться в зависимости от ситуации и отношений.</p>}
       </header>
       <div className={styles.resultGrid}>
@@ -111,21 +117,22 @@ export function ShortTestResult({
           texture={mapTexture}
         />
         <div className={styles.axes}>
-          {attachment && <p className={styles.axisIntro}>Две независимые шкалы</p>}
+          {(attachment || faceted) && <p className={styles.axisIntro}>Две независимые шкалы</p>}
           {view.axes.map((axis) => (
             <div key={axis.info.key} className={styles.axis}>
               <div className={styles.axisHead}>
-                <span>{axis.info.label}{attachment && <small className={styles.axisLevel}>{axis.mixed ? "Около середины" : axis.value >= test.scoring.threshold ? "Выше середины" : "Ниже середины"}</small>}</span>
+                <span>{axis.info.label}{(attachment || faceted) && <small className={styles.axisLevel}>{axis.mixed ? "Около середины" : axis.value >= test.scoring.threshold ? "Выше середины" : "Ниже середины"}</small>}</span>
                 <b>{axis.value}%</b>
               </div>
               <div className={styles.meter} aria-hidden="true">
                 <span style={{ width: `${axis.value}%` }} />
               </div>
-              {attachment && <div className={styles.scaleLabels} aria-hidden="true"><span>0</span><span>{test.scoring.threshold}</span><span>100</span></div>}
+              {(attachment || faceted) && <div className={styles.scaleLabels} aria-hidden="true"><span>0</span><span>{test.scoring.threshold}</span><span>100</span></div>}
               <p>{axis.text}</p>
             </div>
           ))}
           {attachment && <p className={styles.scaleHelp}>Проценты — баллы на шкалах от 0 до 100, не вероятность и не оценка качества отношений.</p>}
+          {faceted && <p className={styles.scaleHelp}>Баллы от 0 до 100 показывают положение на каждой шкале, а не долю темперамента. Значения 45–55 — пограничная зона.</p>}
         </div>
       </div>
       <div className={styles.explanation}>
@@ -138,6 +145,30 @@ export function ShortTestResult({
           <h3 id="attachment-reflection-title">Вопрос для себя</h3>
           <p>{mixed ? "Вспомните, когда вам было комфортно рядом с близким человеком, а когда хотелось отдалиться или получить подтверждение. Чем отличались эти ситуации?" : reflection}</p>
           <Link className={styles.attachmentReadingLink} href={`${test.path}/${view.type.slug}`}>Подробнее о своём типе</Link>
+        </section>
+      )}
+      {faceted && (
+        <section className={styles.temperamentReading} aria-labelledby="temperament-reading-title">
+          <h3 id="temperament-reading-title">{temperamentMixed ? "Какие типы стоит сравнить" : "Как использовать результат"}</h3>
+          <p>{temperamentMixed ? "При пограничных баллах рассмотрите эти описания как ориентиры, а не обязательные характеристики." : "Сравните описание с тем, как вы ведёте себя на работе, в общении и в стрессовых ситуациях."}</p>
+          <div className={styles.temperamentCandidateGrid}>
+            {candidates.map((type) => (
+              <Link key={type.key} href={`${test.path}/${type.slug}`} onClick={() => reachGoal("temperament_type_click")}>
+                <strong>{type.name}</strong><span>{type.tagline}</span><span className={styles.candidateAction}>Читать описание →</span>
+              </Link>
+            ))}
+          </div>
+          <p><strong>Вопрос для себя:</strong> После каких ситуаций вам хочется восстановиться в тишине, а когда помогают общение и движение? Как меняются ваши реакции под нагрузкой?</p>
+        </section>
+      )}
+      {faceted && (
+        <section className={styles.temperamentNext} aria-labelledby="temperament-next-title">
+          <h3 id="temperament-next-title">Узнайте себя глубже</h3>
+          <p>Темперамент описывает две стороны поведения. Другие тесты помогут увидеть более полную картину.</p>
+          <div className={styles.temperamentNextGrid}>
+            <div><h4>Большая пятёрка (Big Five)</h4><p>Пять черт личности: общение, эмоции, открытость, организованность и доброжелательность.</p><Link className="button" href="/big-five-test" onClick={() => reachGoal("temperament_big_five_click")}>Пройти бесплатный Big Five →</Link></div>
+            <div><h4>Тип привязанности</h4><p>Как вы строите близость, реагируете на дистанцию и чувствуете себя в отношениях.</p><Link className="button button--ghost" href="/privyazannost" onClick={() => reachGoal("temperament_attachment_click")}>Пройти тест на привязанность →</Link></div>
+          </div>
         </section>
       )}
       {!attachment && share}
@@ -185,22 +216,22 @@ export function ShortTestResult({
       )}
       {attachment && share}
       <div className={styles.actions}>
-        {!attachment && <Link className={saved || test.pairOffer ? "button button--ghost" : "button"} href={`${test.path}/${view.type.slug}`}>
+        {!attachment && !faceted && <Link className={saved || test.pairOffer ? "button button--ghost" : "button"} href={`${test.path}/${view.type.slug}`}>
           Подробнее о своём типе
         </Link>}
-        <Link className="button button--ghost" href="/big-five-test">
+        {!faceted && <Link className="button button--ghost" href="/big-five-test">
           {attachment ? "Узнать свои черты личности — Big Five" : "Почему у вас так — тест Big Five"}
-        </Link>
+        </Link>}
         {onRestart && !saved && (
-          <button ref={restartRef} type="button" className="button button--ghost" onClick={attachment ? () => setConfirmRestart(true) : onRestart} aria-expanded={attachment ? confirmRestart : undefined}>
+          <button ref={restartRef} type="button" className="button button--ghost" onClick={confirmableRestart ? () => setConfirmRestart(true) : onRestart} aria-expanded={confirmableRestart ? confirmRestart : undefined}>
             Пройти заново
           </button>
         )}
       </div>
-      {attachment && onRestart && !saved && confirmRestart && (
+      {confirmableRestart && onRestart && !saved && confirmRestart && (
         <div className={styles.restartConfirmation} role="group" aria-label="Подтверждение повторного прохождения">
           <p><strong>Начать тест заново?</strong></p>
-          <p>Текущий результат в этом браузере будет заменён. Сохранённые в профиле разборы останутся доступны.</p>
+          <p>Текущий результат в этом браузере будет заменён.{attachment && " Сохранённые в профиле разборы останутся доступны."}</p>
           <div className={styles.actions}>
             <button ref={cancelRestartRef} type="button" className="button button--ghost" onClick={() => { setConfirmRestart(false); restartRef.current?.focus(); }}>Отмена</button>
             <button type="button" className="button" onClick={onRestart}>Начать заново</button>
