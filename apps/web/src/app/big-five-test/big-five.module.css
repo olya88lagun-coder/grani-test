@@ -4,7 +4,7 @@
 .copy { min-width: 0; }
 .title { font-family: var(--font-cormorant), Georgia, serif; font-weight: 300; font-size: clamp(48px, 4.6vw, 66px); line-height: 1.07; margin: 16px 0 24px; letter-spacing: -.02em; }
 .copy :global(.lead) { font-size: 17px; line-height: 1.75; max-width: 580px; }
-.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 28px; }
+.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 22px; }
 .accessNote { max-width: 52ch; margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
 .page :global(.button) { min-height: 52px; padding: 14px 24px; font-size: 15px; }
 .preview { width: 100%; padding: 28px; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; box-shadow: none; text-align: center; color: var(--ink); }
@@ -16,8 +16,9 @@
 .preview :global(.home-result-card__scales) { margin-top: 24px; }
 .preview :global(.home-scale > div) { gap: 16px; text-align: left; }
 .preview :global(.home-scale b) { white-space: nowrap; }
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; margin: 0; padding: 24px 0 0; border-top: 1px solid var(--gold); gap: 20px; }
-.facts li { margin: 0; font-size: 14px; text-align: center; }
+.facts { display: flex; flex-wrap: wrap; list-style: none; margin: 20px 0 0; padding: 0; gap: 8px 18px; }
+.facts li { margin: 0; font-size: 14px; line-height: 1.5; }
+.facts li + li::before { content: "·"; color: var(--gold); margin-right: 18px; }
 .reading { width: 100%; max-width: 800px; margin-inline: auto; }
 .reading h2 { font-size: clamp(34px, 3.1vw, 44px); line-height: 1.15; margin: 0 0 24px; }
 .reading p, .reading li { font-size: 16px; line-height: 1.8; }
@@ -42,11 +43,18 @@
 @media (max-width: 640px) {
   .container { gap: 40px; padding-inline: 20px; }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .title { font-size: 46px; }
+  .title { font-size: clamp(34px, 10vw, 46px); margin: 10px 0 16px; }
+  .hero { gap: 26px; }
+  .actions { align-items: stretch; margin-top: 18px; }
+  .actions :global(.button) { width: 100%; justify-content: center; }
+  .art { height: 104px; margin-bottom: 6px; }
+  .art img { width: 104px; }
+  .preview :global(.home-result-card__scales) { margin-top: 16px; }
   .copy :global(.lead) { font-size: 16px; }
   .preview { max-width: 420px; justify-self: center; }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .facts { gap: 6px 10px; margin-top: 14px; }
   .facts li { font-size: 13px; }
+  .facts li + li::before { margin-right: 10px; }
   .trait { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 24px; }
   .trait h3 { font-size: 30px; }
   .faq summary { font-size: 16px; }
@@ -70,3 +78,21 @@
 .night .preview :global(.home-scale i) { background: rgba(239, 233, 218, .14); }
 .night .preview :global(.home-scale i span) { background: var(--gold); background-image: none; }
 .night .preview :global(.home-scale span), .night .preview :global(.home-scale b) { color: var(--ink); }
+
+.resultOptions { width: 100%; max-width: 1100px; margin-inline: auto; }
+.resultOptions h2 { font-size: clamp(32px, 3.4vw, 46px); line-height: 1.12; }
+.optionsLead { margin: 12px 0 26px; color: var(--ink-soft); max-width: 65ch; }
+.optionsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.option { min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid #dbe1d2; border-radius: 18px; background: #fffefa; }
+.option h3 { font-size: 28px; line-height: 1.16; }
+.optionPrice { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.option ul { margin: 0; padding-left: 19px; display: grid; gap: 9px; font-size: 15px; line-height: 1.55; }
+.paidOption { border-color: #b69a56; background: #f7f1e0; }
+.paidOption a { margin-top: auto; font-size: 14px; font-weight: 600; }
+.optionsAction { margin-top: 24px; }
+.optionsAction p { margin: 0; }
+@media (max-width: 860px) {
+  .optionsGrid { grid-template-columns: 1fr; gap: 12px; }
+  .option { padding: 20px; gap: 10px; }
+  .optionsAction :global(.button) { width: 100%; justify-content: center; }
+}
