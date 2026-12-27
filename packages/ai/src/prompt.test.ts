@@ -11,6 +11,9 @@ test("the personal instruction speaks to «ты», forbids new facts and describ
   expect(prompt.system).toContain("на «ты»");
   expect(prompt.system).toContain("не добавляй фактов");
   expect(prompt.system).toContain('"blind_spots"');
+  expect(prompt.system).toContain("borderline (45–55)");
+  expect(prompt.system).toContain("приоритет у баллов и уровней");
+  expect(prompt.system).toContain("выполнимое действие в конкретной ситуации");
   expect(JSON.parse(prompt.user).facts.typeName).toBe("Искра");
 });
 
