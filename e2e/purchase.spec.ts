@@ -21,7 +21,7 @@ test("buys the full report and all chapters, sees them generated", async ({ brow
   const { context, page } = await signedInWithResult(browser, uniqueName("Аня"));
   const resultUrl = page.url();
 
-  await expect(page.getByRole("heading", { name: "Разверни свой результат в личный портрет" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Полный разбор твоей личности" })).toBeVisible();
   await page.getByRole("button", { name: /^Открыть полный разбор за 299/ }).click();
   await giveReceiptEmail(page);
   await payOnFakePage(page);
