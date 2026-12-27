@@ -5,9 +5,9 @@ import { publicMetadata, webPageJsonLd } from "@/lib/seo";
 import styles from "./tests.module.css";
 
 const PATH = "/tests";
-const TITLE = "Тесты личности онлайн — Big Five, темперамент и привязанность";
+const TITLE = "Бесплатные тесты личности и совместимости онлайн";
 const DESCRIPTION =
-  "Все бесплатные тесты «Граней»: Big Five за 10 минут, темперамент и тип привязанности без регистрации. Результат сразу; VK ID нужен только чтобы сохранить.";
+  "Выберите бесплатный тест: Big Five, темперамент, тип привязанности или совместимость для двоих. Личный результат сразу, для общей карты пары нужен VK ID.";
 
 export const metadata = publicMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
 
@@ -24,6 +24,18 @@ const TESTS = [
     access: "Результат видно сразу. VK ID — чтобы сохранить, поделиться карточкой или купить разбор.",
     cta: "О тесте и пройти",
     featured: true,
+  },
+  {
+    href: "/compatibility",
+    aboutHref: "/articles/test-sovmestimosti-dlya-dvoikh",
+    aboutLabel: "Как устроен тест для двоих",
+    eyebrow: "Для пары",
+    title: "Тест на совместимость для двоих",
+    benefit: "Сравните пять черт характера, чтобы узнать, где вы похожи и о чём стоит договориться.",
+    meta: "50 утверждений · ≈ 10 минут каждому · бесплатно",
+    access: "Отвечаете оба. Для общей карты и приглашения понадобится VK ID у каждого.",
+    cta: "Проверить совместимость",
+    featured: false,
   },
   {
     href: "/temperament",
@@ -60,9 +72,9 @@ export default function TestsHubPage() {
           <Breadcrumbs items={[{ name: "Тесты", path: PATH }]} />
           <header className={styles.intro}>
             <p className={styles.eyebrow}>Грани</p>
-            <h1>Тесты личности</h1>
+            <h1>Тесты личности и совместимости</h1>
             <p className={styles.lead}>
-              Выбери тест под задачу. Короткие — без регистрации, результат сразу. Big Five — главный портрет личности: тип и шкалы тоже видны сразу, а сохранить их можно через VK ID.
+              Выбери тест под задачу. Big Five помогает понять характер, короткие тесты — темперамент и привязанность, а совместимость — сравнить профили пары. Личные результаты видны сразу; для сохранения и общей карты нужен VK ID.
             </p>
           </header>
         </div>
