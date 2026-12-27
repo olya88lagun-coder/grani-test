@@ -75,3 +75,23 @@
 @media (max-width: 640px) {
   :global(body.has-cookie-banner) .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation) { position: static; }
 }
+
+/* Big Five only: compact screen, visible completion, safe scroll targets. */
+.page :global(.questionnaire[data-big-five="true"]) { scroll-margin-top: 16px; }
+.page :global(.questionnaire[data-big-five="true"] .question-card) { min-width: 0; padding: 22px; scroll-margin-top: 16px; scroll-margin-bottom: 124px; }
+.page :global(.questionnaire[data-big-five="true"] .question) { margin-bottom: 18px; }
+.page :global(.questionnaire[data-big-five="true"] .choice) { min-height: 88px; padding: 12px 8px; gap: 8px; }
+.page :global(.questionnaire[data-big-five="true"] .question-card[data-answered="true"]) { border-color: rgba(205, 181, 123, .52); }
+.page :global(.questionnaire__total) { color: var(--gold); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .page:has(:global(.questionnaire[data-big-five="true"])) .container { padding-top: 16px; padding-inline: 16px; }
+  .page :global(.questionnaire[data-big-five="true"] .question-card) { padding: 14px 12px; }
+  .page :global(.questionnaire[data-big-five="true"] .question) { font-size: 25px; line-height: 1.18; margin-bottom: 12px; }
+  .page :global(.questionnaire[data-big-five="true"] .choices) { gap: 6px; }
+  .page :global(.questionnaire[data-big-five="true"] .choice) { min-height: 44px; padding: 8px 10px; gap: 10px; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation-status) { min-width: 0; }
+  .page :global(.questionnaire__total) { justify-self: end; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation .button) { width: 100%; min-width: 0; }
+  .page :global(.questionnaire[data-big-five="true"] .questionnaire__navigation .button:only-of-type) { grid-column: 1 / -1; }
+}
