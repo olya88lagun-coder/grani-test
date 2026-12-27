@@ -63,6 +63,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             <h1 id="result-name" tabIndex={-1} className={`display ${nameSizeClass(view.name)}`}>
               {view.name}
             </h1>
+            {view.profileNotice && <p className={styles.profileNotice}>{view.profileNotice}</p>}
             <p className="lead">{view.shortText}</p>
             <ul className="result-tags" aria-label="Черты типа">
               <li className="result-tags__accent">{view.stabilityTag}</li>
@@ -70,11 +71,25 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                 <li key={word}>{word}</li>
               ))}
             </ul>
-            <p className={`result-temperament ${styles.temperament}`}>
-              <span>Темперамент: <Link href={view.temperament.path}>{view.temperament.name}</Link></span>
+          </div>
+
+          <aside className="result-card" aria-labelledby="scales">
+            <div className={styles.scaleOverviewHead}>
+              <GemPortrait dir={gemAssetDir(view.dir)} size={112} priority />
+              <div><p className="eyebrow">Бесплатный профиль</p><h2 id="scales" className="result-card__title">Пять шкал личности</h2></div>
+            </div>
+            <div className="result-card__scales">
+              {view.scales.map(scale => <ScaleMeter key={scale.trait} scale={scale} />)}
+            </div>
+            <p className={styles.scaleHint}>Шкала от 0 до 100, не процентили. <a href="#scale-texts">Что значат мои шкалы →</a></p>
+          </aside>
+
+          <p className={`result-temperament ${styles.temperament}`}>
+              {view.temperament ? <span>Ориентир по темпераменту: <Link href={view.temperament.path}>{view.temperament.name}</Link></span> : <span>По Big Five темперамент однозначно не определяется.</span>}
               <Link href="/temperament">Пройти тест на темперамент <span aria-hidden="true">→</span></Link>
             </p>
-            <div className="result-hero__actions">
+
+          <div className="result-hero__actions">
               {reportOpen ? (
                 <Link className="button" href={`/report/${result.id}`}>
                   Читать полный разбор <span aria-hidden="true">→</span>
@@ -89,26 +104,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                   {action.label}
                 </a>
               ))}
-            </div>
           </div>
-
-          <aside className="result-card" aria-labelledby="scales">
-            <div className="result-card__head">
-              <MyFacets dir={gemAssetDir(view.dir)} scales={view.scales.map(({ trait, label, score }) => ({ trait, label, score }))}>
-                <GemPortrait dir={gemAssetDir(view.dir)} size={260} priority />
-              </MyFacets>
-              <p className="eyebrow">Твой тип</p>
-              <p className="result-card__name">{view.name}</p>
-            </div>
-            <h2 id="scales" className="result-card__title">
-              Пять шкал личности
-            </h2>
-            <div className="result-card__scales">
-              {view.scales.map((scale) => (
-                <ScaleMeter key={scale.trait} scale={scale} />
-              ))}
-            </div>
-          </aside>
         </section>
 
         {reportOpen && <ReportOffer result={result} />}
@@ -123,6 +119,13 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
               <ScaleDetails key={scale.trait} scale={scale} open={index === 0} />
             ))}
           </div>
+        </section>
+
+        <section className={styles.facetsPanel} aria-labelledby="result-facets-title">
+          <div><h2 id="result-facets-title">Твой интерактивный кристалл</h2><p>Выбери грань, чтобы увидеть свой балл по шкале.</p></div>
+          <MyFacets dir={gemAssetDir(view.dir)} scales={view.scales.map(({ trait, label, score }) => ({ trait, label, score }))}>
+            <GemPortrait dir={gemAssetDir(view.dir)} size={200} />
+          </MyFacets>
         </section>
 
         {!reportOpen && <ReportOffer result={result} />}
