@@ -39,13 +39,20 @@ export async function generateReport(
   if (!writer) return { sections: fallbackSections(input), source: "fallback", attempts: 0 };
   const attempts = options.attempts ?? GENERATION_ATTEMPTS;
   const prompt = buildPrompt(input);
+  let correction = "";
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     let reason: string;
     try {
-      const raw = await completeWithTimeout(writer, prompt, options.timeoutMs ?? GENERATION_TIMEOUT_MS);
+      const raw = await completeWithTimeout(writer, correction ? { ...prompt, system: `${prompt.system}\n\n${correction}` } : prompt, options.timeoutMs ?? GENERATION_TIMEOUT_MS);
       const checked = validateModelOutput(input.kind, raw);
       if (checked.ok) return { sections: checked.sections, source: "ai", attempts: attempt };
       reason = checked.reason;
+      // Повторяем запрос с безопасной подсказкой, не передавая отклонённый текст модели.
+      correction = {
+        not_json: "Предыдущий ответ не удалось прочитать. Верни только один валидный JSON-объект без Markdown.",
+        schema: "Предыдущий ответ не соответствует схеме. Проверь все обязательные ключи, количество элементов, длину полей и отсутствие лишних ключей.",
+        stop_words: "Предыдущий ответ нарушил ограничения содержания. Перепиши его без запрещённых тем, опираясь на черты и практические наблюдения.",
+      }[checked.reason];
     } catch (error) {
       reason = error instanceof TimeoutError ? "timeout" : `error: ${String(error)}`;
     }

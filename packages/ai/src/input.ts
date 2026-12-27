@@ -4,6 +4,7 @@ import {
   compatibilityScore,
   pairVariants,
   TRAITS,
+  TYPE_TRAITS,
   traitLevel,
   typeName,
   type ChapterKind,
@@ -64,6 +65,25 @@ export function personalFacts(result: PersonalScores): PersonalFacts {
   };
 }
 
+// Код типа делит шкалу в точке 50, но в диапазоне 45–55 нет выраженного полюса.
+// Не передаём модели (и запасному отчёту) категоричный текст типа, если хотя бы
+// одна из образующих его шкал находится на границе.
+function personalTypeText(library: Library, result: PersonalScores, facts: PersonalFacts): string {
+  if (TYPE_TRAITS.every((trait) => traitLevel(result.scores[trait]) !== "borderline")) return typeTexts(library, result.typeCode).short;
+  const groups = ["high", "low", "borderline"] as const;
+  const labels = { high: "Выше середины", low: "Ниже середины", borderline: "Вблизи середины" } as const;
+  const lines = groups.flatMap((level) => {
+    const traits = facts.traits.filter((fact) => fact.trait !== "stability" && fact.level === level);
+    return traits.length ? [`${labels[level]}: ${traits.map((fact) => `${fact.label} — ${fact.score}/100`).join(", ")}.`] : [];
+  });
+  return ["Название типа — условный ориентир. В твоих ответах есть шкалы без явно выраженного полюса, поэтому важнее сочетание отдельных черт, а не тип целиком.", ...lines, "Черты в середине шкалы могут проявляться по-разному в зависимости от ситуации; наблюдай, в каких обстоятельствах тебе ближе каждый из полюсов."].join("\n\n");
+}
+
+function personalStabilityText(library: Library, result: PersonalScores): string {
+  if (traitLevel(result.scores.stability) !== "borderline") return stabilityText(library, result.stability);
+  return `Эмоциональная устойчивость — ${result.scores.stability}/100, вблизи середины шкалы. По ответам нельзя уверенно отнести тебя ни к спокойному, ни к чувствительному полюсу. В разных обстоятельствах реакция на нагрузку может различаться. Попробуй замечать, какие ситуации требуют паузы, а в каких легче сохранять спокойствие.`;
+}
+
 export function buildPersonalInput(library: Library, kind: "full" | ChapterKind, result: PersonalScores): ReportInput {
   const facts = personalFacts(result);
   const level = (trait: Trait) => traitLevel(result.scores[trait]);
@@ -72,8 +92,8 @@ export function buildPersonalInput(library: Library, kind: "full" | ChapterKind,
       kind,
       facts,
       blocks: {
-        typeShort: typeTexts(library, result.typeCode).short,
-        stability: stabilityText(library, result.stability),
+        typeShort: personalTypeText(library, result, facts),
+        stability: personalStabilityText(library, result),
         traits: perTrait((trait) => Object.fromEntries(FULL_SECTIONS.map((section) => [section, traitBlock(library, trait, level(trait), section)])) as Record<FullSection, string>),
       },
     };

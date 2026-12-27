@@ -38,6 +38,16 @@ describe("generateReport", () => {
     expect(log.mock.calls.map((call) => call[1].reason)).toEqual(["not_json", "timeout"]);
   });
 
+  test("retries invalid output with targeted instructions, without repeating its text", async () => {
+    const stub = writer("секретный отклонённый ответ", "{}", GOOD);
+    const report = await generateReport(stub, INPUT);
+    expect(report.source).toBe("ai");
+    expect(stub.complete.mock.calls[1]![0].system).toContain("валидный JSON-объект");
+    expect(stub.complete.mock.calls[2]![0].system).toContain("не соответствует схеме");
+    expect(stub.complete.mock.calls[1]![0].system).not.toContain("секретный отклонённый ответ");
+    expect(stub.complete.mock.calls[2]![0].user).toBe(stub.complete.mock.calls[0]![0].user);
+  });
+
   test("falls back to the library after three failed attempts", async () => {
     const stub = writer(new Error("503"), "{}", JSON.stringify({ portrait: "депрессия" }));
 
