@@ -5,7 +5,7 @@ import { publicMetadata, webPageJsonLd } from "@/lib/seo";
 import styles from "./tests.module.css";
 
 const PATH = "/tests";
-const TITLE = "Бесплатные тесты личности и совместимости онлайн";
+const TITLE = "Каталог тестов — Big Five, темперамент, привязанность и совместимость";
 const DESCRIPTION =
   "Выберите бесплатный тест: Big Five, темперамент, тип привязанности или совместимость для двоих. Личный результат сразу, для общей карты пары нужен VK ID.";
 
