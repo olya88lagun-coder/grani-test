@@ -246,3 +246,45 @@
   .page.page :global(.result-scale__meter) { grid-column: 2; grid-row: 2; }
   .page.page :global(.result-scale__toggle) { grid-column: 3; grid-row: 2; }
 }
+
+
+/* Stage 3: the free profile is the first result, even on a narrow screen. */
+.page.page :global(.result-hero) { align-items: start; grid-template-areas: "copy overview" "temperament overview" "actions actions"; gap: 24px 36px; }
+.page.page :global(.result-hero__copy) { grid-area: copy; gap: 16px; }
+.page.page .temperament { grid-area: temperament; align-self: start; }
+.page.page :global(.result-card) { grid-area: overview; gap: 14px; padding: 22px; align-self: start; }
+.page.page :global(.result-hero__actions) { grid-area: actions; margin-top: 0; }
+.page.page :global(.result-hero .lead) { line-height: 1.6; font-size: 17px; }
+.profileNotice { margin: 0; padding: 10px 12px; border-left: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.5; }
+.scaleOverviewHead { display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.scaleOverviewHead > div { min-width: 0; }
+.scaleOverviewHead [data-gem-dir] { flex: 0 0 96px; max-width: 96px; }
+.page.page .scaleOverviewHead :global(.result-card__title) { font: 300 28px/1.1 var(--font-display); text-transform: none; letter-spacing: 0; color: var(--ink); margin-top: 5px; }
+.page.page :global(.result-card__scales) { gap: 10px; }
+.page.page :global(.result-card .meter) { gap: 4px; }
+.page.page :global(.result-card .meter__value) { font-size: 28px; }
+.scaleHint { margin: 0; font-size: 13px; line-height: 1.5; }
+.scaleHint a { display: inline-block; text-underline-offset: 3px; }
+.facetsPanel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 24px; align-items: center; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.facetsPanel h2 { margin: 0 0 8px; font: 300 clamp(28px, 3vw, 42px)/1.1 var(--font-display); }
+.facetsPanel p { margin: 0; line-height: 1.55; }
+@media (max-width: 899px) {
+  .page.page :global(.result-hero) { grid-template-areas: "copy" "overview" "temperament" "actions"; gap: 18px; }
+  .page.page :global(.result-hero__copy > .lead) { order: 3; }
+  .profileNotice { order: 2; }
+  .page.page :global(.result-hero__actions) { order: 6; }
+  .facetsPanel { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 759px) {
+  .page.page :global(.result-hero) { padding: 16px; }
+  .page.page :global(.result-hero__copy) { gap: 10px; }
+  .page.page :global(.result-hero .lead) { font-size: 14px; line-height: 1.55; }
+  .page.page :global(.result-tags li) { font-size: 12px; padding: 5px 9px; }
+  .profileNotice { font-size: 13px; }
+  .page.page :global(.result-card) { padding: 14px; gap: 10px; }
+  .scaleOverviewHead [data-gem-dir] { flex-basis: 64px; max-width: 64px; }
+  .page.page .scaleOverviewHead :global(.result-card__title) { font-size: 24px; }
+  .page.page :global(.result-card__scales) { gap: 8px; }
+  .page.page :global(.result-card .meter__value) { font-size: 25px; }
+  .facetsPanel { padding: 18px; gap: 10px; }
+}
