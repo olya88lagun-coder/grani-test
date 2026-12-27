@@ -71,7 +71,7 @@ export function GuestBigFiveResult({
         </div>
         <div className={styles.scales}>
           {view.scales.map(scale => {
-            const reading = guestScaleReading(scale);
+            const interpretation = guestScaleReading(scale);
             return (
               <article key={scale.trait} className={styles.scale} data-guest-scale={scale.trait}>
                 <ScaleMeter scale={{ ...scale, text: interpretation.text }} />
