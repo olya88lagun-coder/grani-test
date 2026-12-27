@@ -75,7 +75,7 @@ export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = 
   return (
     <>
       <div className={styles.intro}>
-        {pairIntent ? <><p className={styles.pairTitle}>Совместимость · шаг 1 из 2</p><p>Ответь за себя. После бесплатного результата сможешь позвать партнёра по личной ссылке.</p></> : <><p>Выбирай ответ, который ближе к твоему обычному поведению.</p><TestAccessNote /></>}
+        {pairIntent ? <><p className={styles.pairTitle}>Совместимость · шаг 1 из 2</p><p>Ответь за себя. После бесплатного результата сможешь позвать партнёра по личной ссылке.</p></> : <><h1 className={styles.title}>Тест Big Five</h1><p>Отвечай про своё обычное поведение. Правильных и неправильных ответов нет.</p><TestAccessNote compact /></>}
       </div>
       <InAppBrowserNotice place="test" />
       <Questionnaire
@@ -89,7 +89,8 @@ export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = 
         startGoal="test_start"
         finishGoal="test_finish"
         trackProgress
-        autoScroll={false}
+        autoScroll
+        screenHeading={pairIntent ? "h1" : "h2"}
         crystalKeys={crystalKeys}
       />
     </>
