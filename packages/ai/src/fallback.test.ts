@@ -32,6 +32,23 @@ describe("fallbackSections", () => {
     expect(full.blind_spots[0]!.tip).not.toMatch(/^Что с этим делать/);
   });
 
+  test("a borderline profile is not described as the positive poles of the type", () => {
+    const full = parseSections("full", fallbackSections(buildPersonalInput(getLibrary(), "full", personal(PROFILES[32]!))))!;
+    expect(full.portrait).toContain("Вблизи середины");
+    expect(full.portrait).toContain("Эмоциональная устойчивость — 50/100");
+    expect(full.portrait).not.toContain("Ты заряжаешь людей идеями");
+    expect(full.portrait).not.toContain("Тебе свойственно ровное настроение");
+  });
+
+  test("mixed profiles retain the actual levels, including the boundary", () => {
+    const scores = { openness: 80, conscientiousness: 20, extraversion: 45, agreeableness: 55, stability: 50 };
+    const full = parseSections("full", fallbackSections(buildPersonalInput(getLibrary(), "full", personal(scores))))!;
+    expect(full.portrait).toContain("Выше середины: Открытость опыту — 80/100");
+    expect(full.portrait).toContain("Ниже середины: Добросовестность — 20/100");
+    expect(full.portrait).toContain("Экстраверсия — 45/100");
+    expect(full.portrait).toContain("Доброжелательность — 55/100");
+  });
+
   test("friends report explains differences and matches", () => {
     const self = PROFILES[31]!;
     const lower = { ...self, openness: 20 };
