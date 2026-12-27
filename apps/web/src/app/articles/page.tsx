@@ -25,6 +25,7 @@ export default function ArticlesPage() {
     <main className="inner-page inner-page--articles" data-night-entry>
       <NightHero title="Статьи" eyebrow="Журнал «Граней»" breadcrumbs={<Breadcrumbs items={[{ name: "Статьи", path: "/articles" }]} />}>
         <p>О личности, отношениях и том, как нас видят другие. Психология — просто, глубоко и по делу.</p>
+        <p><Link href="/tests">Все бесплатные тесты личности</Link> · <Link href="/compatibility">Тест на совместимость для двоих</Link></p>
       </NightHero>
       <div className="page page--wide stack">
         {featured && (
