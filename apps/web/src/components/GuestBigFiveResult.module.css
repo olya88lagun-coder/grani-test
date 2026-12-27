@@ -75,3 +75,14 @@
   .heroActions, .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .heroActions :global(.button), .actions :global(.button) { width: 100%; min-width: 0; white-space: normal; text-align: center; }
 }
+
+.card { scroll-margin-top: 20px; }
+@media (max-width: 640px) {
+  .heroCopy { gap: 9px; }
+  .heroActions { gap: 8px; }
+  .heroActions :global(.button) { min-height: 48px; }
+}
+
+.gem { grid-template-columns: minmax(0, 1fr); }
+.gem > * { max-width: 100%; min-width: 0; }
+.gem img { max-width: 100%; height: auto; }

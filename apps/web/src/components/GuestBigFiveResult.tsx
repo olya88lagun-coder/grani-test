@@ -7,7 +7,7 @@ import { GemPortrait } from "@/components/GemPortrait";
 import { reachGoal } from "@/lib/analytics";
 import { GoalOnView } from "@/components/GoalOnView";
 import { ScaleMeter } from "@/components/ScaleMeter";
-import { guestScaleReading, type GuestBigFiveView } from "@/lib/guest-big-five-result";
+import { guestScaleReading, profileReading, type GuestBigFiveView } from "@/lib/guest-big-five-result";
 import { gemAssetDir } from "@/lib/gem-assets";
 import styles from "./GuestBigFiveResult.module.css";
 
@@ -33,6 +33,7 @@ export function GuestBigFiveResult({
     if (confirmRestart) confirmRef.current?.focus();
   }, [confirmRestart]);
   const gemDir = gemAssetDir(view.dir);
+  const reading = profileReading(view.scales);
   useEffect(() => {
     if (focusOnMount) titleRef.current?.focus();
   }, [focusOnMount]);
@@ -49,18 +50,17 @@ export function GuestBigFiveResult({
           <GemPortrait dir={gemDir} size={196} priority />
         </div>
         <div className={styles.heroCopy}>
-          {view.scales.some(scale => scale.trait !== "stability" && scale.borderline) && (
-            <p className={styles.boundary}>Часть шкал близка к середине. Тип — ориентир, а не ярлык: у тебя могут сочетаться черты соседних типов.</p>
-          )}
-          <p className={styles.lead}>{summary}</p>
+          {reading.notice && <p className={styles.boundary}>{reading.notice}</p>}
+          <p className={styles.lead}>{reading.lead ?? summary}</p>
           {pairIntent && <p className={styles.note}>Первый шаг готов. Пригласи партнёра: когда он пройдёт тест и подтвердит доступ, сравнение откроется бесплатно.</p>}
           <div className={styles.heroActions}>
             {pairIntent && <Link className="button" href="/me?to=pairs" onClick={() => reachGoal("pair_invite_click")}>Позвать партнёра <span aria-hidden="true">→</span></Link>}
-            <Link className={pairIntent ? "button button--ghost" : "button"} href="/login">
+            {!pairIntent && <a className="button" href="#guest-scales">Посмотреть пять шкал <span aria-hidden="true">↓</span></a>}
+            <Link className="button button--ghost" href="/login">
               Сохранить результат <span aria-hidden="true">→</span>
             </Link>
           </div>
-          <p className={styles.note}>Через VK ID бесплатно. Без входа можешь прочитать тип и все пять шкал ниже.</p>
+          <p className={styles.note}>Сохранение через VK ID бесплатно. Все пять шкал доступны без входа.</p>
         </div>
       </div>
 
@@ -71,12 +71,12 @@ export function GuestBigFiveResult({
         </div>
         <div className={styles.scales}>
           {view.scales.map(scale => {
-            const reading = guestScaleReading(scale);
+            const interpretation = guestScaleReading(scale);
             return (
               <article key={scale.trait} className={styles.scale} data-guest-scale={scale.trait}>
-                <ScaleMeter scale={{ ...scale, text: reading.text }} />
-                <div className={styles.poles}><span>{reading.low}</span><span>{reading.high}</span></div>
-                <p>{reading.text}</p>
+                <ScaleMeter scale={{ ...scale, text: interpretation.text }} />
+                <div className={styles.poles}><span>{interpretation.low}</span><span>{interpretation.high}</span></div>
+                <p>{interpretation.text}</p>
               </article>
             );
           })}

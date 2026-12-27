@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import {
   guestBigFiveView,
   guestScaleReading,
+  profileReading,
   parseGuestBigFiveAnswers,
   parseStoredGuestBigFiveResult,
   serializeGuestBigFiveResult,
@@ -69,5 +70,17 @@ describe("guest scale interpretation", () => {
       expect(guestScaleReading({ ...scale, score: 45 }).text).toBe(middle.text);
       expect(guestScaleReading({ ...scale, score: 55 }).text).toBe(middle.text);
     }
+  });
+});
+
+describe("profile reading", () => {
+  test("interprets the all-middle profile without claiming a distinct pole", () => {
+    const reading = profileReading(guestBigFiveView(all(3)).scales);
+    expect(reading.notice).toContain("Все пять шкал");
+    expect(reading.lead).toContain("разные стороны");
+  });
+  test("uses the standard type description for a clearly differentiated four-trait profile", () => {
+    const scales = guestBigFiveView(all(3)).scales.map(scale => ({ ...scale, score: 80, borderline: false }));
+    expect(profileReading(scales)).toEqual({ notice: null, lead: null });
   });
 });

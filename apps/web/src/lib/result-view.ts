@@ -1,6 +1,7 @@
 import { TRAITS, TYPE_TRAITS, temperamentFromBigFive, traitLevel, typeName, isBorderline, type Gender, type Stability, type Trait, type TraitScores, type TypeCode } from "@grani/core";
 import { stabilityText, TRAIT_LABELS, traitBlock, typeCodeToDir, typeTexts, type Library } from "@grani/content";
 import { getShortTest } from "@grani/content/short-tests";
+import { guestScaleReading, profileReading } from "./guest-big-five-result";
 
 export { TRAIT_LABELS } from "@grani/content";
 
@@ -27,10 +28,11 @@ export type ResultView = {
   stabilityTag: string;
   stabilityText: string;
   shortText: string;
+  profileNotice: string | null;
   keywords: readonly string[];
   scales: readonly ScaleView[];
   // Бонус из двух шкал Big Five; ведёт на страницу темперамента и на сам тест
-  temperament: { name: string; path: string };
+  temperament: { name: string; path: string } | null;
 };
 
 function temperamentLink(scores: TraitScores): { name: string; path: string } {
@@ -44,24 +46,23 @@ function temperamentLink(scores: TraitScores): { name: string; path: string } {
 type ResultInput = { typeCode: TypeCode; stability: Stability; scores: TraitScores };
 
 export function buildResultView(library: Library, result: ResultInput, gender: Gender): ResultView {
+  const scales = TRAITS.map((trait) => {
+    const score = result.scores[trait];
+    return { trait, label: TRAIT_LABELS[trait], score, borderline: isBorderline(score), text: traitBlock(library, trait, traitLevel(score), "strengths") };
+  });
+  const reading = profileReading(scales);
+  const stability = scales.find(scale => scale.trait === "stability")!;
+  const temperamentUnclear = isBorderline(result.scores.extraversion) || stability.borderline;
   return {
     typeCode: result.typeCode,
     dir: typeCodeToDir(result.typeCode),
     name: typeName(result.typeCode, gender),
-    stabilityTag: STABILITY_TAGS[result.stability],
-    stabilityText: stabilityText(library, result.stability),
-    shortText: typeTexts(library, result.typeCode).short,
-    keywords: typeKeywords(result.typeCode),
-    temperament: temperamentLink(result.scores),
-    scales: TRAITS.map((trait) => {
-      const score = result.scores[trait];
-      return {
-        trait,
-        label: TRAIT_LABELS[trait],
-        score,
-        borderline: isBorderline(score),
-        text: traitBlock(library, trait, traitLevel(score), "strengths"),
-      };
-    }),
+    stabilityTag: stability.borderline ? "Устойчивость: середина шкалы" : STABILITY_TAGS[result.stability],
+    stabilityText: stability.borderline ? guestScaleReading(stability).text : stabilityText(library, result.stability),
+    shortText: reading.lead ?? typeTexts(library, result.typeCode).short,
+    profileNotice: reading.notice,
+    keywords: typeKeywords(result.typeCode).filter((_, index) => !isBorderline(result.scores[TYPE_TRAITS[index]!])),
+    temperament: temperamentUnclear ? null : temperamentLink(result.scores),
+    scales,
   };
 }

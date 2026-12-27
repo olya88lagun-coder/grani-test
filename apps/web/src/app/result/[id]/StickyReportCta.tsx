@@ -9,7 +9,7 @@ export function StickyReportCta({ label }: { label: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const targets = [document.querySelector(".result-hero__actions"), document.getElementById("report")?.closest("section"),
+    const targets = [document.querySelector(".result-hero"), document.getElementById("report")?.closest("section"),
       ...document.querySelectorAll(".page--result .row, .page--result .result-block, .page--result .share-card__body, .footer")].filter(
       (target): target is Element => target != null,
     );

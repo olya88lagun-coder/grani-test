@@ -35,12 +35,14 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Вдохновитель" })).toBeVisible();
   await expect(page.getByText("Чувствительность", { exact: true })).toBeVisible();
+  await expect(page.getByText("Часть шкал близка к середине.", { exact: false })).toBeVisible();
   expect(await page.locator(".result-scales").evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector(".result-block--offer")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   // Название шкалы есть и в карточке первого экрана, и в пояснениях ниже
   await expect(page.getByText("Эмоциональная устойчивость", { exact: true }).first()).toBeVisible();
   const temperament = page.locator(".result-temperament");
   await expect(temperament.getByRole("link", { name: "Пройти тест на темперамент" })).toHaveAttribute("href", "/temperament");
-  await expect(temperament.getByRole("link").first()).toHaveAttribute("href", /\/temperament\/[^/]+$/);
+  await expect(temperament.getByText("По Big Five темперамент однозначно не определяется.")).toBeVisible();
+  await expect(temperament.getByRole("link")).toHaveCount(1);
   const tags = await page.locator(".result-tags").boundingBox();
   const row = await temperament.boundingBox();
   expect(row!.y).toBeGreaterThanOrEqual(tags!.y + tags!.height);
@@ -139,7 +141,8 @@ for (const width of [320, 390, 1440]) {
     await page.goto("/test");
     const result = page.getByTestId("guest-big-five-result");
     await expect(result.getByRole("heading", { name: "Вдохновитель", level: 1 })).toBeVisible();
-    await expect(result.getByText("Часть шкал близка к середине.", { exact: false })).toBeVisible();
+    await expect(result.getByText("Все пять шкал близки к середине.", { exact: false })).toBeVisible();
+    await expect(result.getByRole("link", { name: "Посмотреть пять шкал" })).toHaveAttribute("href", "#guest-scales");
     await expect(result.locator("[data-guest-scale]")).toHaveCount(5);
     await expect(result.getByRole("img", { name: /50 из 100/ })).toHaveCount(5);
     await expect(result.getByText("Баллы от 0 до 100 отражают твои ответы", { exact: false })).toBeVisible();

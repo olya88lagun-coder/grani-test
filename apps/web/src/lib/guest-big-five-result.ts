@@ -118,3 +118,20 @@ export function guestScaleReading(scale: GuestBigFiveScale): { low: string; high
   const guide = SCALE_GUIDES[scale.trait];
   return { low: guide.low, high: guide.high, text: guide.readings[traitLevel(scale.score)] };
 }
+
+
+// The type is a convenient label; when scores sit close to the midpoint, describe the actual profile instead.
+export function profileReading(scales: readonly GuestBigFiveScale[]): { notice: string | null; lead: string | null } {
+  const middle = scales.filter(scale => scale.borderline);
+  const typeNearMiddle = middle.some(scale => scale.trait !== "stability");
+  if (!typeNearMiddle) return { notice: null, lead: null };
+  const notice = middle.length === scales.length
+    ? "Все пять шкал близки к середине. Тип — ориентир, а не ярлык: результат не показывает явно выраженного полюса."
+    : "Часть шкал близка к середине. Тип — ориентир, а не ярлык: у тебя могут сочетаться черты соседних типов.";
+  const pronounced = scales.filter(scale => !scale.borderline)
+    .sort((a, b) => Math.abs(b.score - 50) - Math.abs(a.score - 50)).slice(0, 2);
+  const lead = pronounced.length
+    ? pronounced.map(scale => guestScaleReading(scale).text).join(" ")
+    : "В ответах сочетаются разные стороны каждой черты. Посмотри на пять шкал и пояснения ниже — они точнее описывают профиль, чем одно название типа.";
+  return { notice, lead };
+}
