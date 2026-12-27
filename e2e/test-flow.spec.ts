@@ -23,6 +23,11 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   await expect(page.locator("[data-guest-scale]")).toHaveCount(5);
   await expect(page.getByRole("heading", { name: "Пять шкал личности" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Посмотреть состав и примеры" })).toHaveAttribute("href", "/pricing#price-full");
+  const example = page.locator("details summary").filter({ hasText: "Как выглядит полный разбор" });
+  await example.click();
+  await expect(page.getByRole("img", { name: "Пример страницы портрета личности" })).toBeVisible();
+  await expect(page).toHaveURL(/\/test$/);
+  await example.click();
   await page.getByRole("link", { name: "Сохранить результат" }).click();
 
   await expect(page).toHaveURL(/\/login$/);
@@ -61,6 +66,9 @@ test("passes the test, logs in and sees the saved result with a story card", asy
   await expect(offer.getByRole("button", { name: "Открыть полный разбор за 299 ₽" })).toBeInViewport();
   await expect(offer.locator(".result-offer__item")).toHaveCount(4);
   await expect(offer.locator(".result-offer__locked")).toHaveCount(0);
+  await offer.locator("details summary").filter({ hasText: "Как выглядит полный разбор" }).click();
+  await expect(offer.getByRole("img", { name: "Пример жизненной ситуации в разборе" })).toBeVisible();
+  await expect(offer.getByRole("button", { name: "Открыть полный разбор за 299 ₽" })).toBeVisible();
 
   await page.goto("/");
   await page.getByRole("link", { name: "Мой профиль" }).click();

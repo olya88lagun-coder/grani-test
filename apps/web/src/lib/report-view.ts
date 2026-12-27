@@ -1,7 +1,8 @@
 import { buildPersonalInput, fallbackSections, parseSections, type ChapterSections, type FullSections, type LifeSections, type PersonalScores, type PortraitSections } from "@grani/ai";
-import { CHAPTER_TITLES, type Library } from "@grani/content";
-import { canBuy, CHAPTER_KINDS, formatRub, MIN_FRIENDS, PRODUCT_PRICES, unlockedKinds, type ChapterKind, type Product } from "@grani/core";
+import { CHAPTER_TITLES, TRAIT_LABELS, type Library } from "@grani/content";
+import { canBuy, CHAPTER_KINDS, isBorderline, TRAITS, formatRub, MIN_FRIENDS, PRODUCT_PRICES, unlockedKinds, type ChapterKind, type Product } from "@grani/core";
 import type { ReportRecord } from "@grani/db";
+import { profileReading } from "./guest-big-five-result";
 import { friendsCounter } from "./friends-view";
 import { parseLifeReport } from "./life-report";
 import { parsePortraitReport } from "./portrait-report";
@@ -35,8 +36,9 @@ function teaser(text: string): string {
 
 export function buildReportPreview(library: Library, result: PersonalScores): readonly PreviewSection[] {
   const full = fallbackSections(buildPersonalInput(library, "full", result)) as FullSections;
+  const reading = profileReading(TRAITS.map(trait => ({ trait, label: TRAIT_LABELS[trait], score: result.scores[trait], borderline: isBorderline(result.scores[trait]) })));
   return [
-    { title: "Портрет", teaser: teaser(full.portrait) },
+    { title: "Портрет", teaser: teaser(reading.lead ?? full.portrait) },
     { title: "Сильные стороны", teaser: teaser(full.strengths[0]!) },
     { title: "Слепые зоны", teaser: teaser(full.blind_spots[0]!.text) },
     { title: "Инструкция по применению меня", teaser: teaser(`Как со мной работать: ${full.manual.work[0]!}`) },

@@ -288,3 +288,13 @@
   .page.page :global(.result-card .meter__value) { font-size: 25px; }
   .facetsPanel { padding: 18px; gap: 10px; }
 }
+
+/* Stage 4: a compact, decision-ready report offer without leaving the result. */
+.page.page :global(.result-offer__top) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px; align-items: start; }
+.page.page :global(.result-offer__buy) { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.page.page :global(.result-offer__buy .button) { width: 100%; white-space: normal; text-align: center; }
+.page.page :global(.result-offer__hero .lead) { margin-bottom: 8px; }
+@media (max-width: 899px) {
+  .page.page :global(.result-offer__top) { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .page.page :global(.result-offer__buy) { padding: 14px; }
+}
