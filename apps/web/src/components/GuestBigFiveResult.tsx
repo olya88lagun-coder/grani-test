@@ -3,6 +3,7 @@
 import { formatRub, PRODUCT_PRICES } from "@grani/core";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { BigFiveReportExamples } from "@/components/BigFiveReportExamples";
 import { GemPortrait } from "@/components/GemPortrait";
 import { reachGoal } from "@/lib/analytics";
 import { GoalOnView } from "@/components/GoalOnView";
@@ -87,21 +88,22 @@ export function GuestBigFiveResult({
       <section className={styles.offer} aria-labelledby="guest-report-title">
         <GoalOnView goal="big_five_guest_offer_view" targetId="guest-report-title" />
         <div className={styles.sectionHead}>
-          <p className={styles.eyebrow}>Полный разбор</p>
-          <h2 id="guest-report-title">От пяти шкал — к личному портрету</h2>
-          <p>Если хочешь узнать, как сочетание твоих черт проявляется в жизни, в полном разборе есть:</p>
+          <p className={styles.eyebrow}>Полный разбор · {formatRub(PRODUCT_PRICES.full)}</p>
+          <h2 id="guest-report-title">Полный разбор твоей личности</h2>
+          <p>Бесплатный результат уже твой. В полном разборе — подробный портрет, советы и жизненные ситуации на основе твоих ответов.</p>
         </div>
         <ul className={styles.offerList}>
           <li><strong>Сильные стороны</strong><span>На что опираться в привычных и новых ситуациях.</span></li>
           <li><strong>Слепые зоны</strong><span>Что может мешать и как с этим работать.</span></li>
-          <li><strong>Отношения и работа</strong><span>Как общаться, договариваться и справляться с конфликтами.</span></li>
+          <li><strong>В жизни</strong><span>Как общаться, работать, договариваться и справляться с конфликтами.</span></li>
           <li><strong>Персональный портрет</strong><span>Связь черт, примеры и практические рекомендации.</span></li>
         </ul>
+        <BigFiveReportExamples />
         <div className={styles.heroActions}>
           <Link className="button" href="/login?to=report" onClick={() => reachGoal("report_click", { place: "guest_offer" })}>Полный разбор — {formatRub(PRODUCT_PRICES.full)} <span aria-hidden="true">→</span></Link>
           <Link className="button button--ghost" href="/pricing#price-full">Посмотреть состав и примеры</Link>
         </div>
-        <p className={styles.note}>После бесплатного входа через VK ID ты вернёшься к предложению разбора. Оплата не списывается при входе.</p>
+        <p className={styles.note}>Разовая покупка, без подписки. Сначала бесплатный вход через VK ID и сохранение результата, затем оплата. При входе деньги не списываются.</p>
       </section>
 
       <div className={styles.actions}>
