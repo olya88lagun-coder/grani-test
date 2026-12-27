@@ -7,3 +7,10 @@
 }
 
 .intro .pairTitle { color: var(--gold); font-weight: 600; margin-bottom: 6px; }
+
+.title { margin: 0 0 8px; color: var(--ink); font-family: var(--font-display); font-size: 34px; line-height: 1.12; font-weight: 400; }
+@media (max-width: 640px) {
+  .title { font-size: 27px; margin-bottom: 6px; }
+  .intro { margin-bottom: 12px; }
+  .intro p { font-size: 13px; line-height: 1.5; }
+}
