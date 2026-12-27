@@ -96,7 +96,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                 </Link>
               ) : (
                 <GoalLink className="button" href="#report" goal="report_click">
-                  Получить полный разбор <span aria-hidden="true">→</span>
+                  Получить полный разбор — {formatRub(PRODUCT_PRICES.full)} <span aria-hidden="true">→</span>
                 </GoalLink>
               )}
               {SECONDARY_ACTIONS.map((action) => (
