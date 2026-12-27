@@ -66,6 +66,40 @@ function FiveTraits() {
   );
 }
 
+// Переводим читателя из материала в соответствующий индексируемый лендинг,
+// а не в анкету другого теста. Обычные статьи сохраняют основной CTA Big Five.
+function ArticleTest({ slug, tag }: { slug: string; tag?: string }) {
+  if (slug === "temperament") {
+    return (
+      <section className="card stack test-cta">
+        <h2>Какой у тебя темперамент?</h2>
+        <p>24 утверждения, около 4 минут. Результат сразу и без регистрации.</p>
+        <div className="row">
+          <Link className="button" href="/temperament">Пройти тест на темперамент <span aria-hidden="true">→</span></Link>
+        </div>
+      </section>
+    );
+  }
+  if (tag === "Отношения") {
+    return (
+      <section className="card stack test-cta">
+        <h2>Как сочетаются ваши характеры?</h2>
+        <p>Пройдите Big Five каждый за себя и сравните пять черт. Общая карта с бесплатным результатом доступна после входа обоих через VK ID.</p>
+        <div className="row">
+          <Link className="button" href="/compatibility">Тест на совместимость для двоих <span aria-hidden="true">→</span></Link>
+        </div>
+        <p><Link href="/together">Грани. Вдвоём — вопросы для разговора</Link></p>
+      </section>
+    );
+  }
+  return (
+    <>
+      <TestCta title="Узнай больше о себе" />
+      <p><Link href="/big-five-test">Как устроен тест Big Five (Большая пятёрка)</Link> · <Link href="/tests">Все тесты</Link></p>
+    </>
+  );
+}
+
 export default async function ArticlePage({ params }: Props) {
   const article = findArticle((await params).slug);
   if (!article) notFound();
@@ -111,7 +145,7 @@ export default async function ArticlePage({ params }: Props) {
         )}
         <SourceList sources={sources} />
         <FiveTraits />
-        <TestCta title="Узнай больше о себе" />
+        <ArticleTest slug={article.slug} tag={article.tag} />
         <section className="stack" aria-labelledby="more">
           <h2 id="more">Другие статьи</h2>
           <ul className="article-grid article-grid--more">
