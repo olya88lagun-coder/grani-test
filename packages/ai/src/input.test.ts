@@ -36,6 +36,8 @@ describe("inputs", () => {
     expect(input.kind).toBe("full");
     if (input.kind !== "full") return;
     expect(input.blocks.traits.openness.strengths).toContain("новое");
+    expect(input.blocks.stability).toContain("50/100");
+    expect(input.blocks.stability).not.toContain("Тебе свойственно ровное настроение");
     expect(JSON.stringify(input)).not.toMatch(/displayName|userId|resultId|female|male/);
   });
 
