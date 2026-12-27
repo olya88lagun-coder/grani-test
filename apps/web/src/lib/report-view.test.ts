@@ -21,6 +21,11 @@ const FULL = fallbackSections(buildPersonalInput(getLibrary(), "full", RESULT));
 const MONEY = fallbackSections(buildPersonalInput(getLibrary(), "chapter_money", RESULT));
 
 describe("buildReportPreview", () => {
+  test("does not preview a categorical type portrait when all five scores are near the middle", () => {
+    const preview = buildReportPreview(getLibrary(), { ...RESULT, scores: { openness: 50, conscientiousness: 50, extraversion: 50, agreeableness: 50, stability: 50 } });
+    expect(preview[0]!.teaser).toContain("разные стороны");
+    expect(preview[0]!.teaser.length).toBeLessThanOrEqual(121);
+  });
   test("shows the section titles with a short real beginning", () => {
     const preview = buildReportPreview(getLibrary(), RESULT);
 
