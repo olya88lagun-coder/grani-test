@@ -13,14 +13,14 @@ import { traitPageTitle } from "@/lib/seo-pages";
 
 import styles from "./big-five.module.css";
 
-const TITLE = "Тест Большая пятёрка (Big Five) онлайн бесплатно";
+const TITLE = "Тест личности Большая пятёрка (Big Five) онлайн бесплатно";
 const DESCRIPTION =
-  "Пройди тест личности Big Five (IPIP-50) на русском: 50 вопросов, около 10 минут. Узнай свои пять черт и тип «Граней» бесплатно, без регистрации.";
+  "Тест личности «Большая пятёрка» (Big Five, OCEAN) на русском: 50 вопросов IPIP-50, около 10 минут. Профиль пяти черт и тип «Граней» бесплатно, без регистрации.";
 const PATH = "/big-five-test";
 
 export const metadata = publicMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
 
-const FACTS = ["50 утверждений", "≈ 10 минут", "на русском"] as const;
+const FACTS = ["50 вопросов", "≈ 10 минут", "Без регистрации"] as const;
 
 const TRAIT_LINKS = [
   ["openness", "Открытость к новому"],
@@ -32,7 +32,7 @@ const TRAIT_LINKS = [
 
 const EXAMPLE_SCORES = { openness: 88, conscientiousness: 43, extraversion: 75, agreeableness: 83, stability: 68 };
 const EXAMPLE_TYPE = typeCodeOf(EXAMPLE_SCORES);
-const ACCESS_NOTE = "Тип и пять шкал доступны сразу, без регистрации. VK ID нужен только для сохранения результата в кабинете и дополнительных возможностей.";
+const ACCESS_NOTE = "Тип и пять шкал — сразу после теста. VK ID нужен для сохранения профиля в кабинете и дополнительных возможностей.";
 
 // У каждой черты свой смысл — не один абзац с подменой названия
 const TRAIT_TEXTS: Readonly<Record<(typeof TRAIT_LINKS)[number][0], string>> = {
@@ -85,7 +85,7 @@ const FAQ = [
   },
   {
     question: "Нужно ли регистрироваться?",
-    answer: ACCESS_NOTE,
+    answer: "Нет, регистрация не нужна, чтобы пройти тест и увидеть тип и пять шкал. " + ACCESS_NOTE,
   },
   {
     question: "Можно ли пройти тест «Большая пятёрка» онлайн бесплатно?",
@@ -114,7 +114,7 @@ export default function BigFiveTestPage() {
             <h1 id="big-five-title" className={styles.title}>
               Тест «Большая пятёрка» (Big Five)
             </h1>
-            <p className="lead">Узнай, как сочетаются пять черт твоей личности, и открой один из 16 типов «Граней». Бесплатный онлайн-тест на основе IPIP-50.</p>
+            <p className="lead">Пойми, как ты общаешься, принимаешь решения и реагируешь на стресс. Бесплатный тест личности на русском языке: пять черт характера и твой тип «Граней».</p>
             <ul className={styles.facts} aria-label="Кратко о тесте">
               {FACTS.map((fact) => <li key={fact}>{fact}</li>)}
             </ul>
@@ -123,15 +123,25 @@ export default function BigFiveTestPage() {
                 Пройти тест бесплатно <span aria-hidden="true">→</span>
               </Link>
               <p id="big-five-access" className={styles.accessNote}>{ACCESS_NOTE}</p>
+              <a className={styles.previewLink} href="#big-five-example">Посмотреть пример результата <span aria-hidden="true">↓</span></a>
             </div>
           </div>
-          <article className={styles.preview} aria-label="Пример результата теста">
-            <div className={styles.art}>
-              <Image src={gemAssetPath(gemAssetDir(typeCodeToDir(EXAMPLE_TYPE)))} alt="" width={170} height={170} loading="eager" />
+          <article className={styles.preview} id="big-five-example" aria-labelledby="example-title">
+            <p className={styles.example} id="example-title">Пример бесплатного результата</p>
+            <div className={styles.previewProfile}>
+              <div className={styles.art}>
+                <Image src={gemAssetPath(gemAssetDir(typeCodeToDir(EXAMPLE_TYPE)))} alt="" width={170} height={170} loading="eager" />
+              </div>
+              <div className={styles.previewCopy}>
+                <p className={styles.typeLabel}>Тип «Граней»</p>
+                <p className={styles.typeName}>{typeName(EXAMPLE_TYPE, null)}</p>
+                <p>Любопытство, открытость новому и энергия общения.</p>
+              </div>
             </div>
-            <p className={styles.example}>Пример: как выглядит профиль</p>
-            <h2>{typeName(EXAMPLE_TYPE, null)}</h2>
-            <span>Быстро загорается новыми идеями, заряжается общением и вдохновляет окружающих.</span>
+            <div className={styles.scaleHeading}>
+              <strong>Пять черт личности</strong>
+              <span>Баллы от 0 до 100</span>
+            </div>
             <div className="home-result-card__scales">
               {TRAIT_LINKS.map(([trait, label]) => (
                 <div className="home-scale" key={trait}>
@@ -145,23 +155,30 @@ export default function BigFiveTestPage() {
                 </div>
               ))}
             </div>
+            <p className={styles.scaleNote}>Пример условного профиля. Баллы показывают выраженность черт, а не сравнение с другими людьми.</p>
           </article>
         </section>
 
       </div>
       </section>
       <div className={`page page--wide ${styles.container}`}>
+        <nav className={styles.sectionNav} aria-label="На этой странице">
+          <a href="#what-you-get">Результат</a>
+          <a href="#what-shows">Пять черт</a>
+          <a href="#how-it-works">Методика</a>
+          <a href="#faq">Вопросы</a>
+        </nav>
 
         <section className={styles.resultOptions} aria-labelledby="what-you-get">
-          <h2 id="what-you-get">Что ты получишь по итогам теста</h2>
-          <p className={styles.optionsLead}>Начни с бесплатного профиля. Вход и покупка не обязательны для прохождения теста.</p>
+          <h2 id="what-you-get">Что ты узнаешь о себе</h2>
+          <p className={styles.optionsLead}>Начни с пяти черт и своего типа. Сохранение, взгляд друзей и полный разбор — дополнительные возможности, а не условия прохождения.</p>
           <div className={styles.optionsGrid}>
-            <article className={styles.option}>
+            <article className={`${styles.option} ${styles.freeOption}`}>
               <p className={styles.optionPrice}>Бесплатно · без входа</p>
               <h3>Твой профиль</h3>
               <ul>
-                <li>Тип личности из 16 типов «Граней»</li>
-                <li>Пять шкал с баллами от 0 до 100</li>
+                <li>Твой профиль по пяти чертам с баллами от 0 до 100</li>
+                <li>Один из 16 типов «Граней» и его описание</li>
                 <li>Фирменный кристалл твоего типа</li>
               </ul>
             </article>
@@ -212,7 +229,13 @@ export default function BigFiveTestPage() {
         <div className={styles.reading}><TestButton label="Узнать свои пять черт" /></div>
 
         <section className={styles.reading} aria-labelledby="how-it-works">
-          <h2 id="how-it-works">Как считается результат</h2>
+          <h2 id="how-it-works">Как проходит тест Big Five</h2>
+          <ol className={styles.steps}>
+            <li><strong>Ответь на 50 вопросов</strong><span>Оцени привычное поведение, без правильных и неправильных ответов.</span></li>
+            <li><strong>Узнай пять черт</strong><span>Результат сразу после прохождения — без входа.</span></li>
+            <li><strong>Изучи свой профиль</strong><span>При желании сохрани его через VK ID и открой дополнительные возможности.</span></li>
+          </ol>
+          <h3 className={styles.methodTitle}>Как считается результат</h3>
           <p>
             Основа теста — IPIP-50: 50 утверждений из открытого банка International Personality Item Pool. По каждой из пяти черт есть прямые и обратные утверждения, поэтому итог меньше зависит от привычки соглашаться со всем подряд. Подробнее — <Link href="/articles/ipip-50">как устроен опросник IPIP-50</Link> и <Link href="/articles/big-five">что означает модель «Большая пятёрка»</Link>.
           </p>
@@ -225,7 +248,7 @@ export default function BigFiveTestPage() {
         <section className={styles.reading} aria-labelledby="accuracy">
           <h2 id="accuracy">Насколько точен тест</h2>
           <p>
-            «Большая пятёрка» — самая изученная модель личности в психологии: её черты воспроизводятся в разных странах и довольно устойчивы у взрослых на протяжении лет. IPIP-50 — короткая открытая версия опросника, поэтому она хорошо показывает общий профиль, но не заменяет длинные методики и тем более консультацию специалиста.
+            «Большая пятёрка» — одна из наиболее изученных моделей личности в психологии: её черты воспроизводятся в разных странах и довольно устойчивы у взрослых на протяжении лет. IPIP-50 — короткая открытая версия опросника, поэтому она хорошо показывает общий профиль, но не заменяет длинные методики и тем более консультацию специалиста.
           </p>
           <p>
             Точнее всего результат, когда отвечаешь про обычное поведение за последние месяцы, а не про один удачный или трудный день. Подробнее — <Link href="/articles/naskolko-tochen-big-five">о надёжности и ограничениях Big Five</Link> и на странице <Link href="/about">о методике «Граней»</Link>.
