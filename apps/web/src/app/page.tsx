@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 const DISCOVERY_LINKS = [
-  { href: "/compatibility", title: "Совместимость", description: "Сравните ваши профили", meta: "Для пары" },
+  { href: "/compatibility", title: "Совместимость", description: "Тест для двоих по Big Five", meta: "Для пары" },
   { href: "/privyazannost", title: "Тип привязанности", description: "Как ты строишь близость", meta: "Около 5 минут" },
   { href: "/temperament", title: "Темперамент", description: "Твой ритм и реакции", meta: "Около 4 минут" },
   { href: "/together", title: "Грани. Вдвоём", description: "Вопросы и задания для двоих", meta: "3 бесплатные карточки" },
@@ -119,13 +119,22 @@ function HomeTypeGem({ code, size = 180 }: { code: HomeTypeCode; size?: number }
   return <GemPortrait dir={gemAssetDir(typeCodeToDir(code))} size={size} />;
 }
 
-// Три самые свежие статьи журнала: обложки и рубрики берутся из front matter статей
-const HOME_ARTICLES_COUNT = 3;
+// Постоянные входы в журнал по основным задачам посетителей, а не по дате публикации.
+const HOME_GUIDES = [
+  { slug: "test-sovmestimosti-dlya-dvoikh", heading: "Тест на совместимость для двоих" },
+  { slug: "mbti-i-socionika", heading: "Big Five, MBTI и соционика" },
+  { slug: "kak-menya-vidyat", heading: "Как меня видят другие" },
+] as const;
 
 function homeArticles() {
-  return getArticles()
-    .slice(0, HOME_ARTICLES_COUNT)
-    .map((article) => ({ ...articleCard(article), heading: article.title.split(":")[0]! }));
+  const articles = getArticles();
+  const curated = HOME_GUIDES.flatMap((guide) => {
+    const article = articles.find(({ slug }) => slug === guide.slug);
+    return article ? [{ ...articleCard(article), heading: guide.heading }] : [];
+  });
+  // Если материал снят с публикации, заполняем освободившееся место свежей статьёй.
+  const rest = articles.filter((article) => !curated.some(({ slug }) => slug === article.slug));
+  return [...curated, ...rest.map((article) => ({ ...articleCard(article), heading: article.title }))].slice(0, HOME_GUIDES.length);
 }
 
 const SHORT_TEST_CARDS = [
@@ -518,7 +527,7 @@ export default function HomePage() {
         <div className="home-section__copy">
           <p className="home-kicker">Статьи</p>
           <h2 id="articles-title">Понимать себя и других — проще</h2>
-          <p>Полезные материалы о личности, отношениях и психологии — простыми словами и с научной основой.</p>
+          <p>С чего начать: как сравнить характеры в паре, чем отличаются модели личности и почему взгляд друзей не всегда совпадает с самооценкой. Если интересно, <Link className={styles.methodLink} href="/articles/ipip-50">как устроен опросник IPIP-50</Link>, об этом тоже есть материал.</p>
           <Link className="button" href="/articles">
             Все статьи <span aria-hidden="true">→</span>
           </Link>
