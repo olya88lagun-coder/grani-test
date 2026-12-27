@@ -2,6 +2,7 @@ import { getLibrary } from "@grani/content/data";
 import { formatRub, PRODUCT_PRICES, unlockedKinds } from "@grani/core";
 import { listOwnedProducts, listReports, type ResultRecord } from "@grani/db";
 import Link from "next/link";
+import { BigFiveReportExamples } from "@/components/BigFiveReportExamples";
 import { BuyButton } from "@/components/BuyButton";
 import { GoalOnView } from "@/components/GoalOnView";
 import { buildReportPreview } from "@/lib/report-view";
@@ -32,24 +33,27 @@ export async function ReportOffer({ result }: { result: ResultRecord }) {
   return (
     <section data-band="night" id="report" className="card stack result-block result-block--report result-block--offer result-offer" aria-labelledby="report-title">
       <GoalOnView goal="big_five_offer_view" targetId="report-buy" />
+      <div className="result-offer__top">
       <div className="result-offer__hero">
         <p className="eyebrow">Полный разбор · <span className="result-offer__price">{price}</span></p>
-        <h2 id="report-title">Разверни свой результат в личный портрет</h2>
+        <h2 id="report-title">Полный разбор твоей личности</h2>
         <p className="lead">
-          Тип и шкалы показывают основу. Полный разбор превращает их в понятную инструкцию: сильные стороны, слепые зоны и что с ними делать, как
-          с тобой работать, спорить и договариваться.
+          Пойми, как твои черты проявляются в жизни: на работе, в общении и в сложных разговорах. Получи персональные рекомендации по своему результату.
         </p>
+        <p className="result-offer__note">Бесплатные шкалы уже доступны. Разбор добавит подробный портрет, практические советы и жизненные ситуации.</p>
       </div>
       <div className="result-offer__buy" id="report-buy">
         <BuyButton product="full" targetId={result.id} label={`Открыть полный разбор за ${price}`} />
-        <p className="result-offer__note">Разовая оплата, без подписки. Разбор появится на сайте через пару минут после оплаты.</p>
+        <p className="result-offer__note">Разовая покупка · без подписки. После оплаты разбор будет доступен в твоём профиле. Обычно готовится пару минут.</p>
         <p className="result-offer__legal">
           Нажимая кнопку, вы принимаете условия <Link href="/offer">оферты</Link> и подтверждаете, что вам есть 18 лет.
         </p>
       </div>
+      </div>
+      <BigFiveReportExamples />
       <div className="result-offer__contents">
         <h3>Что внутри разбора</h3>
-        <p className="result-offer__note">Ниже — короткие примеры по твоему типу.</p>
+        <p className="result-offer__note">Ниже — короткие примеры на основе твоих ответов; полный текст может отличаться.</p>
         <ul className="result-offer__preview" aria-label="Что внутри разбора">
           {personalSections.map((section) => (
             <li key={section.title} className="result-offer__item">
@@ -58,7 +62,7 @@ export async function ReportOffer({ result }: { result: ResultRecord }) {
             </li>
           ))}
         </ul>
-        {friends && <p className="result-offer__note"><strong>Отдельно, без доплаты:</strong> «{friends.title}». {friends.teaser}</p>}
+        {friends && <p className="result-offer__note"><strong>Без доплаты после ответов друзей:</strong> «{friends.title}». {friends.teaser}</p>}
         <div className="result-offer__links">
           <Link href="/pricing#price-full">Посмотреть состав и примеры</Link>
           <Link href="#report-buy">Вернуться к оплате</Link>
