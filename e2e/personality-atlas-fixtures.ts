@@ -5,11 +5,12 @@ import {PRODUCT_PRICES,scoreItems,stabilityOf,typeCodeOf,type Answer} from "../p
 import {createDb,createResult,purchases,saveReport,upsertUserFromIdentity} from "../packages/db/src/index";
 import {signSession} from "../apps/web/src/server/auth/tokens";
 import {LEGAL_VERSIONS} from "../apps/web/src/lib/legal";
-export async function seedAtlasFixtures(options:{namespace?:string}={}){
+export async function seedAtlasFixtures(options:{namespace?:string;includeBorderline?:boolean}={}){
  const url=process.env.ATLAS_QA_DATABASE_URL,secret=process.env.ATLAS_QA_SESSION_SECRET;
  if(!url||!secret||new URL(url).hostname!=="127.0.0.1"||new URL(url).port!=="5445")throw Error("Use dedicated atlas QA database on 127.0.0.1:5445 only");
  const db=createDb(url,{maxConnections:1});const library=parseLibrary(JSON.parse(readFileSync(new URL("../packages/content/src/generated/library.json",import.meta.url),"utf8")));
  const profiles=[{name:"София · условный QA-профиль",paid:true,ready:true,scores:{openness:85,conscientiousness:90,extraversion:25,agreeableness:35,stability:65}},{name:"Другой владелец · QA",paid:true,ready:true,scores:{openness:20,conscientiousness:20,extraversion:80,agreeableness:80,stability:30}},{name:"Без покупки · QA",paid:false,ready:false,scores:{openness:85,conscientiousness:90,extraversion:25,agreeableness:35,stability:65}},{name:"Разбор готовится · QA",paid:true,ready:false,scores:{openness:85,conscientiousness:90,extraversion:25,agreeableness:35,stability:65}}];
+ if(options.includeBorderline)profiles.push({name:"Пограничный профиль · QA",paid:true,ready:true,scores:{openness:50,conscientiousness:50,extraversion:50,agreeableness:50,stability:50}});
  const fixtures=[];
  try{for(const p of profiles){const seen:Record<string,number>={};const answers=Object.fromEntries(SELF_ITEMS.map(item=>{const sum=10+p.scores[item.trait]/2.5,index=seen[item.trait]??0;seen[item.trait]=index+1;const value=Math.floor(sum/10)+(index<sum%10?1:0);return[item.id,(item.reversed?6-value:value) as Answer]}));const scores=scoreItems(SELF_ITEMS,answers);
  if(JSON.stringify(scores)!==JSON.stringify(p.scores))throw Error("Unexpected fixture scores");
