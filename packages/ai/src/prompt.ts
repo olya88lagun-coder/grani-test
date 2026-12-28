@@ -1,5 +1,6 @@
 import type { ExtraKind, ReportKind } from "@grani/core";
 import { modelPersonalFacts, type ReportInput } from "./input";
+import { editorialFocus } from "./editorial-guidance";
 import { profileEvidence } from "./profile-evidence";
 
 export type Prompt = { system: string; user: string };
@@ -28,18 +29,7 @@ function chapterShape(title: string): string {
 
 // У карточек «В жизни» нет единого запроса: промпты частей строит chapter-cards.ts
 const SHAPES: Readonly<Record<Exclude<ReportKind, ExtraKind>, string>> = {
-  full: [
-    '{"portrait": "связный текст о сочетании черт, 600–1800 знаков",',
-    ' "strengths": ["4–5 сильных сторон, по 1–2 предложения"],',
-    ' "blind_spots": [{"text": "слепая зона, 1–2 предложения", "tip": "что с этим делать, 1 предложение"}, {"text": "…", "tip": "…"}, {"text": "…", "tip": "…"}],',
-    ' "manual": {"work": ["3–4 пункта «как со мной работать»"], "fight": ["3–4 пункта «как со мной ссориться»"], "annoys": ["3–4 пункта «что меня бесит»"]}}',
-    // Модель копирует число элементов из примера, поэтому количество названо отдельным правилом
-    "Количество пунктов соблюдай строго: strengths — 4–5, blind_spots — 3–4 объекта, work, fight и annoys — по 3–4 пункта. Если прямых блоков мало, раскрой разные стороны черт из данных, не выдумывая новых фактов.",
-    "Портрет должен связывать как минимум две черты и показывать, как они дополняют или ограничивают друг друга. Не переписывай описание типа или список баллов. Для каждой слепой зоны предложи отдельное, выполнимое действие в конкретной ситуации; не повторяй один совет в разных пунктах.",
-    "Согласуй портрет, сильные стороны и слепые зоны: если одна черта поддерживает завершение дел, опиши риск незавершения условно и объясни, в каких обстоятельствах возникает конфликт с другой чертой. Не утверждай одновременно противоположное как факт.",
-    "В каждом совете назови триггер и наблюдаемое действие: например, при смене плана сравни два варианта по сроку и риску. Не повторяй одну рекомендацию разными словами. Не предполагай, что у читателя есть партнёр, команда или должность.",
-    "Пункты manual адресованы другому человеку от лица читателя: work и fight — «Дай мне время», «Спроси меня…», «Если я замолкаю, предложи…»; annoys — «Мне трудно, когда…». Не инструктируй самого читателя. Не используй «я мог», «я готов», «ты склонен» и другие родовые формы.",
-  ].join("\n"),
+  full: '{"tips":[]}',
   friends: '{"text": "600–1500 знаков: как друзья видят человека по сравнению с его самооценкой, где взгляды совпадают и где расходятся, с бережной интерпретацией"}',
   chapter_money: chapterShape("Деньги"),
   chapter_conflict: chapterShape("Конфликты"),
@@ -55,15 +45,15 @@ const SHAPES: Readonly<Record<Exclude<ReportKind, ExtraKind>, string>> = {
 };
 
 export function buildPrompt(input: ReportInput): Prompt {
+  if (input.kind === "full") return {
+    system: ["Ты — редактор сервиса самопознания «Грани». Пиши по-русски, на «ты». не добавляй фактов: интерпретации, опоры и возможные риски уже формирует код.", ...COMMON_RULES.slice(2), "Для каждого из четырёх focus предложи выполнимое действие в конкретной ситуации, 40–260 знаков: триггер, один конкретный шаг и наблюдаемый результат. Сохраняй смысл experiment, но уточни его для указанного балла. Не пиши портрет, оценки, сильные стороны, риски или биографию. Не повторяй советы. При среднем балле предложи сравнить варианты.", 'Верни JSON {"tips":[{"trait":"id черты из focus","action":"конкретное действие"}]}. Ровно 4 объекта в порядке focus; без других ключей.'].join("\n\n"),
+    user: JSON.stringify({kind:input.kind,facts:modelPersonalFacts(input.facts),evidence:profileEvidence(input.facts),focus:editorialFocus(input.facts)}),
+  };
   const voice = input.kind === "pair" ? PAIR : PERSONAL;
-  const rules = input.kind === "full" ? [
-    "Ты — редактор сервиса самопознания «Грани». На входе факты и проверенные ориентиры evidence по пяти шкалам.",
-    "Пиши на основе evidence; не добавляй фактов, которых нет. Не превращай наблюдение в доказанную способность и не выдумывай биографию. В strengths при неопределённости опиши, что стоит проверить на практике, а не гарантированную сильную сторону. В blind_spots при неопределённости используй условный сценарий. В manual при неопределённости предложи способ выяснить предпочтение.",
-    ...COMMON_RULES.slice(2),
-  ] : COMMON_RULES;
+  const rules = COMMON_RULES;
   return {
     system: [...rules, voice, `Схема ответа:\n${SHAPES[input.kind]}`].join("\n\n"),
     // Во входе только баллы, уровни, название типа и блоки — имён и идентификаторов в нём нет
-    user: JSON.stringify(input.kind === "pair" ? input : input.kind === "full" ? { kind: input.kind, facts: modelPersonalFacts(input.facts), evidence: profileEvidence(input.facts) } : { ...input, facts: modelPersonalFacts(input.facts) }),
+    user: JSON.stringify(input.kind === "pair" ? input : { ...input, facts: modelPersonalFacts(input.facts) }),
   };
 }
