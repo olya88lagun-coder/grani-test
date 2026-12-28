@@ -1,7 +1,8 @@
 import { createYandexCompatibleWriter, createGigaChatWriter, QA_CHALLENGER, repeatsAny, parseSections, buildPersonalInput, generateReport, generatePortrait, generateLifeCards, type GenerateLog, type ReportWriter } from "@grani/ai";
 import { getLibrary } from "@grani/content/data";
 import { stabilityOf, typeCodeOf, type TraitScores } from "@grani/core";
-import { createWriter } from "./ai";
+import { createWriter, createPaidWriter } from "./ai";
+import { runProducts } from "./qa-products";
 import { readWorkerEnv } from "./env";
 
 // This command is independent of the queue and DB. Never use real users or scores here.
@@ -98,6 +99,11 @@ async function run(model: string, offline: boolean, env: ReturnType<typeof readW
 async function main(){
   const offline=process.argv.includes("--offline");
   const env=offline?null:readWorkerEnv();
+  if(process.argv.includes("--products")) {
+    if(!await runProducts(env)) process.exitCode=1;
+    return;
+  }
+  if(env) emit({event:"active_paid_model",model:createPaidWriter(env.ai,fetch)?.name??createWriter(env.ai,fetch)?.name??"none",reserve:createWriter(env.ai,fetch)?.name??"none"});
   const comparing=!offline&&process.argv.includes("--compare");
   const baseline=await run("baseline",offline,env);
   if(comparing){
