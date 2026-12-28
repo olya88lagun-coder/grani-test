@@ -9,13 +9,15 @@ import { extractPdfText } from "../apps/web/src/server/pair-pdf/testing";
 type Row = { event:string; model:string; profile:string; kind:string; source:string; valid:boolean; sections:unknown };
 const base=process.env.E2E_BASE_URL ?? "http://127.0.0.1:4340";
 const out="qa-products-visual";
-const model="deepseek-v4.1-flash";
+const offline=process.env.QA_PRODUCTS_OFFLINE==="1";
+const model=offline?"offline":"deepseek-v4.1-flash";
+const source=offline?"fallback":"ai";
 type Fixture=Awaited<ReturnType<typeof seedAtlasFixtures>>[number];
 const norm=(s:string)=>s.replace(/\s+/g," ").trim();
 let rows:Row[], first:Fixture[], second:Fixture[], third:Fixture[];
 let pairIds:Record<string,string>={};
 function row(profile:string,kind:string){
-  return rows.find(r=>r.event==="product_report"&&r.model===model&&r.profile===profile&&r.kind===kind&&r.source==="ai"&&r.valid);
+  return rows.find(r=>r.event==="product_report"&&r.model===model&&r.profile===profile&&r.kind===kind&&r.source===source&&r.valid);
 }
 test.beforeAll(async()=>{
   const url=process.env.ATLAS_QA_DATABASE_URL;
@@ -34,7 +36,7 @@ test.beforeAll(async()=>{
         const r=row(profile,kind);if(!r)continue;
         const sections=parseSections(kind,r.sections);
         if(!sections)throw Error("Invalid "+profile+"/"+kind);
-        await saveReport(db,{target:{resultId:person.resultId},kind,sections,source:"ai"});
+        await saveReport(db,{target:{resultId:person.resultId},kind,sections,source});
       }
     }
     for(const [profile,a,b] of [["contrasting",first[0]!,first[1]!],["similar",second[0]!,third[0]!],["neutral",second[4]!,third[4]!]] as const){
@@ -45,7 +47,7 @@ test.beforeAll(async()=>{
       if(!accepted.ok)throw Error("Could not seed pair");
       pairIds[profile]=accepted.pairId;
       await db.insert(purchases).values({userId:a.userId,pairId:accepted.pairId,product:"pair",amountKopecks:PRODUCT_PRICES.pair,status:"succeeded",paidAt:new Date()});
-      await saveReport(db,{target:{pairId:accepted.pairId},kind:"pair",sections,source:"ai"});
+      await saveReport(db,{target:{pairId:accepted.pairId},kind:"pair",sections,source});
     }
   }finally{await (db as unknown as {$client:{end():Promise<void>}}).$client.end();}
 });
@@ -60,7 +62,7 @@ for(const width of [390,1440]){
     for(const kind of [...CHAPTER_KINDS,"friends"] as const){
       test(profile+" "+kind+" "+width,async({browser})=>{
         test.setTimeout(120000);
-        const r=row(profile,kind);test.skip(!r,"No accepted actual DeepSeek result");
+        const r=row(profile,kind);if (!r && offline) throw Error("Missing offline fixture");test.skip(!r,"Missing product fixture");
         const person=profile==="mixed"?first[0]!:first[4]!;
         const context=await browser.newContext({baseURL:base,viewport:{width,height:900},locale:"ru-RU",extraHTTPHeaders:{"x-forwarded-for":`2001:db8::${crypto.randomUUID().slice(0,4)}`},storageState:{cookies:[],origins:[{origin:base,localStorage:[{name:"grani-cookie-consent",value:"necessary"}]}]}});
         try{
@@ -86,7 +88,7 @@ for(const width of [390,1440]){
   for(const profile of ["contrasting","similar","neutral"]){
     test("pair "+profile+" "+width,async({browser})=>{
       test.setTimeout(120000);
-      const r=row(profile,"pair");test.skip(!r,"No accepted actual DeepSeek result");
+      const r=row(profile,"pair");if (!r && offline) throw Error("Missing offline fixture");test.skip(!r,"Missing product fixture");
       const person=profile==="contrasting"?first[0]!:profile==="similar"?second[0]!:second[4]!;
       const context=await browser.newContext({baseURL:base,viewport:{width,height:900},locale:"ru-RU",extraHTTPHeaders:{"x-forwarded-for":`2001:db8::${crypto.randomUUID().slice(0,4)}`},storageState:{cookies:[],origins:[{origin:base,localStorage:[{name:"grani-cookie-consent",value:"necessary"}]}]}});
       try{

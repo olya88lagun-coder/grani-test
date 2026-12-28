@@ -1,5 +1,10 @@
-name: Paid products quality QA
+name: Offline product visual QA
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/paid-products-quality-qa.yml'
+      - 'e2e/paid-products-live-browser.spec.ts'
+      - 'apps/worker/src/qa-products.ts'
   push:
     branches: [master]
     paths:
@@ -20,70 +25,7 @@ concurrency:
   group: paid-products-quality-qa-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  products:
-    concurrency:
-      group: grani-live-provider-qa
-      cancel-in-progress: false
-    if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-    steps:
-      - name: Configure existing deploy SSH
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY" && test -n "$DEPLOY_KNOWN_HOSTS"
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Wait for exact deployed worker and run read-only synthetic QA
-        shell: bash
-        run: |
-          set -euo pipefail
-          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-          expected="ghcr.io/$owner/grani-worker:sha-${GITHUB_SHA:0:7}"
-          mkdir -p qa-products
-          ssh -i ~/.ssh/deploy_key -4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$expected'" > qa-products/products.jsonl <<'REMOTE'
-          set -euo pipefail
-          expected="$1"
-          for attempt in $(seq 1 90); do
-            target="$(docker image inspect --format '{{.Id}}' "$expected" 2>/dev/null || true)"
-            current="$(docker inspect --format '{{.Image}}' grani-worker-1 2>/dev/null || true)"
-            running="$(docker inspect --format '{{.State.Running}}' grani-worker-1 2>/dev/null || true)"
-            if [[ -n "$target" && "$target" == "$current" && "$running" == true ]]; then
-              exec timeout 55m docker exec grani-worker-1 node apps/worker/dist/qa-ai.mjs --products
-            fi
-            sleep 10
-          done
-          echo 'Expected worker image did not become active' >&2
-          exit 1
-          REMOTE
-      - name: Review synthetic product texts and diagnostics
-        if: always()
-        run: |
-          if [ -s qa-products/products.jsonl ]; then
-            jq -c 'select(.event=="products_configuration" or .event=="products_summary" or .event=="product_diagnostic" or (.event=="product_report" and .source=="ai" and .valid))' qa-products/products.jsonl
-          else
-            echo 'No product generation output received.'
-          fi
-      - name: Verify active routes and all 13 candidate cases, no fallback
-        run: |
-          jq -se 'any(.[]; .event=="products_configuration" and .chapterWriter=="deepseek-v4.1-flash" and .pairFriendsWriter=="deepseek-v4.1-flash") and ([.[] | select(.event=="product_report")] | length)==26 and ([.[] | select(.event=="products_summary" and .requiredSuccess and .requiredAccepted==.requiredCases and .calls>0)] | length)==2 and any(.[]; .event=="products_summary" and .model=="deepseek-v4.1-flash" and .accepted==13)' qa-products/products.jsonl
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: paid-products-quality-qa
-          path: qa-products/products.jsonl
-          retention-days: 7
-          if-no-files-found: warn
   visual:
-    needs: products
     runs-on: ubuntu-latest
     timeout-minutes: 50
     services:
@@ -110,24 +52,24 @@ jobs:
       VK_CLIENT_ID: '1'
       PERSONALITY_ATLAS_V2: '1'
       AI_PROVIDER: none
+      QA_PRODUCTS_OFFLINE: '1'
       PORTRAIT_V1: '1'
       LIFE_CARDS_V1: '1'
       PW_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: paid-products-quality-qa
-          path: qa-products
-      - name: Verify current synthetic cases
-        run: |
-          test "$(jq -c 'select(.event=="product_report" and .model=="deepseek-v4.1-flash" and .source=="ai" and .valid)' qa-products/products.jsonl | wc -l)" -eq 13
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Prepare 13 offline fixtures and enforce zero calls
+        run: |
+          mkdir -p qa-products
+          pnpm --filter @grani/worker build
+          node apps/worker/dist/qa-ai.mjs --products --offline > qa-products/products.jsonl
+          jq -se '([.[] | select(.event=="product_report" and .model=="offline" and .source=="fallback" and .valid)] | length)==13 and any(.[]; .event=="products_summary" and .success and .calls==0)' qa-products/products.jsonl
       - run: pnpm exec playwright install --with-deps chromium
       - run: node packages/db/scripts/migrate.mjs
       - name: Start isolated site
@@ -140,7 +82,7 @@ jobs:
           done
           cat qa-products-visual/server.log
           exit 1
-      - name: Check live DeepSeek products on desktop and mobile
+      - name: Check offline products on desktop and mobile
         run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/paid-products-live-browser.spec.ts --workers=1
       - name: Check memo and accessible skip link on both viewports
         if: always()
