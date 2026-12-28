@@ -7,10 +7,10 @@ import {
   hasAccessPeriod,
   markPurchaseCanceled,
   reserveSpacePurchase,
-  setReceiptEmail,
   type GrantOutcome,
   type PurchaseStatus,
 } from "@grani/db";
+import { matchesPurchase } from "./payments/gateway";
 import { normalizeReceiptEmail, syncPayment, type PaymentsDeps } from "./payments-service";
 
 // Попадает в чек «Мой налог» — название услуги
@@ -41,21 +41,22 @@ export async function startTogetherPurchase(deps: PaymentsDeps, p: { userId: str
   if (reserved.kind === "busy") return { ok: false, error: "busy" };
   const { purchase } = reserved;
   if (reserved.kind === "reused" && purchase.confirmationUrl) {
-    if (purchase.receiptEmail !== email) await setReceiptEmail(deps.db, purchase.id, email);
+    if (purchase.receiptEmail !== email) return { ok: false, error: "busy" };
     return { ok: true, url: purchase.confirmationUrl, purchaseId: purchase.id };
   }
-  return createGatewayPayment(deps, purchase.id, purchase.amountKopecks);
+  return createGatewayPayment(deps, purchase.id, purchase.amountKopecks, email);
 }
 
-async function createGatewayPayment(deps: PaymentsDeps, purchaseId: string, amountKopecks: number): Promise<StartTogetherOutcome> {
+async function createGatewayPayment(deps: PaymentsDeps, purchaseId: string, amountKopecks: number, receiptEmail: string): Promise<StartTogetherOutcome> {
   try {
     const payment = await deps.gateway.createPayment({
       purchaseId,
       amountKopecks,
+      receiptEmail,
       description: TOGETHER_DESCRIPTION,
       returnUrl: new URL(`/together?purchase=${purchaseId}`, deps.appUrl).toString(),
     });
-    if (!payment.confirmationUrl) throw new Error("payment has no confirmation url");
+    if (!matchesPurchase(deps.gateway, payment, purchaseId, amountKopecks) || !payment.confirmationUrl) throw new Error("Unexpected checkout");
     await attachPayment(deps.db, purchaseId, { paymentId: payment.id, confirmationUrl: payment.confirmationUrl });
     return { ok: true, url: payment.confirmationUrl, purchaseId };
   } catch (error) {

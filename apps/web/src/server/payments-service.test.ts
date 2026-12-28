@@ -90,11 +90,13 @@ describe("startPurchase", () => {
     }
   });
 
-  test("a reused unfinished purchase takes the new receipt email", async () => {
+  test("a changed email never reuses an existing payment or replaces its address", async () => {
     const first = await startPurchase(deps, { userId: anna.userId, product: "full", targetId: anna.resultId, email: EMAIL });
-    await startPurchase(deps, { userId: anna.userId, product: "full", targetId: anna.resultId, email: "other@example.ru" });
+    const second = await startPurchase(deps, { userId: anna.userId, product: "full", targetId: anna.resultId, email: "other@example.ru" });
+    expect(second.ok).toBe(false);
+    expect(store.size).toBe(1);
     const payment = store.get(paymentOf(first.ok ? first.url : ""))!;
-    expect(await getPurchase(db, payment.purchaseId!)).toMatchObject({ receiptEmail: "other@example.ru" });
+    expect(await getPurchase(db, payment.purchaseId!)).toMatchObject({ receiptEmail: EMAIL });
   });
 
   test("the owner gets the report for free: no payment, no email, generation starts at once", async () => {
@@ -185,6 +187,20 @@ describe("syncPayment", () => {
     expect((await syncPayment(deps, paymentId))?.status).toBe("pending");
     expect(enqueue).not.toHaveBeenCalled();
     expect(await syncPayment(deps, "unknown")).toBeNull();
+  });
+
+  test("mismatched provider replies never grant access", async () => {
+    const spy = vi.spyOn(gateway, "createPayment");
+    const outcome = await startPurchase(deps, { userId: anna.userId, product: "full", targetId: anna.resultId, email: EMAIL });
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ receiptEmail: EMAIL }));
+    const id = paymentOf(outcome.ok ? outcome.url : "");
+    const valid = { ...store.get(id)!, status: "succeeded" as const, paid: true };
+    for (const change of [{ test: false }, { test: null }, { currency: "USD" }, { currency: null }, { id: "foreign" }, { paid: false }, { purchaseId: "other" }]) {
+      store.set(id, { ...valid, ...change });
+      expect((await syncPayment(deps, id))?.status).toBe("pending");
+    }
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(remind).not.toHaveBeenCalled();
   });
 
   test("a canceled payment cancels the purchase", async () => {

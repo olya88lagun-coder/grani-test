@@ -68,13 +68,13 @@ test("a bank decline reported by YooKassa cancels the order without a purchase e
   const paymentId = "declined-test-payment";
   await attachPayment(db, purchase.id, { paymentId, confirmationUrl: "https://provider.test" });
   const fetchFn = vi.fn(async () => Response.json({
-    id: paymentId, status: "canceled", paid: false, test: true,
+    id: paymentId, status: "canceled", paid: false, test: true, recipient: { account_id: "1" },
     amount: { value: "299.00", currency: "RUB" },
     metadata: { purchase_id: purchase.id },
     cancellation_details: { party: "payment_network", reason: "insufficient_funds" },
   }));
   const deps = {
-    db, gateway: createYooKassaGateway({ shopId: "1", secretKey: "fixture", fetchFn }),
+    db, gateway: createYooKassaGateway({ shopId: "1", secretKey: "test_fixture", fetchFn }),
     appUrl: "http://localhost:3000", now: () => NOW,
     enqueueGenerate: vi.fn(), remindReceipts: vi.fn(), isOwner: async () => false,
   };

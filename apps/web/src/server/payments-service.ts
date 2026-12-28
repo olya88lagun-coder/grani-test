@@ -18,13 +18,12 @@ import {
   listReports,
   markPurchaseCanceled,
   markPurchaseSucceeded,
-  setReceiptEmail,
   type Database,
   type PurchaseRecord,
   type OwnedTarget,
   type PurchaseStatus,
 } from "@grani/db";
-import type { PaymentGateway } from "./payments/gateway";
+import { matchesPurchase, type PaymentGateway } from "./payments/gateway";
 import { healTogetherAccess } from "./together-payments";
 
 export type PaymentsDeps = {
@@ -174,7 +173,8 @@ export async function startPurchase(
   // Партнёр уже оплачивает разбор пары: второй оплаты не открываем
   if (open && open.userId !== p.userId) return { ok: false, error: "partner_paying" };
   if (open?.confirmationUrl) {
-    if (open.receiptEmail !== email) await setReceiptEmail(deps.db, open.id, email);
+    // Адрес уже закреплён за этим платежом в ЮKassa.
+    if (open.receiptEmail !== email) return { ok: false, error: "payment_failed" };
     return { ok: true, url: open.confirmationUrl };
   }
 
@@ -183,10 +183,11 @@ export async function startPurchase(
     const payment = await deps.gateway.createPayment({
       purchaseId: purchase.id,
       amountKopecks: purchase.amountKopecks,
+      receiptEmail: email,
       description: PRODUCT_DESCRIPTIONS[product],
       returnUrl: new URL(`/purchases/${purchase.id}`, deps.appUrl).toString(),
     });
-    if (!payment.confirmationUrl) throw new Error("payment has no confirmation url");
+    if (!matchesPurchase(deps.gateway, payment, purchase.id, purchase.amountKopecks) || !payment.confirmationUrl) throw new Error("Unexpected checkout");
     await attachPayment(deps.db, purchase.id, { paymentId: payment.id, confirmationUrl: payment.confirmationUrl });
     return { ok: true, url: payment.confirmationUrl };
   } catch (error) {
@@ -207,7 +208,7 @@ export async function syncPayment(deps: PaymentsDeps, paymentId: string): Promis
   }
   const payment = await deps.gateway.getPayment(paymentId);
   if (!payment) return purchase;
-  if (payment.purchaseId !== purchase.id || payment.amountKopecks !== purchase.amountKopecks) {
+  if (payment.id !== paymentId || !matchesPurchase(deps.gateway, payment, purchase.id, purchase.amountKopecks)) {
     console.warn("payment does not match the purchase", { purchaseId: purchase.id, paymentId });
     return purchase;
   }

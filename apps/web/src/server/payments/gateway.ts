@@ -6,15 +6,23 @@ export type GatewayPayment = {
   amountKopecks: number;
   purchaseId: string | null;
   confirmationUrl: string | null;
-  // Только для аналитики; отсутствие сведений не считается реальным платежом.
+  // Без подтверждения валюты и режима выдавать доступ нельзя.
   test?: boolean | null;
   currency?: string | null;
 };
-export type CreatePaymentInput = { purchaseId: string; amountKopecks: number; description: string; returnUrl: string };
+export type CreatePaymentInput = { receiptEmail?: string; purchaseId: string; amountKopecks: number; description: string; returnUrl: string };
 export type PaymentGateway = {
+  readonly testMode?: boolean;
   createPayment(input: CreatePaymentInput): Promise<GatewayPayment>;
   getPayment(paymentId: string): Promise<GatewayPayment | null>;
 };
+
+export function matchesPurchase(gateway: PaymentGateway, payment: GatewayPayment, purchaseId: string, amountKopecks: number) {
+  return payment.purchaseId === purchaseId && payment.amountKopecks === amountKopecks
+    && Number.isSafeInteger(amountKopecks) && amountKopecks > 0
+    && payment.currency === "RUB" && payment.test === (gateway.testMode === true)
+    && (gateway.testMode === true || !payment.id.startsWith("fake-"));
+}
 
 const KOPECKS = 100;
 
