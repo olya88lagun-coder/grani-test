@@ -1,7 +1,7 @@
 import { getLibrary } from "@grani/content/data";
 import { describe, expect, test, vi } from "vitest";
 import { generatePortrait } from "./generate-portrait";
-import { portraitStubWriter, SAMPLE_SCORES, samplePortrait } from "./testing";
+import { portraitStubWriter, SAMPLE_SCORES, samplePortraitAdvice } from "./testing";
 
 const CTX = { library: getLibrary(), result: SAMPLE_SCORES };
 
@@ -34,7 +34,7 @@ describe("generatePortrait", () => {
 
     await generatePortrait(stub, CTX);
 
-    expect((JSON.parse(stub.calls[1]!.user) as { fix?: string }).fix).toContain("headline");
+    expect((JSON.parse(stub.calls[1]!.user) as { fix?: string }).fix).toContain("blocks");
   });
 
   test("gives up with null after five rejected attempts", async () => {
@@ -44,14 +44,15 @@ describe("generatePortrait", () => {
     expect(stub.calls).toHaveLength(5);
   });
 
-  test("the last attempt forgives a gendered form and says so in the log", async () => {
+  test("never accepts gendered personal advice on the final attempt", async () => {
     const log = vi.fn();
-    const gendered = JSON.stringify({ ...samplePortrait(), headline: "Ты открыт новому и умеешь доводить начатое до конца, если рядом есть понятный срок" });
+    const advice = samplePortraitAdvice();
+    const gendered = JSON.stringify({blocks: advice.blocks.map((b,i)=>i===0?{...b,action:"Запиши один пример, когда ты открыт новому, и проверь, какое решение выбрать."}:b)});
     const stub = portraitStubWriter([gendered, gendered, gendered, gendered, gendered]);
 
     const result = await generatePortrait(stub, CTX, { log });
 
-    expect(result?.attempts).toBe(5);
-    expect(log).toHaveBeenCalledWith("chapter part accepted with remarks", expect.objectContaining({ kind: "portrait", attempt: 5, forgiven: expect.arrayContaining(["gendered"]) }));
+    expect(result).toBeNull();
+    expect(log).toHaveBeenCalledWith("chapter part rejected", expect.objectContaining({ kind: "portrait", attempt: 5, reason: "style" }));
   });
 });

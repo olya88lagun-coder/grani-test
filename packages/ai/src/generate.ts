@@ -1,4 +1,5 @@
 import type { ReportKind } from "@grani/core";
+import { validateFullAdvice } from "./full-advice";
 import { fallbackSections } from "./fallback";
 import type { ReportInput } from "./input";
 import { buildPrompt, type Prompt } from "./prompt";
@@ -44,13 +45,14 @@ export async function generateReport(
     let reason: string;
     try {
       const raw = await completeWithTimeout(writer, correction ? { ...prompt, system: `${prompt.system}\n\n${correction}` } : prompt, options.timeoutMs ?? GENERATION_TIMEOUT_MS);
-      const checked = validateModelOutput(input.kind, raw);
+      const checked = input.kind === "full" ? validateFullAdvice(raw, input.facts) : validateModelOutput(input.kind, raw);
       if (checked.ok) return { sections: checked.sections, source: "ai", attempts: attempt };
       reason = checked.reason;
       // Повторяем запрос с безопасной подсказкой, не передавая отклонённый текст модели.
       correction = {
         not_json: "Предыдущий ответ не удалось прочитать. Верни только один валидный JSON-объект без Markdown.",
         schema: "Предыдущий ответ не соответствует схеме. Проверь все обязательные ключи, количество элементов, длину полей и отсутствие лишних ключей.",
+        style: "Предыдущие советы слишком общие, повторяются или содержат утверждения о человеке. Назови конкретный шаг, критерий или число, сохраняя порядок focus.",
         stop_words: "Предыдущий ответ нарушил ограничения содержания. Перепиши его без запрещённых тем, опираясь на черты и практические наблюдения.",
       }[checked.reason];
     } catch (error) {

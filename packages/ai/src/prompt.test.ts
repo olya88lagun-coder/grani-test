@@ -10,7 +10,7 @@ test("the personal instruction speaks to «ты», forbids new facts and describ
 
   expect(prompt.system).toContain("на «ты»");
   expect(prompt.system).toContain("не добавляй фактов");
-  expect(prompt.system).toContain('"blind_spots"');
+  expect(prompt.system).toContain('"tips"');
   expect(prompt.system).toContain("borderline (45–55)");
   expect(prompt.system).toContain("приоритет у баллов и уровней");
   expect(prompt.system).toContain("выполнимое действие в конкретной ситуации");
@@ -21,9 +21,8 @@ test("the personal instruction speaks to «ты», forbids new facts and describ
 test("the full instruction shows several blind spots and states list sizes outside the examples", () => {
   const prompt = buildPrompt(buildPersonalInput(getLibrary(), "full", RESULT));
 
-  expect(prompt.system.match(/"tip"/g)?.length).toBeGreaterThanOrEqual(3);
-  expect(prompt.system).toContain("blind_spots — 3–4");
-  expect(prompt.system).toContain("strengths — 4–5");
+  expect(prompt.system).toContain("Ровно 4 объекта");
+  expect(JSON.parse(prompt.user).focus).toHaveLength(4);
 });
 
 test("every chapter instruction states the tips count outside the example", () => {

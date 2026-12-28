@@ -1,3 +1,4 @@
+import { editorialFull } from "./editorial-guidance";
 import { TRAITS, type Trait } from "@grani/core";
 import { PAIR_SECTIONS } from "@grani/content";
 import { byPronounced, type PersonalFacts, type ReportInput } from "./input";
@@ -5,41 +6,21 @@ import type { ChapterTextSections, FriendsSections, FullSections, PairSections, 
 import type { ReportKind } from "@grani/core";
 
 const ADVICE_MARKER = "Что помогает:";
-const TIP_MARKER = "Что с этим делать:";
-const DEFAULT_TIP = "Замечать это вовремя и договариваться заранее — уже половина дела.";
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const paragraphs = (block: string) => block.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
-const bullets = (block: string) => block.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2).trim());
-const firstBullet = (block: string) => bullets(block)[0] ?? paragraphs(block)[0] ?? block.trim();
 const firstParagraph = (block: string) => paragraphs(block)[0] ?? block.trim();
-const firstSentence = (text: string) => text.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text;
 
 function advice(block: string): string {
   const found = paragraphs(block).find((part) => part.startsWith(ADVICE_MARKER));
   return capitalize((found ?? paragraphs(block).at(-1) ?? block).replace(ADVICE_MARKER, "").trim());
 }
 
-function splitBlindSpot(bullet: string): { text: string; tip: string } {
-  const [text, tip] = bullet.split(TIP_MARKER);
-  return { text: text!.trim(), tip: tip ? capitalize(tip.trim()) : DEFAULT_TIP };
-}
 
 const ordered = (facts: PersonalFacts): Trait[] => byPronounced(facts.traits).map((fact) => fact.trait);
 
 function full(input: Extract<ReportInput, { kind: "full" }>): FullSections {
-  const traits = input.blocks.traits;
-  const top = ordered(input.facts);
-  return {
-    portrait: `${input.blocks.typeShort}\n\n${input.blocks.stability}`,
-    strengths: top.map((trait) => firstBullet(traits[trait].strengths)),
-    blind_spots: top.slice(0, 4).map((trait) => splitBlindSpot(firstBullet(traits[trait].blind_spots))),
-    manual: {
-      work: top.slice(0, 3).map((trait) => advice(traits[trait].work)),
-      fight: top.slice(0, 3).map((trait) => advice(traits[trait].conflict)),
-      annoys: top.slice(0, 3).map((trait) => firstSentence(firstParagraph(traits[trait].stress))),
-    },
-  };
+  return editorialFull(input.facts);
 }
 
 function chapter(input: Extract<ReportInput, { kind: `chapter_${string}` }>): ChapterTextSections {

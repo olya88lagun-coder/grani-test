@@ -2,11 +2,13 @@ import { getLibrary } from "@grani/content/data";
 import { describe, expect, test, vi } from "vitest";
 import { fallbackSections } from "./fallback";
 import { generateReport, type ReportWriter } from "./generate";
+import { editorialFocus } from "./editorial-guidance";
 import { buildPersonalInput } from "./input";
 
 const RESULT = { scores: { openness: 80, conscientiousness: 40, extraversion: 70, agreeableness: 65, stability: 50 }, typeCode: "+-++", stability: "calm" } as const;
 const INPUT = buildPersonalInput(getLibrary(), "full", RESULT);
-const GOOD = JSON.stringify(fallbackSections(INPUT));
+if (INPUT.kind !== "full") throw Error("expected full");
+const GOOD = JSON.stringify({tips: editorialFocus(INPUT.facts).map(f=>({trait:f.trait,action:f.experiment}))});
 
 function writer(...answers: (string | Error | "hang")[]): ReportWriter & { complete: ReturnType<typeof vi.fn> } {
   const complete = vi.fn();

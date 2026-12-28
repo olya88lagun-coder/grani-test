@@ -55,6 +55,7 @@ describe("editorial evidence", () => {
     const cards = lifeEditorial(part, neutral).map(sampleLifeAdvice);
     const validate = (situations: unknown[]) => validateLifePart(JSON.stringify({ situations }), part, neutral);
     expect(validate(cards).ok).toBe(true);
+    expect(validate(cards.map((card,i)=>i===0?{...card,say:["Оцени, что из планов можно изменить."]}:card))).toMatchObject({ok:false,reason:"style"});
     expect(validate(cards.map((card, index) => index === 0 ? { ...card, why: "Выдумка" } : card))).toMatchObject({ ok: false, reason: "schema" });
     expect(validate(cards.map((card) => card.seed === "deadline" ? { ...card, say: ["У меня ещё есть время."] } : card))).toMatchObject({ ok: false, reason: "style" });
   });

@@ -3,7 +3,7 @@ import { stabilityOf, typeCodeOf, type TraitScores } from "@grani/core";
 import { describe, expect, test } from "vitest";
 import { buildPersonalInput, type PersonalScores } from "./input";
 import { buildPrompt } from "./prompt";
-import { buildPortraitPrompt } from "./portrait-cards";
+import { buildEditorialPortraitPrompt } from "./portrait-editorial";
 import { partSeeds, validateSituations } from "./chapter-cards";
 import { buildLifePrompt } from "./life-editorial";
 import { sampleSituation } from "./testing";
@@ -17,7 +17,7 @@ const neutral = context({ openness: 50, conscientiousness: 50, extraversion: 50,
 const mixed = context({ openness: 85, conscientiousness: 90, extraversion: 25, agreeableness: 35, stability: 65 });
 const prompts = (ctx: typeof neutral) => [
   buildPrompt(buildPersonalInput(library, "full", ctx.result)),
-  buildPortraitPrompt(ctx),
+  buildEditorialPortraitPrompt(ctx.result),
   buildLifePrompt("situations_a", ctx.result),
 ];
 

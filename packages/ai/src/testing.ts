@@ -117,6 +117,11 @@ export function samplePortrait() {
 }
 
 // Заглушка модели для портрета: по умолчанию отвечает корректно, script задаёт цепочку ответов
+export function samplePortraitAdvice() {
+  const actions = ["Перед стартом запиши два способа выполнить задачу и сравни, какой требует меньше усилий.", "Перед разговором запиши одну мысль и один открытый вопрос, затем дождись ответа собеседника.", "При напряжении отметь его уровень от 0 до 10 и сравни с ощущением после короткой паузы.", "В два разных дня сравни ощущения после общения и тихого занятия, отметь уровень усталости.", "Перед обещанием назови один результат и срок, затем уточни, удобно ли это другому человеку."];
+  return {blocks:portraitSeeds().map((seed,i)=>({seed:seed.id,action:actions[i]!}))};
+}
+
 export function portraitStubWriter(script: readonly Step[] = []): ReportWriter & { calls: Prompt[] } {
   const calls: Prompt[] = [];
   const queue = [...script];
@@ -128,7 +133,7 @@ export function portraitStubWriter(script: readonly Step[] = []): ReportWriter &
       const step = queue.shift();
       if (step === "hang") return new Promise<string>(() => {});
       if (step instanceof Error) throw step;
-      return typeof step === "string" ? step : JSON.stringify(samplePortrait());
+      return typeof step === "string" ? step : JSON.stringify((JSON.parse(prompt.user) as {mode?:string}).mode==="portrait_advice"?samplePortraitAdvice():samplePortrait());
     },
   };
 }

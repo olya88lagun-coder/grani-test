@@ -12,3 +12,4 @@ export * from "./portrait-cards";
 export * from "./generate-portrait";
 export * from "./providers/yandex";
 export * from "./providers/gigachat";
+export * from "./providers/yandex-compatible";
