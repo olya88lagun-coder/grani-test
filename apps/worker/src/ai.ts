@@ -8,7 +8,7 @@ export function createWriter(config: AiConfig, fetchFn: typeof fetch): ReportWri
   return null;
 }
 
-// Opt-in applies only to the purchased personal atlas, never friends/pair/chapters.
+// DeepSeek is the reviewed default for the purchased personal atlas only, never friends/pair/chapters.
 export function createPaidWriter(config: AiConfig, fetchFn: typeof fetch): ReportWriter | null {
   return config.provider === "yandex" && config.paidModel === "deepseek"
     ? createYandexCompatibleWriter({apiKey:config.apiKey,folderId:config.folderId,model:QA_CHALLENGER,fetchFn}) : null;
