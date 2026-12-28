@@ -65,6 +65,17 @@ export function personalFacts(result: PersonalScores): PersonalFacts {
   };
 }
 
+/** Model-facing facts only: don't leak a forced pole from a borderline score. */
+export function modelPersonalFacts(facts: PersonalFacts) {
+  const borderlineType = facts.traits.some((fact) => fact.trait !== "stability" && fact.level === "borderline");
+  const borderlineStability = facts.traits.some((fact) => fact.trait === "stability" && fact.level === "borderline");
+  return {
+    ...facts,
+    ...(borderlineType ? { typeCode: undefined, typeName: undefined } : {}),
+    ...(borderlineStability ? { stability: undefined } : {}),
+  };
+}
+
 // Код типа делит шкалу в точке 50, но в диапазоне 45–55 нет выраженного полюса.
 // Не передаём модели (и запасному отчёту) категоричный текст типа, если хотя бы
 // одна из образующих его шкал находится на границе.

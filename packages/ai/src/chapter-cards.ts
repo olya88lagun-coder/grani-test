@@ -3,7 +3,7 @@ import { TRAITS, traitLevel } from "@grani/core";
 import { z } from "zod";
 import { repeatsAny } from "./chapter-overlap";
 import { genderedForms, styleProblems, type StyleProblem } from "./chapter-style";
-import { personalFacts, type PersonalScores } from "./input";
+import { modelPersonalFacts, personalFacts, type PersonalScores } from "./input";
 import { COMMON_RULES, type Prompt } from "./prompt";
 import { cardsShape, parseChapterCards, sectionStrings, SituationSchema, type ChapterCardsSections } from "./sections";
 import { extractJson } from "./validate";
@@ -30,7 +30,7 @@ export const RULE_VOICE = "Пиши по-русски, на «ты», обращ
 export const RULE_GENDER =
   "Текст должен подходить читателю любого пола: не используй формы, которые зависят от рода («ты взял», «я рад», «ты открыт», «я готов»); пиши в настоящем времени и безлично («ты открываешься новому», «мне нужно время», «давай вернёмся к разговору»).";
 export const RULE_FIX = "Если во входе есть поле fix, это замечания к твоему прошлому ответу: исправь именно их, остальное сохрани.";
-export const RULE_HEDGES = "Не более одной оговорки («может», «возможно», «можно сравнить») на карточку: пиши прямо, как опытный редактор.";
+export const RULE_HEDGES = "Не более одной оговорки («может», «возможно», «можно сравнить») на карточку. Это не разрешение утверждать недоказанное: используй условие «если…» или описание выбора «проверь, что ближе…» вместо цепочки оговорок.";
 
 const RULES = [
   ...COMMON_RULES,
@@ -42,6 +42,9 @@ const RULES = [
   RULE_HEDGES,
   "Не пересказывай блоки слово в слово: объясняй, почему так получается, и предлагай одно конкретное действие.",
   "«Что сделать» — своё действие для именно этой ситуации: не копируй советы из blocks и не повторяй действия других карточек; называй срок, сумму или число, если это уместно.",
+  "В why объясняй только те черты, которые перечислены в traits и подходят теме из seeds. Не упоминай третью шкалу и не приписывай её эффект другой черте. Если балл в середине, покажи два возможных ответа, а не гарантированный плюс. Не повторяй scene в why.",
+  "В do укажи конкретный первый шаг в повелительном наклонении: не «выделить время» или «составь план действий», а, например, «перед встречей выпиши две обязательные задачи, перенеси одну необязательную». Для разных ситуаций выбирай разные механизмы (проверка гипотезы, критерий, готовая фраза, граница, действие с таймером).",
+  "Во всех полях say, why и do проверь родовые формы: «мне нужно время» вместо «я готов», «тебе ближе прямой ответ» вместо «ты склонен». Не предполагай биографию читателя.",
 ];
 
 const OVERVIEW_SHAPE = [
@@ -82,7 +85,7 @@ export function buildChapterPartPrompt(part: ChapterPart, ctx: ChapterCardsConte
   return {
     system: [...RULES, `Схема ответа:\n${part === "overview" ? OVERVIEW_SHAPE : SITUATIONS_SHAPE}`].join("\n\n"),
     // Во входе только баллы, уровни, темы и блоки — имён и идентификаторов в нём нет
-    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: personalFacts(ctx.result), seeds, blocks }),
+    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: modelPersonalFacts(personalFacts(ctx.result)), seeds, blocks }),
   };
 }
 
@@ -90,7 +93,7 @@ const OverviewSchema = z.strictObject({ headline: cardsShape.headline, summary: 
 const SituationsSchema = z.strictObject({ situations: z.array(SituationSchema).min(1).max(SITUATIONS_PER_PART) });
 export type OverviewPart = z.infer<typeof OverviewSchema>;
 export type SituationsPart = z.infer<typeof SituationsSchema>;
-export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat";
+export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat" | "traits";
 // detail есть у ошибки схемы (пути полей и пределы) и у ошибки стиля (названия нарушений); текста ответа в нём нет
 // hint — замечание модели к прошлому ответу, forgiven — что принято на последней попытке; в лог идут только detail и названия
 export type PartCheck<T> = { ok: true; value: T; forgiven?: string[] } | { ok: false; reason: PartFailure; detail?: string; hint?: string };
@@ -159,7 +162,17 @@ export function validateOverview(raw: string, final = false, guard: RepeatGuard 
 }
 
 // blocks — тексты библиотеки, avoid — советы соседней группы; на последней попытке повторы прощаются: лучше повтор, чем запасной текст
-export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[] };
+export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[]; checkTraitReferences?: boolean };
+
+// A narrow consistency check, not a semantic classifier. Only explicit scale names
+// in the explanation are compared with the displayed trait tags.
+const NAMED_TRAITS = [
+  ["openness", /открытост[ьиью]\s+(?:опыту|к новому|новому)/iu],
+  ["conscientiousness", /добросовестност[ьиью]/iu],
+  ["extraversion", /экстраверси[яиюей]/iu],
+  ["agreeableness", /доброжелательност[ьиью]/iu],
+  ["stability", /эмоциональн[а-яё]+\s+устойчивост[ьиью]/iu],
+] as const;
 
 export function validateSituations(raw: string, expectedSeeds: readonly string[], guard: RepeatGuard = { blocks: [] }, final = false): PartCheck<SituationsPart> {
   const json = extractJson(raw);
@@ -171,6 +184,9 @@ export function validateSituations(raw: string, expectedSeeds: readonly string[]
   if (review.fail.length > 0) return styleFailure(review);
   const seeds = parsed.data.situations.map((card) => card.seed);
   if (seeds.length !== expectedSeeds.length || seeds.some((seed, index) => seed !== expectedSeeds[index])) return { ok: false, reason: "seeds" };
+  if (guard.checkTraitReferences && parsed.data.situations.some((card) => NAMED_TRAITS.some(([trait, pattern]) => pattern.test(card.why) && !card.traits.includes(trait)))) {
+    return { ok: false, reason: "traits", hint: "В why названа черта, отсутствующая в traits. Перепиши объяснение, опираясь на одну-две указанные черты; не приписывай им свойства другой шкалы." };
+  }
   const repeated = hasRepeatedAction(parsed.data, guard);
   if (repeated && !final) return { ok: false, reason: "repeat", hint: REPEAT_HINT };
   const forgiven = [...review.forgiven, ...(repeated ? ["repeat"] : [])];

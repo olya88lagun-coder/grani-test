@@ -16,7 +16,7 @@ import {
   type PartCheck,
 } from "./chapter-cards";
 import { repeatsAny } from "./chapter-overlap";
-import { personalFacts, type PersonalScores } from "./input";
+import { modelPersonalFacts, personalFacts, type PersonalScores } from "./input";
 import { COMMON_RULES, type Prompt } from "./prompt";
 import { parsePortrait, PORTRAIT_BLOCKS, PortraitModelSchema, type PortraitSections } from "./sections";
 import { extractJson } from "./validate";
@@ -34,6 +34,7 @@ const RULES = [
   RULE_HEDGES,
   "Каждый блок — две-три короткие фразы без списков: одна мысль о том, как черты читателя работают вместе, и один конкретный шаг.",
   "Не пересказывай блоки и общие описания типа: объясняй своими словами, как сочетание черт проявляется в жизни этого человека.",
+  "В заголовке не обещай надёжность, гибкость и устойчивость без выраженных баллов. При нейтральном профиле дай вывод о том, что пока не выделяются полюса, и предложи наблюдение. В каждом блоке отдельная ситуация и эксперимент для самонаблюдения, не повторяй совет отдыхать или планировать встречи. Не предполагается наличие партнёра, коллег или определённого образа жизни.",
 ];
 
 const SHAPE = [
@@ -69,7 +70,7 @@ export function buildPortraitPrompt(ctx: PortraitContext): Prompt {
   return {
     system: [...RULES, `Схема ответа:\n${SHAPE}`].join("\n\n"),
     // Во входе только баллы, уровни, темы и блоки: имён, идентификаторов и бесплатных текстов в нём нет
-    user: JSON.stringify({ facts: personalFacts(ctx.result), seeds, blocks: blocksOf(ctx) }),
+    user: JSON.stringify({ facts: modelPersonalFacts(personalFacts(ctx.result)), seeds, blocks: blocksOf(ctx) }),
   };
 }
 

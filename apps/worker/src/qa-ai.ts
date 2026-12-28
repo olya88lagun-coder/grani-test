@@ -44,7 +44,10 @@ async function main() {
       // The production generator's raw model answers and errors must not be included in logs.
       const reason = typeof extra.reason === "string" ? extra.reason : "";
       const safeReason = reason.startsWith("error:") ? (reason.match(/responded (\d{3})/)?.[0] ?? "provider_error") : /^[a-z0-9_ -]{1,80}$/i.test(reason) ? reason : undefined;
-      emit({ event: "diagnostic", profile: profile.name, message, kind: extra.kind, part: extra.part, attempt: extra.attempt, reason: safeReason });
+      const safeStyleCodes = new Set(["hedges", "empty_phrase", "past_claim", "gendered", "repeat"]);
+      const detail = typeof extra.detail === "string" ? extra.detail.split(",").filter((code) => safeStyleCodes.has(code)) : [];
+      const forgiven = Array.isArray(extra.forgiven) ? extra.forgiven.filter((code: unknown) => typeof code === "string" && safeStyleCodes.has(code)) : [];
+      emit({ event: "diagnostic", profile: profile.name, message, kind: extra.kind, part: extra.part, attempt: extra.attempt, reason: safeReason, ...(detail.length ? { detail } : {}), ...(forgiven.length ? { forgiven } : {}) });
     };
     let start = Date.now(), before = requests;
     const full = await generateReport(measured, buildPersonalInput(library, "full", result), { log });
