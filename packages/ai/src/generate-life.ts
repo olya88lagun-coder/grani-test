@@ -1,8 +1,9 @@
 import type { Library } from "@grani/content";
-import { blockTexts, partSeeds, validateSituations, type ChapterCardsContext, type ChapterPart, type SituationsPart } from "./chapter-cards";
+import type { SituationsPart } from "./chapter-cards";
+import { buildLifePrompt, validateLifePart, type LifePart } from "./life-editorial";
 import { repeatsAny } from "./chapter-overlap";
 import type { GenerateLog, ReportWriter } from "./generate";
-import { CARD_ATTEMPTS, runPart } from "./generate-chapter";
+import { CARD_ATTEMPTS, runPrompt } from "./generate-chapter";
 import type { PersonalScores } from "./input";
 import { parseLifeCards, type LifeSections } from "./sections";
 
@@ -22,14 +23,10 @@ export async function generateLifeCards(
   rawCtx: { library: Library; result: PersonalScores },
   rawOptions: Options = {},
 ): Promise<{ sections: LifeSections; attempts: number } | null> {
-  const ctx: ChapterCardsContext = { ...rawCtx, kind: "life" };
   const options: Options = { attempts: CARD_ATTEMPTS, ...rawOptions };
-  const idsOf = (part: ChapterPart) => partSeeds("life", part).map((seed) => seed.id);
-  const blocks = blockTexts(ctx);
-  const [a, firstB] = await Promise.all([
-    runPart(writer, "situations_a", ctx, (raw, final) => validateSituations(raw, idsOf("situations_a"), { blocks, checkTraitReferences: true }, final), options),
-    runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks, checkTraitReferences: true }, final), options),
-  ]);
+  const run = (part: LifePart, avoid: readonly string[] = []) =>
+    runPrompt(writer, { kind: "life", part }, buildLifePrompt(part, rawCtx.result, avoid), (raw) => validateLifePart(raw, part, rawCtx.result, avoid), options);
+  const [a, firstB] = await Promise.all([run("situations_a"), run("situations_b")]);
   if (!a || !firstB) return null;
 
   // Группы пишутся порознь и могут дать одинаковый совет: вторую просим ещё раз, зная советы первой
@@ -37,8 +34,9 @@ export async function generateLifeCards(
   const actionsA = a.value.situations.map((card) => card.do);
   if (b.value.situations.some((card) => repeatsAny(card.do, actionsA))) {
     options.log?.("chapter part repeats another", { kind: "life", writer: writer.name, part: "situations_b" });
-    const again = await runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks, avoid: actionsA, checkTraitReferences: true }, final), options);
-    if (again) b = { value: again.value, attempts: Math.max(b.attempts, again.attempts) };
+    const again = await run("situations_b", actionsA);
+    if (!again) return null;
+    b = { value: again.value, attempts: Math.max(b.attempts, again.attempts) };
   }
 
   const sections = assembleLifeCards(a.value, b.value);
