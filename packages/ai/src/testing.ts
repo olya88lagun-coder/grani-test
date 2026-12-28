@@ -66,7 +66,14 @@ export function sampleSituation(seed: { id: string; title: string }) {
 
 export function sampleLifeAdvice(seed: { id: string; title: string }) {
   const { seed: id, say, do: action } = sampleSituation(seed);
-  return { seed: id, say, do: action };
+  const phrases: Record<string,string> = {
+    change:"Давай уточним, что из прежнего плана остаётся в силе.",
+    critique:"Можно уточнить конкретный пример замечания?",
+    deadline:"Предлагаю обозначить минимальный результат к сроку.",
+    talk:"Мне важно услышать твою позицию и назвать свою просьбу.",
+    method:"Давай сравним оба метода на маленьком участке.",
+  };
+  return { seed: id, say: [phrases[id] ?? say[0]!], do: id==="critique" ? "После замечания запиши один конкретный пример и уточни, какое изменение поможет улучшить идею." : LIFE_SAMPLE_ACTIONS[id] ?? action };
 }
 
 type Step = string | Error | "hang";
