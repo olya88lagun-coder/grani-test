@@ -44,7 +44,7 @@ async function checkGeometry(page: Page, label: string) {
 }
 
 const liveMode=Boolean(process.env.ATLAS_QA_REPORTS_PATH);
-const candidateProfiles: ReadonlyArray<readonly [number,string]> = liveMode ? [[0,"mixed"],[4,"borderline"],[1,"opposite"],[5,"low"],[6,"high"],[7,"boundary"]] : [[0,"mixed"],[4,"borderline"]];
+const candidateProfiles: ReadonlyArray<readonly [number,string]> = [[0,"mixed"],[4,"borderline"],[1,"opposite"],[5,"low"],[6,"high"],[7,"boundary"]];
 const availableRows=readAtlasLiveRows();
 const visualProfiles=candidateProfiles.filter(([,name])=>!liveMode||completeLiveProfile(availableRows,name));
 if(liveMode){

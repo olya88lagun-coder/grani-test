@@ -11,7 +11,7 @@ const profiles: ReadonlyArray<{ name: string; scores: TraitScores }> = [
   { name: "low", scores: { openness: 20, conscientiousness: 25, extraversion: 30, agreeableness: 20, stability: 25 } },
   { name: "high", scores: { openness: 85, conscientiousness: 90, extraversion: 80, agreeableness: 85, stability: 90 } },
   { name: "opposite", scores: { openness: 20, conscientiousness: 20, extraversion: 80, agreeableness: 80, stability: 30 } },
-  { name: "boundary", scores: { openness: 45, conscientiousness: 55, extraversion: 57.5, agreeableness: 42.5, stability: 50 } },
+  { name: "boundary", scores: { openness: 45, conscientiousness: 55, extraversion: 57, agreeableness: 43, stability: 50 } },
 ];
 const emit = (value: unknown) => console.log(JSON.stringify(value));
 async function run(model: string, offline: boolean, env: ReturnType<typeof readWorkerEnv> | null) {
