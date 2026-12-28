@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { SourceList } from "@/components/SourceList";
 import { TestCta } from "@/components/TestCta";
+import { ARTICLE_TEST_CTA, articleTestIntent, type ArticleTestIntent } from "@/lib/article-layout";
 import { articleCard } from "@/lib/article-visuals";
 import { articleDate, articleJsonLd, faqJsonLd, publicMetadata, traitPath } from "@/lib/seo";
 
@@ -68,25 +69,26 @@ function FiveTraits() {
 
 // Переводим читателя из материала в соответствующий индексируемый лендинг,
 // а не в анкету другого теста. Обычные статьи сохраняют основной CTA Big Five.
-function ArticleTest({ slug, tag }: { slug: string; tag?: string }) {
-  if (slug === "temperament") {
+function ArticleTest({ intent }: { intent: ArticleTestIntent }) {
+  const cta = ARTICLE_TEST_CTA[intent];
+  if (intent === "temperament") {
     return (
       <section className="card stack test-cta">
         <h2>Какой у тебя темперамент?</h2>
-        <p>24 утверждения, около 4 минут. Результат сразу и без регистрации.</p>
+        <p>{cta.note}</p>
         <div className="row">
-          <Link className="button" href="/temperament">Пройти тест на темперамент <span aria-hidden="true">→</span></Link>
+          <Link className="button" href={cta.href}>{cta.label} <span aria-hidden="true">→</span></Link>
         </div>
       </section>
     );
   }
-  if (tag === "Отношения") {
+  if (intent === "pair") {
     return (
       <section className="card stack test-cta">
         <h2>Как сочетаются ваши характеры?</h2>
-        <p>Пройдите Big Five каждый за себя и сравните пять черт. Общая карта с бесплатным результатом доступна после входа обоих через VK ID.</p>
+        <p>{cta.note} Бесплатно доступны пять шкал обоих, типы и индекс сочетания. Подробный разбор — по желанию.</p>
         <div className="row">
-          <Link className="button" href="/compatibility">Тест на совместимость для двоих <span aria-hidden="true">→</span></Link>
+          <Link className="button" href={cta.href}>{cta.label} <span aria-hidden="true">→</span></Link>
         </div>
         <p><Link href="/together">Грани. Вдвоём — вопросы для разговора</Link></p>
       </section>
@@ -104,6 +106,7 @@ export default async function ArticlePage({ params }: Props) {
   const article = findArticle((await params).slug);
   if (!article) notFound();
   const path = article.canonical;
+  const intent = articleTestIntent(article.slug, article.tag);
   const card = articleCard(article);
   const sources = ARTICLE_SOURCES[article.slug] ?? [];
   // Три статьи: сначала из той же рубрики, затем самые свежие; остальные доступны через «Все статьи»
@@ -130,7 +133,10 @@ export default async function ArticlePage({ params }: Props) {
         <blockquote className="article-insight">
           <p>{article.description}</p>
         </blockquote>
-        <ArticleReading body={article.body} />
+        {intent === "pair" && (
+          <p className="article-pair-entry"><Link href="/compatibility">Проверить совместимость по характеру →</Link> <span>Бесплатный результат, оба отвечают за себя.</span></p>
+        )}
+        <ArticleReading body={article.body} intent={intent} />
         {article.faq.length > 0 && (
           <section className="stack" aria-labelledby="article-faq">
             <h2 id="article-faq">Вопросы по теме</h2>
@@ -145,7 +151,7 @@ export default async function ArticlePage({ params }: Props) {
         )}
         <SourceList sources={sources} />
         <FiveTraits />
-        <ArticleTest slug={article.slug} tag={article.tag} />
+        <ArticleTest intent={intent} />
         <section className="stack" aria-labelledby="more">
           <h2 id="more">Другие статьи</h2>
           <ul className="article-grid article-grid--more">

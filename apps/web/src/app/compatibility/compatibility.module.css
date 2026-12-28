@@ -235,3 +235,13 @@
   .page .offer { margin: 24px 0; }
   .page .report { padding-block: 36px; }
 }
+
+.guides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
+.guides li { min-width: 0; }
+.guides a { display: block; height: 100%; padding: 22px; border: 1px solid #c5cfbf; border-radius: 16px; background: #edf0e8; color: #17392c; text-decoration: none; }
+.guides h3 { color: #17392c; margin: 0 0 10px; font-size: 23px; line-height: 1.25; }
+.guides h3 span { color: #30694f; }
+.guides p { margin: 0; color: #345545; font-size: 15px; line-height: 1.55; }
+.guides a:hover { border-color: #30694f; }
+.guides a:focus-visible { outline: 2px solid #30694f; outline-offset: 3px; }
+@media (max-width: 899px) { .guides { grid-template-columns: minmax(0, 1fr); gap: 12px; } }

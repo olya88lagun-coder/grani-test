@@ -2358,3 +2358,10 @@ main[data-palette="friends"] ~ :is(.footer, .cookie-banner)[data-band="night"] {
 .inner-page .journal-featured[data-band="night"] h2 { color: var(--ink); }
 .journal-featured[data-band="night"] .journal-featured__body > p:not(.article-tile__meta) { color: var(--ink-soft); }
 .journal-featured[data-band="night"] .article-tile__meta { color: var(--gold); }
+
+/* Brief entry near the start of relationship articles; the reading layout stays intact. */
+.page--article > .article-pair-entry { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 15px; }
+.article-pair-entry a { font-weight: 650; text-underline-offset: 4px; }
+.article-pair-entry span { color: var(--ink-soft); }
+.article-inline-cta p.muted { flex-basis: 100%; font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
+@media (max-width: 559px) { .article-inline-cta .button { width: 100%; white-space: normal; text-align: center; } }
