@@ -5,6 +5,14 @@ import {PRODUCT_PRICES,scoreItems,stabilityOf,typeCodeOf,type Answer} from "../p
 import {createDb,createResult,purchases,saveReport,upsertUserFromIdentity} from "../packages/db/src/index";
 import {signSession} from "../apps/web/src/server/auth/tokens";
 import {LEGAL_VERSIONS} from "../apps/web/src/lib/legal";
+type LiveRow={event:string;model?:string;profile?:string;kind?:string;source?:string;scores?:unknown;sections?:unknown};
+export function readAtlasLiveRows():LiveRow[]{
+ const path=process.env.ATLAS_QA_REPORTS_PATH;
+ return path?readFileSync(path,"utf8").trim().split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line) as LiveRow):[];
+}
+export function completeLiveProfile(rows:LiveRow[],profile:string):boolean{
+ return (["full","portrait","life"] as const).every(kind=>rows.some(row=>row.event==="report"&&row.model===(process.env.ATLAS_QA_MODEL??"baseline")&&row.profile===profile&&row.kind===kind&&row.source==="ai"&&parseSections(kind,row.sections)!==null));
+}
 export async function seedAtlasFixtures(options:{namespace?:string;includeBorderline?:boolean}={}){
  const url=process.env.ATLAS_QA_DATABASE_URL,secret=process.env.ATLAS_QA_SESSION_SECRET;
  if(!url||!secret||new URL(url).hostname!=="127.0.0.1"||new URL(url).port!=="5445")throw Error("Use dedicated atlas QA database on 127.0.0.1:5445 only");
@@ -13,7 +21,7 @@ export async function seedAtlasFixtures(options:{namespace?:string;includeBorder
  if(options.includeBorderline)profiles.push({name:"Пограничный профиль · QA",paid:true,ready:true,scores:{openness:50,conscientiousness:50,extraversion:50,agreeableness:50,stability:50}});
  const reportPath=process.env.ATLAS_QA_REPORTS_PATH;
  if(reportPath&&options.includeBorderline)profiles.push({name:"Низкие шкалы · QA",paid:true,ready:true,scores:{openness:20,conscientiousness:25,extraversion:30,agreeableness:20,stability:25}},{name:"Высокие шкалы · QA",paid:true,ready:true,scores:{openness:85,conscientiousness:90,extraversion:80,agreeableness:85,stability:90}},{name:"Граница шкал · QA",paid:true,ready:true,scores:{openness:45,conscientiousness:55,extraversion:57.5,agreeableness:42.5,stability:50}});
- const liveRows=reportPath?readFileSync(reportPath,"utf8").trim().split(/\r?\n/).map((line)=>JSON.parse(line) as {event:string;model?:string;profile?:string;kind?:string;source?:string;scores?:unknown;sections?:unknown}):[];
+ const liveRows=readAtlasLiveRows();
  const fixtures=[];
  try{for(const p of profiles){const seen:Record<string,number>={};const answers=Object.fromEntries(SELF_ITEMS.map(item=>{const sum=10+p.scores[item.trait]/2.5,index=seen[item.trait]??0;seen[item.trait]=index+1;const value=Math.floor(sum/10)+(index<sum%10?1:0);return[item.id,(item.reversed?6-value:value) as Answer]}));const scores=scoreItems(SELF_ITEMS,answers);
  if(JSON.stringify(scores)!==JSON.stringify(p.scores))throw Error("Unexpected fixture scores");
@@ -21,7 +29,7 @@ export async function seedAtlasFixtures(options:{namespace?:string;includeBorder
  if(p.paid)await db.insert(purchases).values({userId:owner.user.id,resultId:result.id,product:"full",amountKopecks:PRODUCT_PRICES.full,status:"succeeded",paidAt:new Date()});
  if(p.ready){
  const profile=p.name.startsWith("София")?"mixed":p.name.startsWith("Пограничный")?"borderline":p.name.startsWith("Другой")?"opposite":p.name.startsWith("Низкие")?"low":p.name.startsWith("Высокие")?"high":p.name.startsWith("Граница")?"boundary":null;
- if(reportPath&&profile){
+ if(reportPath&&profile&&completeLiveProfile(liveRows,profile)){
   for(const kind of ["full","portrait","life"] as const){
    const row=liveRows.find(row=>row.event==="report"&&row.model===(process.env.ATLAS_QA_MODEL??"baseline")&&row.profile===profile&&row.kind===kind&&row.source==="ai");
    if(!row||JSON.stringify(row.scores)!==JSON.stringify(scores))throw Error("Missing matching live synthetic report "+profile+"/"+kind);
