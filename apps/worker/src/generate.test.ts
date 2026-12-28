@@ -15,7 +15,7 @@ import {
 import { fallbackSections, buildPersonalInput, parseSections, type Prompt, type ReportWriter } from "@grani/ai";
 import { cardsStubWriter, portraitStubWriter } from "@grani/ai/testing";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { runGenerate, type GenerateDeps } from "./generate";
+import { paidWithReserve, runGenerate, type GenerateDeps } from "./generate";
 
 let db: Database;
 let deps: GenerateDeps;
@@ -308,4 +308,15 @@ describe("portrait blocks", () => {
 
     expect(stub.calls).toHaveLength(1);
   });
+});
+
+test("paid AI uses the reserve only after a rejected primary section",async()=>{
+ const primary={name:"deepseek",complete:vi.fn()}, reserve={name:"yandex",complete:vi.fn()};
+ const run=vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ok:true});
+ const selected=await paidWithReserve(primary,reserve,run,value=>value!==null,vi.fn());
+ expect(run.mock.calls).toEqual([[primary,2],[reserve]]);
+ expect(selected).toEqual({value:{ok:true},model:"yandex"});
+ const successful=vi.fn().mockResolvedValue({ok:true});
+ expect(await paidWithReserve(primary,reserve,successful,value=>value!==null,vi.fn())).toMatchObject({model:"deepseek"});
+ expect(successful).toHaveBeenCalledTimes(1);
 });
