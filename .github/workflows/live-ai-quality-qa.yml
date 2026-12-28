@@ -79,6 +79,14 @@ jobs:
           echo 'Expected worker image did not become active' >&2
           exit 1
           REMOTE
+      - name: Summarize model diagnostics (no report text)
+        if: always()
+        run: |
+          if [ -s qa/live-ai.jsonl ]; then
+            jq -c 'select(.event=="summary" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
+          else
+            echo 'No generation output was received from worker.'
+          fi
       - name: Verify successful live generation, not fallback
         run: jq -se 'any(.[]; .event=="summary" and .model=="baseline" and .success and .calls>0) and ([.[] | select(.event=="report" and .model=="baseline" and .source=="ai")] | length)==6' qa/live-ai.jsonl
       - name: Upload synthetic report texts and safe diagnostics
@@ -86,6 +94,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-ai-quality-qa
+          overwrite: true
           path: qa/live-ai.jsonl
           retention-days: 7
           if-no-files-found: warn

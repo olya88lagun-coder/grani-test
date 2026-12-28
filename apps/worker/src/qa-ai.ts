@@ -44,13 +44,13 @@ async function run(model: string, offline: boolean, env: ReturnType<typeof readW
       // The production generator's raw model answers and errors must not be included in logs.
       const reason = typeof extra.reason === "string" ? extra.reason : "";
       const safeReason = reason.startsWith("error:") ? (reason.match(/responded (\d{3})/)?.[0] ?? "provider_error") : /^[a-z0-9_ -]{1,80}$/i.test(reason) ? reason : undefined;
-      const safeStyleCodes = new Set(["hedges", "empty_phrase", "past_claim", "gendered", "repeat"]);
+      const safeStyleCodes = new Set(["hedges", "empty_phrase", "past_claim", "gendered", "repeat", "no_action_verb", "no_observable_detail", "unsupported_claim", "not_dialogue", "duplicate_phrase", "deadline_reassurance"]);
       const detail = typeof extra.detail === "string" ? extra.detail.split(",").filter((code) => safeStyleCodes.has(code)) : [];
       const forgiven = Array.isArray(extra.forgiven) ? extra.forgiven.filter((code: unknown) => typeof code === "string" && safeStyleCodes.has(code)) : [];
       emit({ event: "diagnostic", model, profile: profile.name, message, kind: extra.kind, part: extra.part, attempt: extra.attempt, reason: safeReason, ...(detail.length ? { detail } : {}), ...(forgiven.length ? { forgiven } : {}) });
     };
     let start = Date.now(), before = requests;
-    const full = await generateReport(measured, buildPersonalInput(library, "full", result), { log, attempts: 3, timeoutMs: 35_000 });
+    const full = await generateReport(measured, buildPersonalInput(library, "full", result), { log, attempts: 3, timeoutMs: 60_000 });
     emit({ event: "report", model, profile: profile.name, scores: profile.scores, kind: "full", source: full.source, attempts: full.attempts, calls: requests - before, elapsedMs: Date.now() - start, sections: full.sections });
     if (!offline && full.source !== "ai") failed = true;
     for (const kind of ["portrait", "life"] as const) {
@@ -62,7 +62,7 @@ async function run(model: string, offline: boolean, env: ReturnType<typeof readW
       }
       start = Date.now();
       before = requests;
-      const generated = kind === "portrait" ? await generatePortrait(measured, ctx, { log }) : await generateLifeCards(measured, ctx, { log, attempts: 3, timeoutMs: 35_000 });
+      const generated = kind === "portrait" ? await generatePortrait(measured, ctx, { log, attempts: 3, timeoutMs: 60_000 }) : await generateLifeCards(measured, ctx, { log, attempts: 3, timeoutMs: 60_000 });
       emit({ event: "report", model, profile: profile.name, scores: profile.scores, kind, source: generated ? "ai" : "unavailable", attempts: generated?.attempts, calls: requests - before, elapsedMs: Date.now() - start, sections: generated?.sections });
       if (!generated) failed = true;
     }
