@@ -58,8 +58,8 @@ describe("fallbackSections", () => {
     const differs = parseSections("friends", fallbackSections(buildFriendsInput(personal(self), withDifference)));
     const matches = parseSections("friends", fallbackSections(buildFriendsInput(personal(self), same)));
 
-    expect(differs?.text).toContain("«Открытость опыту»: друзья ставят тебе 20, ты себе — 80");
-    expect(matches?.text).toContain("примерно так же, как ты себя");
+    expect(differs?.text).toContain("Открытость опыту: самооценка — 80/100, средняя оценка друзей — 20/100.");
+    expect(matches?.text).toContain("Это две точки зрения, а не проверка того, кто прав.");
   });
 
   test("pair report passes the check for different pairs", () => {

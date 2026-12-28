@@ -1,8 +1,8 @@
 import { editorialFull } from "./editorial-guidance";
-import { TRAITS, type Trait } from "@grani/core";
-import { PAIR_SECTIONS } from "@grani/content";
+import { type Trait } from "@grani/core";
+import { socialFallback } from "./social-editorial";
 import { byPronounced, type PersonalFacts, type ReportInput } from "./input";
-import type { ChapterTextSections, FriendsSections, FullSections, PairSections, ReportSections } from "./sections";
+import type { ChapterTextSections, FullSections, ReportSections } from "./sections";
 import type { ReportKind } from "@grani/core";
 
 const ADVICE_MARKER = "Что помогает:";
@@ -31,27 +31,8 @@ function chapter(input: Extract<ReportInput, { kind: `chapter_${string}` }>): Ch
   };
 }
 
-function friends(input: Extract<ReportInput, { kind: "friends" }>): FriendsSections {
-  const lines = input.friends.traits.map((fact) =>
-    fact.notable
-      ? `«${fact.label}»: друзья ставят тебе ${fact.friends}, ты себе — ${fact.self}. ${fact.diff > 0 ? "Со стороны эта черта заметнее, чем тебе кажется." : "Со стороны эта черта видна слабее, чем тебе кажется."}`
-      : `«${fact.label}»: оценки почти совпадают — ${fact.self} у тебя и ${fact.friends} у друзей.`,
-  );
-  const summary = input.friends.traits.some((fact) => fact.notable)
-    ? "Разница — не ошибка теста: люди видят поступки, а ты знаешь ещё и мотивы. Там, где оценки расходятся, полезно спросить друзей, что именно они замечают."
-    : "В целом друзья видят тебя примерно так же, как ты себя: то, что ты о себе знаешь, заметно и со стороны.";
-  return { text: [`Это среднее по ответам друзей (${input.friends.count}) на те же 20 вопросов, на которые ты отвечаешь о себе в тесте.`, ...lines, summary].join("\n\n") };
-}
-
-function pair(input: Extract<ReportInput, { kind: "pair" }>): PairSections {
-  return Object.fromEntries(
-    PAIR_SECTIONS.map((section) => [section, TRAITS.map((trait) => input.blocks[section][trait]).join("\n\n")]),
-  ) as PairSections;
-}
-
 export function fallbackSections(input: ReportInput): ReportSections[ReportKind] {
   if (input.kind === "full") return full(input);
-  if (input.kind === "friends") return friends(input);
-  if (input.kind === "pair") return pair(input);
+  if (input.kind === "friends" || input.kind === "pair") return socialFallback(input);
   return chapter(input);
 }
