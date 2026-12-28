@@ -8,8 +8,13 @@ export function createWriter(config: AiConfig, fetchFn: typeof fetch): ReportWri
   return null;
 }
 
-// DeepSeek is the reviewed default for the purchased personal atlas only, never friends/pair/chapters.
+// DeepSeek is the reviewed default for the atlas, pair and friends; chapters remain on the reference writer.
 export function createPaidWriter(config: AiConfig, fetchFn: typeof fetch): ReportWriter | null {
   return config.provider === "yandex" && config.paidModel === "deepseek"
     ? createYandexCompatibleWriter({apiKey:config.apiKey,folderId:config.folderId,model:QA_CHALLENGER,fetchFn}) : null;
+}
+
+// Keep this allowlist shared by the worker and synthetic QA.
+export function usesPaidWriter(kind: string): boolean {
+  return kind === "full" || kind === "portrait" || kind === "life" || kind === "pair" || kind === "friends";
 }

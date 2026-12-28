@@ -27,6 +27,7 @@ import {
   type ReportTarget,
 } from "@grani/db";
 import type { Logger } from "./log";
+import { usesPaidWriter } from "./ai";
 
 export type GenerateDeps = {
   db: Database;
@@ -153,7 +154,7 @@ export async function runGenerate(job: GenerateJob, deps: GenerateDeps): Promise
   const cards = cardsRequested ? await generateCards(job, deps) : null;
   // Если карточки не получились, глава собирается из блоков без повторного обращения к модели
   const log:GenerateLog=(message,fields)=>deps.log("warn",message,{kind:job.kind,...fields});
-  const selected=job.kind==="full" && deps.paidWriter ? await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>generateReport(writer,input,{log,...(attempts!==undefined?{attempts}:{})}),value=>value.source==="ai",log) : null;
+  const selected=usesPaidWriter(job.kind) && deps.paidWriter ? await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>generateReport(writer,input,{log,...(attempts!==undefined?{attempts}:{})}),value=>value.source==="ai",log) : null;
   const generated = selected?.value ?? cards ?? (await generateReport(cardsRequested ? null : deps.writer, input, { log }));
   const { report, created } = await saveReport(deps.db, { target, kind: job.kind, sections: generated.sections, source: generated.source });
   deps.log("info", "report generated", { kind: job.kind, source: generated.source, model: generated.source==="ai"?(selected?.model ?? deps.writer?.name):undefined, attempts: generated.attempts, created });
