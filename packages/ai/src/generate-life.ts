@@ -1,6 +1,6 @@
 import type { Library } from "@grani/content";
 import type { SituationsPart } from "./chapter-cards";
-import { buildLifePrompt, validateLifePart, type LifePart } from "./life-editorial";
+import { buildLifePrompt, validateLifePart, repeatsSpeech, type LifePart } from "./life-editorial";
 import { repeatsAny } from "./chapter-overlap";
 import type { GenerateLog, ReportWriter } from "./generate";
 import { CARD_ATTEMPTS, runPrompt } from "./generate-chapter";
@@ -24,17 +24,18 @@ export async function generateLifeCards(
   rawOptions: Options = {},
 ): Promise<{ sections: LifeSections; attempts: number } | null> {
   const options: Options = { attempts: CARD_ATTEMPTS, ...rawOptions };
-  const run = (part: LifePart, avoid: readonly string[] = []) =>
-    runPrompt(writer, { kind: "life", part }, buildLifePrompt(part, rawCtx.result, avoid), (raw) => validateLifePart(raw, part, rawCtx.result, avoid), options);
+  const run = (part: LifePart, avoid: readonly string[] = [], avoidSay: readonly string[] = []) =>
+    runPrompt(writer, { kind: "life", part }, buildLifePrompt(part, rawCtx.result, avoid, avoidSay), (raw) => validateLifePart(raw, part, rawCtx.result, avoid, avoidSay), options);
   const [a, firstB] = await Promise.all([run("situations_a"), run("situations_b")]);
   if (!a || !firstB) return null;
 
   // Группы пишутся порознь и могут дать одинаковый совет: вторую просим ещё раз, зная советы первой
   let b = firstB;
   const actionsA = a.value.situations.map((card) => card.do);
-  if (b.value.situations.some((card) => repeatsAny(card.do, actionsA))) {
+  const phrasesA = a.value.situations.flatMap(card=>card.say);
+  if (b.value.situations.some((card) => repeatsAny(card.do, actionsA)) || repeatsSpeech(b.value.situations.flatMap(card=>card.say),phrasesA)) {
     options.log?.("chapter part repeats another", { kind: "life", writer: writer.name, part: "situations_b" });
-    const again = await run("situations_b", actionsA);
+    const again = await run("situations_b", actionsA, phrasesA);
     if (!again) return null;
     b = { value: again.value, attempts: Math.max(b.attempts, again.attempts) };
   }
