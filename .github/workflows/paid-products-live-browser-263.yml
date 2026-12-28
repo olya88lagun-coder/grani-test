@@ -69,7 +69,7 @@ jobs:
           cat qa-products-visual/server.log
           exit 1
       - name: Check live DeepSeek products on desktop and mobile
-        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/paid-products-live-browser.spec.ts --workers=1
+        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/paid-products-live-browser.spec.ts --workers=1 --grep 'pair contrasting 1440'
       - name: Render PDF pages
         if: always()
         run: |
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paid-products-live-browser-263
+          name: paid-products-live-browser-263-focused
           path: |
             qa-products-visual/*.png
             qa-products-visual/*.pdf

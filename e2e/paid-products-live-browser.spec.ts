@@ -99,7 +99,7 @@ for(const width of [390,1440]){
         for(const s of Object.values(sections))if(typeof s==="string")await expect(page.locator("main")).toContainText(norm(s).slice(0,90));
         await capture(page,"pair-"+profile+"-"+width);
         const response=await page.request.get("/api/pairs/"+pairIds[profile]+"/map/pdf");
-        expect(response.ok()).toBe(true);
+        expect(response.ok(), "PDF response HTTP "+response.status()+(response.ok()?"":": "+(await response.text()).slice(0,200))).toBe(true);
         const bytes=await response.body(), pdfText=norm(await extractPdfText(bytes));
         expect(pdfText).toContain("Карта вашей пары");
         expect(pdfText).not.toContain("Дополнительный текстовый разбор ещё готовится");
