@@ -64,6 +64,11 @@ export function sampleSituation(seed: { id: string; title: string }) {
   };
 }
 
+export function sampleLifeAdvice(seed: { id: string; title: string }) {
+  const { seed: id, say, do: action } = sampleSituation(seed);
+  return { seed: id, say, do: action };
+}
+
 type Step = string | Error | "hang";
 
 // Определяет часть по первой теме входа: пустой список — обзор, первая тема главы — группа A, иначе группа B
@@ -90,7 +95,8 @@ export function cardsStubWriter(script: Partial<Record<ChapterPart, readonly Ste
       if (step instanceof Error) throw step;
       if (typeof step === "string") return step;
       const seeds = (JSON.parse(prompt.user) as { seeds: { id: string; title: string }[] }).seeds;
-      return JSON.stringify(part === "overview" ? sampleOverview() : { situations: seeds.map(sampleSituation) });
+      const lifeAdvice = (JSON.parse(prompt.user) as { mode?: string }).mode === "life_advice";
+      return JSON.stringify(part === "overview" ? sampleOverview() : { situations: seeds.map(lifeAdvice ? sampleLifeAdvice : sampleSituation) });
     },
   };
 }
