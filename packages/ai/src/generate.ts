@@ -5,6 +5,7 @@ import type { ReportInput } from "./input";
 import { buildPrompt, type Prompt } from "./prompt";
 import type { ReportSections } from "./sections";
 import { validateModelOutput } from "./validate";
+import { claimFeedback, reviewClaims } from "./claim-review";
 
 export type ReportWriter = { readonly name: string; complete(prompt: Prompt, signal: AbortSignal): Promise<string> };
 export type GenerateLog = (message: string, extra: Record<string, unknown>) => void;
@@ -46,16 +47,24 @@ export async function generateReport(
     try {
       const raw = await completeWithTimeout(writer, correction ? { ...prompt, system: `${prompt.system}\n\n${correction}` } : prompt, options.timeoutMs ?? GENERATION_TIMEOUT_MS);
       const checked = input.kind === "full" ? validateFullAdvice(raw, input.facts) : validateModelOutput(input.kind, raw);
-      if (checked.ok) return { sections: checked.sections, source: "ai", attempts: attempt };
-      reason = checked.reason;
-      // Повторяем запрос с безопасной подсказкой, не передавая отклонённый текст модели.
-      correction = {
-        not_json: "Предыдущий ответ не удалось прочитать. Верни только один валидный JSON-объект без Markdown.",
-        schema: "Предыдущий ответ не соответствует схеме. Проверь все обязательные ключи, количество элементов, длину полей и отсутствие лишних ключей.",
-        style: "Предыдущие советы слишком общие, повторяются или содержат утверждения о человеке. Назови конкретный шаг, критерий или число, сохраняя порядок focus.",
-        stop_words: "Предыдущий ответ нарушил ограничения содержания. Перепиши его без запрещённых тем, опираясь на черты и практические наблюдения.",
-      }[checked.reason];
-      if(input.kind==="full"&&"hint" in checked&&checked.hint) correction+=" "+checked.hint;
+      if (checked.ok) {
+        const issues = input.kind === "pair" || input.kind === "friends"
+          ? reviewClaims(Object.entries(checked.sections).flatMap(([path, text]) => typeof text === "string" ? [{ path, text }] : []), [])
+          : [];
+        if (!issues.length) return { sections: checked.sections, source: "ai", attempts: attempt };
+        reason = "claims";
+        correction = claimFeedback(issues).hint;
+      } else {
+        reason = checked.reason;
+        // Повторяем запрос с безопасной подсказкой, не передавая отклонённый текст модели.
+        correction = {
+          not_json: "Предыдущий ответ не удалось прочитать. Верни только один валидный JSON-объект без Markdown.",
+          schema: "Предыдущий ответ не соответствует схеме. Проверь все обязательные ключи, количество элементов, длину полей и отсутствие лишних ключей.",
+          style: "Предыдущие советы слишком общие, повторяются или содержат утверждения о человеке. Назови конкретный шаг, критерий или число, сохраняя порядок focus.",
+          stop_words: "Предыдущий ответ нарушил ограничения содержания. Перепиши его без запрещённых тем, опираясь на черты и практические наблюдения.",
+        }[checked.reason];
+        if(input.kind==="full"&&"hint" in checked&&checked.hint) correction+=" "+checked.hint;
+      }
     } catch (error) {
       reason = error instanceof TimeoutError ? "timeout" : `error: ${String(error)}`;
       if(input.kind==="full") correction=(correction?correction+" ":"")+"Верни короткий законченный JSON с четырьмя tips. Не добавляй пояснений или рассуждений; action 90–160 знаков.";

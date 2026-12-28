@@ -19,6 +19,23 @@ describe("generateChapterCards", () => {
     expect(result?.sections.version).toBe(2);
   });
 
+  test("retries unsupported claims only in the affected chapter part", async () => {
+    const invalid = JSON.stringify({ ...sampleOverview(), others_see: "Близкие замечают надёжность: договорённости помнятся, планы не рассыпаются. Это впечатление возникает в повседневных ситуациях." });
+    const stub = cardsStubWriter({ overview: [invalid] });
+    const log = vi.fn();
+    const result = await generateChapterCards(stub, CTX, { log });
+    expect(result?.attempts).toBe(2);
+    expect(stub.calls).toHaveLength(4);
+    expect(log).toHaveBeenCalledWith("chapter part rejected", expect.objectContaining({ part: "overview", reason: "claims", detail: "others_see:observer_fact" }));
+    expect(result?.sections.others_see).not.toContain("договорённости помнятся");
+  });
+
+  test("never forgives an unsupported claim on the final attempt", async () => {
+    const invalid = JSON.stringify({ ...sampleOverview(), headline: "Стресс сильнее всего связан с однообразием и хаосом" });
+    const stub = cardsStubWriter({ overview: [invalid, invalid] });
+    expect(await generateChapterCards(stub, CTX, { attempts: 2 })).toBeNull();
+  });
+
   test("retries a part that came back broken without repeating the other parts", async () => {
     const log = vi.fn();
     const stub = cardsStubWriter({ overview: ["не json"] });

@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fallbackSections } from "./fallback";
 import { generateReport, type ReportWriter } from "./generate";
 import { editorialFocus } from "./editorial-guidance";
-import { buildPersonalInput } from "./input";
+import { buildPairInput, buildPersonalInput } from "./input";
 
 const RESULT = { scores: { openness: 80, conscientiousness: 40, extraversion: 70, agreeableness: 65, stability: 50 }, typeCode: "+-++", stability: "calm" } as const;
 const INPUT = buildPersonalInput(getLibrary(), "full", RESULT);
@@ -21,6 +21,17 @@ function writer(...answers: (string | Error | "hang")[]): ReportWriter & { compl
 }
 
 describe("generateReport", () => {
+  test("pair claims are rewritten before a result is accepted", async () => {
+    const pair = buildPairInput(getLibrary(), RESULT.scores, RESULT.scores);
+    const paragraph = ("Обсудите, что каждый считает удобным форматом разговора. Сравните два конкретных примера, не делая выводов по одному случаю. ").repeat(5);
+    const good = { similar: paragraph, differences: paragraph, conflicts: paragraph, home_money: paragraph, support: paragraph };
+    const bad = { ...good, home_money: "Вам обоим важен комфорт дома. " + paragraph };
+    const stub = writer(JSON.stringify(bad), JSON.stringify(good));
+    const log = vi.fn();
+    expect(await generateReport(stub, pair, { log })).toMatchObject({ source: "ai", attempts: 2 });
+    expect(log).toHaveBeenCalledWith("report attempt rejected", expect.objectContaining({ kind: "pair", reason: "claims" }));
+    expect(stub.complete.mock.calls[1]![0].system).toContain("home_money");
+  });
   test("uses the first valid answer of the model", async () => {
     const stub = writer(GOOD);
 
