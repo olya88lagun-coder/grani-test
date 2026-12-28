@@ -8,7 +8,7 @@
 
 Артефакт live-ai-quality-qa содержит JSONL с текстами, числом вызовов, временем,
 источником, диагностикой отклонений и статусом каждой модели. Недоступный кандидат
-не считается успешным. Кандидат без 6/6 AI-отчётов не может быть рекомендован к переходу.
+не считается успешным. Кандидат без 24/24 AI-разделов не может быть рекомендован к переходу.
 
 ## Редакторская оценка (10 баллов, вручную по каждому профилю)
 
@@ -25,7 +25,7 @@
 не выставлять балл до чтения фактических ответов. Если кандидат недоступен,
 указать это, не выставлять оценку по рекламным сведениям.
 
-Visual job после успешного baseline загружает тот же JSONL, заполняет изолированную
+Visual job после завершения live job (даже при неуспешном общем gate) загружает тот же JSONL, заполняет изолированную
 БД исключительно синтетическими данными, проверяет текст на 390 и 1440 px,
 отсутствие горизонтального переполнения и JS-ошибок, сохраняет скриншоты и PDF памятки.
 Вручную просмотреть артефакт paid-atlas-live-visual-qa, в том числе переносы строк и
@@ -38,3 +38,9 @@ Visual job после успешного baseline загружает тот же
 - Six synthetic score profiles per model; DeepSeek also repeats mixed and borderline. Success gate: 24 AI sections, no fallback. Baseline result stays visible independently. Visual job renders the candidate across six profiles on 390/1440px and exports the memo PDF. No actual payments or user records.
 - Yandex AI Studio synchronous tariff checked 2026-12-28: DeepSeek V4.1 Flash 0.30 RUB/1000 input tokens, 0.50 RUB/1000 output tokens (cached input 0.075 RUB/1000). QA reports conservative uncached estimate using returned usage, including retries where usage is present; incomplete coverage is explicitly flagged. It is not an invoice. Source: https://yandex.cloud/ru/docs/ai-studio/pricing
 - Review the resulting text manually for factual accuracy, personal relevance, natural Russian, non-repetition and actionable usefulness. A successful schema check alone does not establish a 9/10 quality score.
+
+## Pilot iteration after PR 258
+
+Previous live run: 22/24 AI sections, 51 requests, 8 profiles, 73.8047 RUB without cache discount. DeepSeek low reasoning level is an experiment (Yandex AI Studio Completions reasoning_effort; documented support for DeepSeek V4.1 Flash). Token cap unchanged. Truncated/empty answers remain failures; record provider usage even for rejected replies. Compare first-pass sections, complete profiles and conservative plus reported-cache cost with the previous run. No change to live customer model or payment.
+
+Visual QA runs even when the live candidate gate fails: only complete, validated live profiles are rendered and coverage is logged. Zero eligible profiles is a failed visual run. The synthetic-only accepted texts are printed in an explicit editorial log step, never production user reports or rejected raw model text. Review real accepted outputs before rating 9/10.

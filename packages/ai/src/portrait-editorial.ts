@@ -11,11 +11,11 @@ import { extractJson } from "./validate";
 import type { Prompt } from "./prompt";
 
 const CONTEXT: Record<string,string> = {
-  start: "Сравни варианты начала одного небольшого дела; не обещай успешное завершение.",
-  talk: "Проверь, какой темп и способ обсуждения помогают высказать мысль и услышать ответ.",
-  load: "Проверь один признак напряжения и один способ сделать задачу управляемой.",
-  energy: "Сравни ощущения после двух занятий или способов общения; баллы не измеряют физиологическую энергию.",
-  support: "Проверь, какие договорённости удобно давать и соблюдать; не обещай надёжность.",
+  start: "Отметь предпочтительный порядок или новизну при начале дела.",
+  talk: "Отметь, когда в разговоре легче выразить мысль.",
+  load: "Зафиксируй один признак напряжения или усталости после события.",
+  energy: "Отметь ощущения после общения или тихого занятия; не измеряй физиологическую энергию.",
+  support: "Отметь условие, при котором договорённость ощущается приемлемой.",
 };
 
 // Each seed gets a different task; no generic trait exercise is reused across cards.
@@ -66,9 +66,9 @@ export function buildEditorialPortraitPrompt(result: PersonalScores): Prompt {
   const {seeds}=portraitEditorial(result);
   return {system:[
     "Ты — редактор сервиса «Грани». Пиши на «ты». Объяснение баллов и заголовок уже составлены программно. Не пересказывай lead и не добавляй выводов о человеке.",
-    "Середина шкалы не доказывает гибкость. Балл отражает склонность, а не навык. Для каждого seed напиши только одно конкретное наблюдение за собственными предпочтениями от 65 до 135 знаков, с наблюдаемым результатом. Учитывай focus и example: это проверенный конкретный шаг для данной темы и уровня, его можно использовать как есть или уточнить. При среднем балле предложи сравнение или наблюдение. Это не инструкция по решению проблемы и не недельный дневник: только короткая рефлексия после конкретного опыта. Начни с действия или краткого условия ситуации. Не повторяй действия, не предполагая наличие работы или партнёра.",
+    "Середина шкалы не доказывает гибкость. Балл отражает склонность, а не навык. Для каждого seed напиши только одно конкретное наблюдение за собственными предпочтениями от 65 до 135 знаков, с наблюдаемым результатом. Учитывай focus и example: это проверенный конкретный шаг для данной темы и уровня, его можно использовать как есть или уточнить. При среднем балле предложи сравнение или наблюдение. Это не инструкция по решению проблемы и не недельный дневник: только короткая рефлексия после конкретного опыта. Начни с действия или краткого условия ситуации, затем используй один из глаголов «отметь», «запиши», «сравни», «назови». Назови наблюдаемый признак, условие, вопрос или ощущение. Цель — 85–110 знаков, без дополнительных мыслей. Не повторяй действия, не предполагая наличие работы или партнёра.",
     RULE_GENDER,RULE_FIX,
-    'Ответ только JSON {"blocks":[{"seed":"id","action":"конкретный шаг"}]}. Ровно 5 объектов по порядку seeds, без headline и без других полей.'
+    'Ответ только JSON {"blocks":[{"seed":"id","action":"конкретный шаг"}]}. Ровно 5 объектов по порядку seeds (start, talk, load, energy, support), без headline и без других полей. Не выводи размышления.'
   ].join("\n\n"),user:JSON.stringify({mode:"portrait_advice",facts:modelPersonalFacts(personalFacts(result)),evidence:profileEvidence(personalFacts(result)),seeds})};
 }
 const schema=z.strictObject({blocks:z.array(z.strictObject({seed:z.string(),action:z.string().trim().min(65).max(135)})).length(5)});
@@ -80,7 +80,7 @@ export function validateEditorialPortrait(raw:string,result:PersonalScores):Part
   if(hasStopWords(parsed.data)) return {ok:false,reason:"stop_words"};
   const actions=blocks.map(b=>b.action);
   const rejected=blocks.map((b,i)=>({seed:b.seed,problems:[...actionProblems(actions[i]!),...styleProblems([actions[i]!],Infinity)]})).filter(b=>b.problems.length);
-  if(rejected.length)return {ok:false,reason:"style",detail:[...new Set(rejected.flatMap(b=>b.problems))].join(","),hint:"Исправь блоки "+rejected.map(b=>b.seed+": "+b.problems.join(", ")).join("; ")+". Используй проверенный example для этих блоков. Сохрани остальные. Только JSON."};
+  if(rejected.length)return {ok:false,reason:"style",detail:[...new Set(rejected.flatMap(b=>b.problems))].join(","),hint:"Исправь блоки "+rejected.map(b=>b.seed+": "+b.problems.join(", ")).join("; ")+". Для этих блоков возьми example как основу: сохрани конкретный глагол и предмет наблюдения, переформулируй только уточнения. Верни все пять блоков, остальные не меняй. Только JSON."};
   if(actions.some((a,i)=>repeatsAny(a,actions.filter((_,j)=>i!==j))))return {ok:false,reason:"repeat",hint:"Для каждого блока выбери отдельный эксперимент."};
   const sections=parsePortrait({version:1,headline,blocks:blocks.map((b,i)=>({seed:b.seed,title:seeds[i]!.title,text:seeds[i]!.lead+(seeds[i]!.lead.length<100?" Это не прогноз реакции под нагрузкой.":"")+" "+b.action}))});
   return sections?{ok:true,value:sections}:{ok:false,reason:"schema",hint:"Соблюдай длину и порядок."};

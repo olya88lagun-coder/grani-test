@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { seedAtlasFixtures } from "./personality-atlas-fixtures";
+import { seedAtlasFixtures, readAtlasLiveRows, completeLiveProfile } from "./personality-atlas-fixtures";
 import { extractPdfText } from "../apps/web/src/server/pair-pdf/testing";
 
 const base = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4340";
@@ -43,7 +43,16 @@ async function checkGeometry(page: Page, label: string) {
   expect(dimensions.scrollWidth, label).toBeLessThanOrEqual(dimensions.width + 1);
 }
 
-const visualProfiles: ReadonlyArray<readonly [number,string]> = process.env.ATLAS_QA_REPORTS_PATH ? [[0,"mixed"],[4,"borderline"],[1,"opposite"],[5,"low"],[6,"high"],[7,"boundary"]] : [[0,"mixed"],[4,"borderline"]];
+const liveMode=Boolean(process.env.ATLAS_QA_REPORTS_PATH);
+const candidateProfiles: ReadonlyArray<readonly [number,string]> = liveMode ? [[0,"mixed"],[4,"borderline"],[1,"opposite"],[5,"low"],[6,"high"],[7,"boundary"]] : [[0,"mixed"],[4,"borderline"]];
+const availableRows=readAtlasLiveRows();
+const visualProfiles=candidateProfiles.filter(([,name])=>!liveMode||completeLiveProfile(availableRows,name));
+if(liveMode){
+  test("at least one complete actual AI profile is available for visual QA",()=>{
+    console.log("Live visual coverage:",visualProfiles.map(([,name])=>name).join(", "),"; unavailable:",candidateProfiles.filter(([,name])=>!visualProfiles.some(([,available])=>available===name)).map(([,name])=>name).join(", "));
+    expect(visualProfiles.length).toBeGreaterThan(0);
+  });
+}
 for (const [index, name] of visualProfiles) {
   for (const width of [390, 1440]) {
     test(`paid atlas ${name} at ${width}px`, async ({ browser }) => {
@@ -67,12 +76,16 @@ for (const [index, name] of visualProfiles) {
           if (liveRows.length && (id === "portrait" || id === "life")) {
             const row = liveRows.find(r => r.event==="report" && r.model===(process.env.ATLAS_QA_MODEL??"baseline") && r.profile===name && r.kind===id && r.source==="ai");
             expect(row, `Live AI row ${name}/${id}`).toBeTruthy();
-            if (id === "portrait") await expect(panel).toContainText(row!.sections.headline);
+            if (id === "portrait") {
+              await expect(panel).toContainText(row!.sections.headline);
+              for (const block of row!.sections.blocks) await expect(panel).toContainText(block.text);
+            }
             else {
-              const card = row!.sections.situations[0];
-              await expect(panel).toContainText(card.why);
-              await expect(panel).toContainText(card.say[0]);
-              await expect(panel).toContainText(card.do);
+              for (const card of row!.sections.situations) {
+                await expect(panel).toContainText(card.why);
+                for (const phrase of card.say) await expect(panel).toContainText(phrase);
+                await expect(panel).toContainText(card.do);
+              }
             }
           }
           await page.evaluate(() => document.fonts.ready);
@@ -80,7 +93,7 @@ for (const [index, name] of visualProfiles) {
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: resolve(out, `${name}-${width}-${id}.png`), fullPage: true, animations: "disabled" });
         }
-        if (index === 0) {
+        if (index === visualProfiles[0]?.[0]) {
           await page.getByRole("navigation", { name: "Разделы личного разбора" }).getByRole("link", { name: "Мой итог", exact: true }).click();
           const memo = page.locator("#atlas-section-9");
           await memo.getByRole("button", { name: "Редактировать", exact: true }).click();
@@ -95,7 +108,7 @@ for (const [index, name] of visualProfiles) {
           await download.saveAs(file);
           const text = await extractPdfText(await readFile(file));
           expect(text).toContain(note);
-          expect(text).toContain("София");
+          expect(text).toContain(fixtures[index]!.name.split(" · ")[0]!);
           await page.reload();
           await expect(page.locator("#edition-memo")).toBeVisible();
           await expect(page.locator(".memo-card")).toContainText(note);

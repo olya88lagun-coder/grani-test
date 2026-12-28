@@ -22,17 +22,18 @@ export function actionProblems(text: string): string[] {
 export function actionable(text: string): boolean {
   return actionProblems(text).length === 0;
 }
-export type AdviceCheck = { ok: true; sections: FullSections } | { ok: false; reason: "not_json" | "schema" | "stop_words" | "style" };
+export type AdviceCheck = { ok: true; sections: FullSections } | { ok: false; reason: "not_json" | "schema" | "stop_words" | "style"; hint?: string };
 export function validateFullAdvice(raw: string, facts: PersonalFacts): AdviceCheck {
   const json = extractJson(raw);
   if (json === undefined) return {ok:false,reason:"not_json"};
   const parsed = schema.safeParse(json);
-  if (!parsed.success) return {ok:false,reason:"schema"};
+  if (!parsed.success) return {ok:false,reason:"schema",hint:"Нужны ровно четыре tips; в каждом только trait и action длиной 40–260 знаков. Проверь поля: "+parsed.error.issues.map(issue=>issue.path.filter(key=>typeof key==="number"||key==="tips"||key==="trait"||key==="action").join(".")).join(", ")+". Не возвращай дополнительный текст."};
   const focus = editorialFocus(facts), tips = parsed.data.tips;
-  if (tips.some((tip,i)=>tip.trait!==focus[i]!.trait)) return {ok:false,reason:"schema"};
+  if (tips.some((tip,i)=>tip.trait!==focus[i]!.trait)) return {ok:false,reason:"schema",hint:"Порядок trait должен быть точно таким: "+focus.map(f=>f.trait).join(", ")+". Используй эти ID, не русские названия."};
   if (tips.some(tip=>findStopWords(tip.action).length)) return {ok:false,reason:"stop_words"};
   const actions=tips.map(tip=>tip.action);
-  if(actions.some((action,i)=>!actionable(action)||styleProblems([action],Infinity).length||repeatsAny(action,actions.filter((_,j)=>i!==j)))) return {ok:false,reason:"style"};
+  const bad=actions.flatMap((action,i)=>{const problems=[...actionProblems(action),...styleProblems([action],Infinity),...(repeatsAny(action,actions.filter((_,j)=>i!==j))?["repeat"]:[])];return problems.length?[focus[i]!.trait+": "+problems.join(", ")]:[];});
+  if(bad.length) return {ok:false,reason:"style",hint:"Исправь только проблемные советы: "+bad.join("; ")+". Начни с конкретного наблюдаемого действия (запиши, отметь, сравни), сохрани горизонт нескольких дней и смысл experiment."};
   const base=editorialFull(facts);
   const sections=parseSections("full",{...base,blind_spots:base.blind_spots.map((spot,i)=>({...spot,tip:actions[i]!}))});
   return sections ? {ok:true,sections} : {ok:false,reason:"schema"};

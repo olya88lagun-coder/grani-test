@@ -50,6 +50,12 @@ describe("generateReport", () => {
     expect(stub.complete.mock.calls[2]![0].user).toBe(stub.complete.mock.calls[0]![0].user);
   });
 
+  test("wrong trait order gives the exact expected IDs on retry",async()=>{
+    const wrong=JSON.parse(GOOD);wrong.tips.reverse();
+    const stub=writer(JSON.stringify(wrong),GOOD);
+    expect((await generateReport(stub,INPUT)).source).toBe("ai");
+    expect(stub.complete.mock.calls[1]![0].system).toContain(editorialFocus(INPUT.facts).map(f=>f.trait).join(", "));
+  });
   test("falls back to the library after three failed attempts", async () => {
     const stub = writer(new Error("503"), "{}", JSON.stringify({ portrait: "депрессия" }));
 
