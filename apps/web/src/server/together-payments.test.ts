@@ -60,7 +60,9 @@ beforeEach(async () => {
 
 describe("startTogetherPurchase", () => {
   test("creates a payment for the server price with the receipt description", async () => {
+    const spy = vi.spyOn(gateway, "createPayment");
     const outcome = await start();
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ receiptEmail: EMAIL }));
 
     const payment = store.get(paymentOf(outcome.url))!;
     expect(payment.amountKopecks).toBe(TOGETHER_PRICE_KOPECKS);
@@ -74,6 +76,14 @@ describe("startTogetherPurchase", () => {
 
     expect(second.url).toBe(first.url);
     expect(second.purchaseId).toBe(first.purchaseId);
+    expect(store.size).toBe(1);
+  });
+
+  test("a partner cannot redirect an existing receipt to another address", async () => {
+    const first = await start();
+    const result = await startTogetherPurchase(deps, { userId: space.partnerId, email: "other@example.org" });
+    expect(result).toEqual({ ok: false, error: "busy" });
+    expect((await getPurchase(db, first.purchaseId))?.receiptEmail).toBe(EMAIL);
     expect(store.size).toBe(1);
   });
 

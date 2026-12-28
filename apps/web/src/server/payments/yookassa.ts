@@ -9,14 +9,15 @@ type PaymentBody = {
   status?: unknown;
   paid?: unknown;
   test?: unknown;
+  recipient?: { account_id?: unknown };
   amount?: { value?: unknown; currency?: unknown };
   metadata?: { purchase_id?: unknown };
   confirmation?: { confirmation_url?: unknown };
 };
 
-function parsePayment(body: PaymentBody): GatewayPayment {
+function parsePayment(body: PaymentBody, shopId: string): GatewayPayment {
   const amountKopecks = valueToKopecks(body.amount?.value);
-  if (typeof body.id !== "string" || !STATUSES.includes(body.status as GatewayStatus) || typeof body.paid !== "boolean" || amountKopecks === null) {
+  if (typeof body.id !== "string" || !body.id || body.recipient?.account_id !== shopId || !STATUSES.includes(body.status as GatewayStatus) || typeof body.paid !== "boolean" || amountKopecks === null) {
     throw new Error("YooKassa returned a malformed payment");
   }
   return {
@@ -36,7 +37,9 @@ export function createYooKassaGateway(p: { shopId: string; secretKey: string; fe
   const authorization = `Basic ${Buffer.from(`${p.shopId}:${p.secretKey}`).toString("base64")}`;
 
   return {
+    testMode: p.secretKey.startsWith("test_"),
     async createPayment(input) {
+      if (!input.receiptEmail) throw new Error("Missing receipt email");
       const response = await p.fetchFn(`${base}/payments`, {
         method: "POST",
         // Ключ идемпотентности — id покупки: повтор запроса после сбоя сети не создаст второй платёж
@@ -46,17 +49,17 @@ export function createYooKassaGateway(p: { shopId: string; secretKey: string; fe
           capture: true,
           confirmation: { type: "redirect", return_url: input.returnUrl },
           description: input.description,
-          metadata: { purchase_id: input.purchaseId },
+          metadata: { purchase_id: input.purchaseId, receipt_email: input.receiptEmail },
         }),
       });
       if (!response.ok) throw new Error(`YooKassa create payment responded ${response.status}`);
-      return parsePayment((await response.json()) as PaymentBody);
+      return parsePayment((await response.json()) as PaymentBody, p.shopId);
     },
     async getPayment(paymentId) {
       const response = await p.fetchFn(`${base}/payments/${encodeURIComponent(paymentId)}`, { headers: { authorization } });
       if (response.status === NOT_FOUND) return null;
       if (!response.ok) throw new Error(`YooKassa get payment responded ${response.status}`);
-      return parsePayment((await response.json()) as PaymentBody);
+      return parsePayment((await response.json()) as PaymentBody, p.shopId);
     },
   };
 }

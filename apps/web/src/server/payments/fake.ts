@@ -9,6 +9,7 @@ const holder = globalThis as typeof globalThis & { __graniFakePayments?: Map<str
 export function createFakeGateway(p: { appUrl: string; store?: Map<string, GatewayPayment> }): FakeGateway {
   const store = p.store ?? (holder.__graniFakePayments ??= new Map());
   return {
+    testMode: true,
     async createPayment(input) {
       const existing = [...store.values()].find((payment) => payment.purchaseId === input.purchaseId);
       if (existing) return existing;
