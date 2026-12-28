@@ -7,6 +7,9 @@ import { modelPersonalFacts, personalFacts, type PersonalScores } from "./input"
 import { COMMON_RULES, type Prompt } from "./prompt";
 import { cardsShape, parseChapterCards, sectionStrings, SituationSchema, type ChapterCardsSections } from "./sections";
 import { extractJson } from "./validate";
+import { claimFeedback, reviewClaims } from "./claim-review";
+import { profileEvidence } from "./profile-evidence";
+import type { TraitFact } from "./input";
 
 export type ChapterPart = "overview" | "situations_a" | "situations_b";
 export const CHAPTER_PARTS: readonly ChapterPart[] = ["overview", "situations_a", "situations_b"];
@@ -50,7 +53,7 @@ const RULES = [
 const OVERVIEW_SHAPE = [
   '{"headline": "главный вывод о человеке в этой сфере, 40–140 знаков",',
   ' "summary": "2–3 предложения о том, как человек обращается с этой сферой, 150–500 знаков",',
-  ' "others_see": "как это видят близкие, 120–400 знаков",',
+  ' "others_see": "какое впечатление может возникнуть у близких и как его уточнить, без утверждений об их наблюдениях, 120–400 знаков",',
   ' "traps": [{"trap": "типичная ловушка, 20–200 знаков", "instead": "что делать вместо, 20–200 знаков"}, {"trap": "…", "instead": "…"}, {"trap": "…", "instead": "…"}]}',
   "Количество ловушек соблюдай строго: traps — ровно 3 объекта.",
 ].join("\n");
@@ -95,7 +98,7 @@ export function buildChapterPartPrompt(part: ChapterPart, ctx: ChapterCardsConte
         ...(ctx.kind === "chapter_relationships" ? ["Не определяй стиль привязанности по Big Five. Опиши наблюдаемые различия в потребности в общении, новизне, договорённостях и поддержке."] : []),
       ] : []), `Схема ответа:\n${part === "overview" ? OVERVIEW_SHAPE : SITUATIONS_SHAPE}`].join("\n\n"),
     // Во входе только баллы, уровни, темы и блоки — имён и идентификаторов в нём нет
-    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: modelPersonalFacts(personalFacts(ctx.result)), seeds, blocks }),
+    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: modelPersonalFacts(personalFacts(ctx.result)), ...(ctx.kind.startsWith("chapter_") ? { evidence: profileEvidence(personalFacts(ctx.result)) } : {}), seeds, blocks }),
   };
 }
 
@@ -103,7 +106,7 @@ const OverviewSchema = z.strictObject({ headline: cardsShape.headline, summary: 
 const SituationsSchema = z.strictObject({ situations: z.array(SituationSchema).min(1).max(SITUATIONS_PER_PART) });
 export type OverviewPart = z.infer<typeof OverviewSchema>;
 export type SituationsPart = z.infer<typeof SituationsSchema>;
-export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat" | "traits";
+export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat" | "traits" | "claims";
 // detail есть у ошибки схемы (пути полей и пределы) и у ошибки стиля (названия нарушений); текста ответа в нём нет
 // hint — замечание модели к прошлому ответу, forgiven — что принято на последней попытке; в лог идут только detail и названия
 export type PartCheck<T> = { ok: true; value: T; forgiven?: string[] } | { ok: false; reason: PartFailure; detail?: string; hint?: string };
@@ -162,6 +165,14 @@ export function validateOverview(raw: string, final = false, guard: RepeatGuard 
   const parsed = OverviewSchema.safeParse(json);
   if (!parsed.success) return schemaFailure(parsed.error);
   if (hasStopWords(parsed.data)) return { ok: false, reason: "stop_words" };
+  if (guard.claimFacts) {
+    const { headline, summary, others_see, traps } = parsed.data;
+    const issues = reviewClaims([
+      { path: "headline", text: headline }, { path: "summary", text: summary }, { path: "others_see", text: others_see },
+      ...traps.map((trap, i) => ({ path: `traps.${i}.trap`, text: trap.trap })),
+    ], guard.claimFacts);
+    if (issues.length) return { ok: false, reason: "claims", ...claimFeedback(issues) };
+  }
   const review = reviewStyle(sectionStrings(parsed.data), MAX_HEDGES_OVERVIEW, MAX_HEDGES_OVERVIEW_FINAL, final);
   if (review.fail.length > 0) return styleFailure(review);
   // «Вместо этого» из ловушек не должно быть готовым советом библиотеки или дословным советом карточки
@@ -172,7 +183,7 @@ export function validateOverview(raw: string, final = false, guard: RepeatGuard 
 }
 
 // blocks — тексты библиотеки, avoid — советы соседней группы; на последней попытке повторы прощаются: лучше повтор, чем запасной текст
-export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[]; checkTraitReferences?: boolean };
+export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[]; checkTraitReferences?: boolean; claimFacts?: readonly TraitFact[] };
 
 // A narrow consistency check, not a semantic classifier. Only explicit scale names
 // in the explanation are compared with the displayed trait tags.
@@ -196,6 +207,14 @@ export function validateSituations(raw: string, expectedSeeds: readonly string[]
   if (seeds.length !== expectedSeeds.length || seeds.some((seed, index) => seed !== expectedSeeds[index])) return { ok: false, reason: "seeds" };
   if (guard.checkTraitReferences && parsed.data.situations.some((card) => NAMED_TRAITS.some(([trait, pattern]) => pattern.test(card.why) && !card.traits.includes(trait)))) {
     return { ok: false, reason: "traits", hint: "В why названа черта, отсутствующая в traits. Перепиши объяснение, опираясь на одну-две указанные черты; не приписывай им свойства другой шкалы." };
+  }
+  if (guard.claimFacts) {
+    const issues = reviewClaims(parsed.data.situations.flatMap((card, i) => [
+      { path: `situations.${i}.title`, text: card.title },
+      { path: `situations.${i}.scene`, text: card.scene },
+      { path: `situations.${i}.why`, text: card.why },
+    ]), guard.claimFacts);
+    if (issues.length) return { ok: false, reason: "claims", ...claimFeedback(issues) };
   }
   const repeated = hasRepeatedAction(parsed.data, guard);
   if (repeated && !final) return { ok: false, reason: "repeat", hint: REPEAT_HINT };
