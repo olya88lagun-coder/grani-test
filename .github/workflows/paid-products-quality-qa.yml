@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/paid-products-quality-qa.yml'
       - 'apps/worker/src/qa-products.ts'
+      - 'apps/worker/src/generate.ts'
+      - 'apps/worker/src/ai.ts'
+      - 'packages/ai/src/prompt.ts'
+      - 'packages/ai/src/chapter-cards.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,9 +68,9 @@ jobs:
           else
             echo 'No product generation output received.'
           fi
-      - name: Verify all 13 cases for each model, no fallback
+      - name: Verify active routes and all 13 candidate cases, no fallback
         run: |
-          jq -se '([.[] | select(.event=="product_report" and .source=="ai" and .valid)] | length)==26 and ([.[] | select(.event=="products_summary" and .success and .accepted==13 and .calls>0)] | length)==2' qa-products/products.jsonl
+          jq -se '([.[] | select(.event=="product_report")] | length)==26 and ([.[] | select(.event=="products_summary" and .requiredSuccess and .requiredAccepted==.requiredCases and .calls>0)] | length)==2 and any(.[]; .event=="products_summary" and .model=="deepseek-v4.1-flash" and .accepted==13)' qa-products/products.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:

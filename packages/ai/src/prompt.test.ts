@@ -37,3 +37,10 @@ test("the pair instruction speaks to «вы» and lists the five sections", () =
   expect(prompt.system).toContain("на «вы»");
   for (const key of ["similar", "differences", "conflicts", "home_money", "support"]) expect(prompt.system).toContain(`"${key}"`);
 });
+
+ test("pair prompts distinguish score similarity from shared values without changing the atlas",()=>{
+  const pair=buildPrompt(buildPairInput(getLibrary(),RESULT.scores,RESULT.scores));
+  expect(pair.system).toContain("Сходство баллов не равно совпадению ценностей");
+  expect(pair.system).toContain("Не перечисляй все пять шкал подряд");
+  expect(buildPrompt(buildPersonalInput(getLibrary(),"full",RESULT)).system).not.toContain("Сходство баллов не равно");
+});

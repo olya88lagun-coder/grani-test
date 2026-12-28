@@ -118,8 +118,14 @@ describe("runGenerate", () => {
     expect(await getReport(db, { resultId: anna.resultId }, "friends")).toBeNull();
 
     await payFull();
+    const primary=vi.fn().mockResolvedValue("{}");
+    const reserve=vi.fn().mockResolvedValue(JSON.stringify({text: "Оценки друзей и собственные ответы дают два взгляда на одни и те же черты. Вместо поиска правильного ответа полезно вспомнить конкретную ситуацию и сравнить, что именно каждый заметил. В разговоре спроси о примере поведения, а не о названии черты. ".repeat(4)}));
+    deps.paidWriter={name:"deepseek",complete:primary};
+    deps.writer={name:"yandex",complete:reserve};
     await runGenerate({ kind: "friends", resultId: anna.resultId }, deps);
-    expect(await getReport(db, { resultId: anna.resultId }, "friends")).not.toBeNull();
+    expect(primary).toHaveBeenCalledTimes(2);
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect((await getReport(db, { resultId: anna.resultId }, "friends"))?.source).toBe("ai");
   });
 
   test("the pair report is built for an active pair and skipped after leaving", async () => {
@@ -132,6 +138,23 @@ describe("runGenerate", () => {
 
     expect(await getReport(db, { pairId: active.pairId }, "pair")).not.toBeNull();
     expect(await getReport(db, { pairId: left.pairId }, "pair")).toBeNull();
+  });
+
+  test("pair uses the paid writer first and preserves the reserve", async () => {
+    const active = await seedPair(db);
+    const complete = vi.fn().mockResolvedValue(JSON.stringify({
+      similar:"Сходство ответов само по себе ничего не доказывает о привычках пары. Например, за вечер обсудите, как каждый выбирает способ отдыха. Сравните, что в этом выборе важно каждому и насколько совпадают ожидания.".repeat(3),
+      differences:"Посмотрите на различия в ответах как на повод для разговора. В ближайшие выходные предложите по одному варианту общего занятия, а затем обсудите, какие детали каждого привлекают.".repeat(4),
+      conflicts:"Когда мнение расходится, сначала уточните, в чём именно разногласие. Попробуйте назвать одну потребность и дать другому возможность ответить, прежде чем принимать совместное решение.".repeat(4),
+      home_money:"В обсуждении бытовых расходов удобно выбрать одну категорию, которую вы готовы обсуждать вместе. Зафиксируйте правило на неделю и вернитесь к нему, чтобы проверить, насколько оно удобно обоим.".repeat(4),
+      support:"Спросите друг друга, какая помощь сейчас нужна: выслушать, предложить варианты или помочь с конкретной задачей. В конце дня можно коротко обсудить, что оказалось полезным.".repeat(4),
+    }));
+    deps.paidWriter = {name:"deepseek",complete};
+    deps.writer = {name:"yandex",complete:vi.fn()};
+    await runGenerate({kind:"pair",pairId:active.pairId},deps);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(deps.writer.complete).not.toHaveBeenCalled();
+    expect((await getReport(db,{pairId:active.pairId},"pair"))?.source).toBe("ai");
   });
 
   test("an unknown result is skipped", async () => {

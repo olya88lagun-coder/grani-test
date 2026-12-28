@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { createYandexCompatibleWriter } from "@grani/ai";
-import { createWriter, createPaidWriter } from "./ai";
+import { createWriter, createPaidWriter, usesPaidWriter } from "./ai";
 
 test("creates the writer of the configured provider", () => {
   const fetchFn = vi.fn();
@@ -35,4 +35,9 @@ test("truncated completion is rejected after recording usage", async()=>{
  const writer=createYandexCompatibleWriter({apiKey:"k",folderId:"f",model:"deepseek-v4.1-flash",fetchFn,onUsage});
  await expect(writer.complete({system:"test",user:"test"},new AbortController().signal)).rejects.toThrow(/truncated/);
  expect(onUsage).toHaveBeenCalledWith({inputTokens:50,outputTokens:4000});
+});
+
+test("DeepSeek routing includes pair and friends, not chapters",()=>{
+ for(const kind of ["full","portrait","life","pair","friends"]) expect(usesPaidWriter(kind)).toBe(true);
+ for(const kind of ["chapter_money","chapter_conflict","chapter_stress","chapter_relationships"]) expect(usesPaidWriter(kind)).toBe(false);
 });
