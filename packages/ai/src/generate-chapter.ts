@@ -3,9 +3,6 @@ import {
   blockTexts,
   buildChapterPartPrompt,
   CHAPTER_PARTS,
-  partSeeds,
-  validateOverview,
-  validateSituations,
   type ChapterCardsContext,
   type ChapterPart,
   type PartCheck,
@@ -14,7 +11,7 @@ import type { Prompt } from "./prompt";
 import { completeWithTimeout, GENERATION_ATTEMPTS, GENERATION_TIMEOUT_MS, TimeoutError, type GenerateLog, type ReportWriter } from "./generate";
 import { repeatsAny } from "./chapter-overlap";
 import type { ChapterCardsSections } from "./sections";
-import { personalFacts } from "./input";
+import { buildChapterAdvicePrompt, validateChapterTrapAdvice, validateChapterCardAdvice } from "./chapter-editorial";
 
 export type Options = { timeoutMs?: number; attempts?: number; log?: GenerateLog };
 export type PartResult<T> = { value: T; attempts: number };
@@ -58,16 +55,17 @@ export function runPart<T>(writer: ReportWriter, part: ChapterPart, ctx: Chapter
 export const CARD_ATTEMPTS = 5;
 
 export async function generateChapterCards(writer: ReportWriter, rawCtx: ChapterCardsContext, rawOptions: Options = {}): Promise<{ sections: ChapterCardsSections; attempts: number } | null> {
-  const ctx = rawCtx;
+  if(rawCtx.kind==="life")return null;
+  const ctx = {...rawCtx,kind:rawCtx.kind};
   const options: Options = { attempts: CARD_ATTEMPTS, ...rawOptions };
   const [overviewPart, partA, partB] = CHAPTER_PARTS;
-  const idsOf = (part: ChapterPart) => partSeeds(ctx.kind, part).map((seed) => seed.id);
   const blocks = blockTexts(ctx);
-  const guard = { blocks, claimFacts: personalFacts(ctx.result).traits, checkTraitReferences: true };
+  const runOverview=(avoid:readonly string[]=[])=>runPrompt(writer,{kind:ctx.kind,part:overviewPart!},buildChapterAdvicePrompt(ctx,overviewPart!,avoid),(raw,final)=>validateChapterTrapAdvice(raw,ctx,final,[...blocks,...avoid]),options);
+  const runCards=(part:ChapterPart,avoid:readonly string[]=[])=>runPrompt(writer,{kind:ctx.kind,part},buildChapterAdvicePrompt(ctx,part,avoid),(raw,final)=>validateChapterCardAdvice(raw,ctx,part,final,[...blocks,...avoid]),options);
   const [firstOverview, a, firstB] = await Promise.all([
-    runPart(writer, overviewPart!, ctx, (raw, final) => validateOverview(raw, final, guard), options),
-    runPart(writer, partA!, ctx, (raw, final) => validateSituations(raw, idsOf(partA!), guard, final), options),
-    runPart(writer, partB!, ctx, (raw, final) => validateSituations(raw, idsOf(partB!), guard, final), options),
+    runOverview(),
+    runCards(partA!),
+    runCards(partB!),
   ]);
   if (!firstOverview || !a || !firstB) return null;
 
@@ -76,7 +74,7 @@ export async function generateChapterCards(writer: ReportWriter, rawCtx: Chapter
   const actionsA = a.value.situations.map((card) => card.do);
   if (b.value.situations.some((card) => repeatsAny(card.do, actionsA))) {
     options.log?.("chapter part repeats another", { kind: ctx.kind, writer: writer.name, part: partB });
-    const again = await runPart(writer, partB!, ctx, (raw, final) => validateSituations(raw, idsOf(partB!), { ...guard, avoid: actionsA }, final), options);
+    const again = await runCards(partB!, actionsA);
     if (again) b = { value: again.value, attempts: Math.max(b.attempts, again.attempts) };
   }
 
@@ -85,7 +83,7 @@ export async function generateChapterCards(writer: ReportWriter, rawCtx: Chapter
   const actions = [...a.value.situations, ...b.value.situations].map((card) => card.do);
   if (overview.value.traps.some((trap) => repeatsAny(trap.instead, actions))) {
     options.log?.("chapter part repeats another", { kind: ctx.kind, writer: writer.name, part: overviewPart });
-    const again = await runPart(writer, overviewPart!, ctx, (raw, final) => validateOverview(raw, final, { ...guard, avoid: actions }), options);
+    const again = await runOverview(actions);
     if (again) overview = { value: again.value, attempts: Math.max(overview.attempts, again.attempts) };
   }
 

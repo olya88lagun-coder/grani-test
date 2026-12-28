@@ -3,7 +3,7 @@ import { getLibrary } from "@grani/content/data";
 import { describe, expect, test, vi } from "vitest";
 import type { ChapterCardsContext } from "./chapter-cards";
 import { generateChapterCards } from "./generate-chapter";
-import { cardsStubWriter, SAMPLE_SCORES, sampleOverview, sampleSituation } from "./testing";
+import { cardsStubWriter, SAMPLE_SCORES, sampleOverview, sampleSituation, sampleChapterAdvice } from "./testing";
 
 const CTX: ChapterCardsContext = { library: getLibrary(), kind: "chapter_money", result: SAMPLE_SCORES };
 
@@ -19,21 +19,18 @@ describe("generateChapterCards", () => {
     expect(result?.sections.version).toBe(2);
   });
 
-  test("retries unsupported claims only in the affected chapter part", async () => {
-    const invalid = JSON.stringify({ ...sampleOverview(), others_see: "Близкие замечают надёжность: договорённости помнятся, планы не рассыпаются. Это впечатление возникает в повседневных ситуациях." });
-    const stub = cardsStubWriter({ overview: [invalid] });
-    const log = vi.fn();
-    const result = await generateChapterCards(stub, CTX, { log });
+  test("rejects attempts to inject personal conclusions and reconstructs them from facts", async () => {
+    const invalid = JSON.stringify({...sampleOverview(),others_see:"Близкие замечают надёжность: договорённости помнятся."});
+    const stub = cardsStubWriter({overview:[invalid]});
+    const result = await generateChapterCards(stub,CTX);
     expect(result?.attempts).toBe(2);
     expect(stub.calls).toHaveLength(4);
-    expect(log).toHaveBeenCalledWith("chapter part rejected", expect.objectContaining({ part: "overview", reason: "claims", detail: "others_see:observer_fact" }));
     expect(result?.sections.others_see).not.toContain("договорённости помнятся");
   });
 
-  test("never forgives an unsupported claim on the final attempt", async () => {
-    const invalid = JSON.stringify({ ...sampleOverview(), headline: "Стресс сильнее всего связан с однообразием и хаосом" });
-    const stub = cardsStubWriter({ overview: [invalid, invalid] });
-    expect(await generateChapterCards(stub, CTX, { attempts: 2 })).toBeNull();
+  test("never forgives an unsupported assertion inside advice", async () => {
+    const invalid = JSON.stringify({traps:[{trap:"Стресс сильнее всего связан с однообразием и хаосом",instead:sampleOverview().traps[0]!.instead},...sampleOverview().traps.slice(1)]});
+    expect(await generateChapterCards(cardsStubWriter({overview:[invalid,invalid]}),CTX,{attempts:2})).toBeNull();
   });
 
   test("retries a part that came back broken without repeating the other parts", async () => {
@@ -58,7 +55,7 @@ describe("generateChapterCards", () => {
 
   test("asks the second group again when its advice repeats the first group", async () => {
     const [a, b] = [chapterSeeds("chapter_money").slice(0, 3), chapterSeeds("chapter_money").slice(3)];
-    const repeating = JSON.stringify({ situations: b.map((seed, index) => ({ ...sampleSituation(seed), ...(index === 0 ? { do: sampleSituation(a[0]!).do } : {}) })) });
+    const repeating = JSON.stringify({ situations: b.map((seed, index) => ({ ...sampleChapterAdvice(seed), ...(index === 0 ? { do: sampleSituation(a[0]!).do } : {}) })) });
     const log = vi.fn();
     const stub = cardsStubWriter({ situations_b: [repeating] });
 
@@ -73,7 +70,7 @@ describe("generateChapterCards", () => {
     const seeds = chapterSeeds("chapter_money");
     const first = sampleSituation(seeds[0]!).do;
     const base = sampleOverview();
-    const repeating = JSON.stringify({ ...base, traps: [{ ...base.traps[0]!, instead: first }, base.traps[1]!, base.traps[2]!] });
+    const repeating = JSON.stringify({ traps: [{ ...base.traps[0]!, instead: first }, base.traps[1]!, base.traps[2]!] });
     const log = vi.fn();
     const stub = cardsStubWriter({ overview: [repeating] });
 
@@ -84,26 +81,13 @@ describe("generateChapterCards", () => {
     expect(log).toHaveBeenCalledWith("chapter part repeats another", expect.objectContaining({ part: "overview" }));
   });
 
-  test("the next request carries the remark about the previous answer", async () => {
-    const gendered = JSON.stringify({ ...sampleOverview(), headline: "Ты щедр к людям, но тревожишься из-за неожиданных трат и расходов" });
-    const stub = cardsStubWriter({ overview: [gendered] });
-
-    await generateChapterCards(stub, CTX);
-
-    const second = stub.calls.filter((call) => (JSON.parse(call.user) as { seeds: unknown[] }).seeds.length === 0)[1]!;
-    expect(JSON.parse(second.user).fix).toContain("«ты щедр»");
-    expect(stub.calls[0]!.user).not.toContain('"fix"');
-  });
-
-  test("the last attempt accepts a gendered form but says so in the log", async () => {
-    const gendered = JSON.stringify({ ...sampleOverview(), headline: "Ты щедр к людям, но тревожишься из-за неожиданных трат и расходов" });
-    const log = vi.fn();
-    const stub = cardsStubWriter({ overview: [gendered, gendered, gendered, gendered, gendered] });
-
-    const result = await generateChapterCards(stub, CTX, { log });
-
-    expect(result).not.toBeNull();
-    expect(log).toHaveBeenCalledWith("chapter part accepted with remarks", expect.objectContaining({ part: "overview", forgiven: ["gendered"] }));
+  test("the next request carries a style correction, and the final attempt never forgives a gendered phrase", async () => {
+    const bad = JSON.stringify({traps:[{trap:"Ты щедр к людям, но тревожишься из-за неожиданных трат",instead:sampleOverview().traps[0]!.instead},...sampleOverview().traps.slice(1)]});
+    const stub=cardsStubWriter({overview:[bad]});
+    expect(await generateChapterCards(stub,CTX)).not.toBeNull();
+    const second=stub.calls.filter(c=>JSON.parse(c.user).seeds.length===0)[1]!;
+    expect(JSON.parse(second.user).fix).toContain("ты щедр");
+    expect(await generateChapterCards(cardsStubWriter({overview:[bad,bad]}),CTX,{attempts:2})).toBeNull();
   });
 
   test("gives every part five attempts before the chapter falls back", async () => {
@@ -136,7 +120,7 @@ describe("generateChapterCards", () => {
   });
 
   test("themes in the wrong order are never accepted, so no chapter is saved", async () => {
-    const reversed = JSON.stringify({ situations: [...chapterSeeds("chapter_money").slice(0, 3)].reverse().map(sampleSituation) });
+    const reversed = JSON.stringify({ situations: [...chapterSeeds("chapter_money").slice(0, 3)].reverse().map(sampleChapterAdvice) });
     const stub = cardsStubWriter({ situations_a: [reversed, reversed, reversed, reversed, reversed] });
 
     expect(await generateChapterCards(stub, CTX)).toBeNull();

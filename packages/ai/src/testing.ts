@@ -4,6 +4,7 @@ import type { ChapterPart } from "./chapter-cards";
 import type { ReportWriter } from "./generate";
 import type { PersonalScores } from "./input";
 import type { Prompt } from "./prompt";
+import { PAIR_FALLBACK } from "./social-editorial";
 
 export const SAMPLE_SCORES: PersonalScores = {
   scores: { openness: 30, conscientiousness: 45, extraversion: 50, agreeableness: 60, stability: 35 },
@@ -76,6 +77,9 @@ export function sampleLifeAdvice(seed: { id: string; title: string }) {
   return { seed: id, say: [phrases[id] ?? say[0]!], do: id==="critique" ? "После замечания запиши один конкретный пример и уточни, какое изменение поможет улучшить идею." : LIFE_SAMPLE_ACTIONS[id] ?? action };
 }
 
+export function sampleChapterAdvice(seed: {id:string;title:string}) {
+  return {seed:seed.id,say:[`Давай обсудим один пример по теме «${seed.title}».`],do:sampleSituation(seed).do};
+}
 type Step = string | Error | "hang";
 
 // Определяет часть по первой теме входа: пустой список — обзор, первая тема главы — группа A, иначе группа B
@@ -102,8 +106,8 @@ export function cardsStubWriter(script: Partial<Record<ChapterPart, readonly Ste
       if (step instanceof Error) throw step;
       if (typeof step === "string") return step;
       const seeds = (JSON.parse(prompt.user) as { seeds: { id: string; title: string }[] }).seeds;
-      const lifeAdvice = (JSON.parse(prompt.user) as { mode?: string }).mode === "life_advice";
-      return JSON.stringify(part === "overview" ? sampleOverview() : { situations: seeds.map(lifeAdvice ? sampleLifeAdvice : sampleSituation) });
+      const mode = (JSON.parse(prompt.user) as { mode?: string }).mode;
+      return JSON.stringify(part === "overview" ? (mode==="chapter_advice"?{traps:sampleOverview().traps}:sampleOverview()) : { situations: seeds.map(mode==="life_advice"?sampleLifeAdvice:mode==="chapter_advice"?sampleChapterAdvice:sampleSituation) });
     },
   };
 }
@@ -144,3 +148,6 @@ export function portraitStubWriter(script: readonly Step[] = []): ReportWriter &
     },
   };
 }
+
+export const samplePairAdvice=()=>({...PAIR_FALLBACK});
+export const sampleFriendsAdvice=()=>({text:"Спроси трёх друзей об одном конкретном эпизоде: что они заметили в твоём поведении и какую реакцию ожидали? Запиши их примеры отдельно, затем сравни с собственным наблюдением без оценки личности."});
