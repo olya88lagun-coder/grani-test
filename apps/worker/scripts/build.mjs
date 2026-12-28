@@ -12,3 +12,14 @@ await build({
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   logLevel: "info",
 });
+
+// Separate opt-in QA command, never invoked by the running worker.
+await build({
+  entryPoints: ["src/qa-ai.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node24",
+  outfile: "dist/qa-ai.mjs",
+  logLevel: "info",
+});
