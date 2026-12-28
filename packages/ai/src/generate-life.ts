@@ -27,8 +27,8 @@ export async function generateLifeCards(
   const idsOf = (part: ChapterPart) => partSeeds("life", part).map((seed) => seed.id);
   const blocks = blockTexts(ctx);
   const [a, firstB] = await Promise.all([
-    runPart(writer, "situations_a", ctx, (raw, final) => validateSituations(raw, idsOf("situations_a"), { blocks }, final), options),
-    runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks }, final), options),
+    runPart(writer, "situations_a", ctx, (raw, final) => validateSituations(raw, idsOf("situations_a"), { blocks, checkTraitReferences: true }, final), options),
+    runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks, checkTraitReferences: true }, final), options),
   ]);
   if (!a || !firstB) return null;
 
@@ -37,7 +37,7 @@ export async function generateLifeCards(
   const actionsA = a.value.situations.map((card) => card.do);
   if (b.value.situations.some((card) => repeatsAny(card.do, actionsA))) {
     options.log?.("chapter part repeats another", { kind: "life", writer: writer.name, part: "situations_b" });
-    const again = await runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks, avoid: actionsA }, final), options);
+    const again = await runPart(writer, "situations_b", ctx, (raw, final) => validateSituations(raw, idsOf("situations_b"), { blocks, avoid: actionsA, checkTraitReferences: true }, final), options);
     if (again) b = { value: again.value, attempts: Math.max(b.attempts, again.attempts) };
   }
 
