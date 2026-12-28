@@ -41,7 +41,7 @@ test("names invalid variables without printing values", () => {
 });
 
 test("reads the AI provider with its keys", () => {
-  expect(readWorkerEnv({ ...BASE, AI_PROVIDER: "yandex", YANDEX_API_KEY: "key", YANDEX_FOLDER_ID: "b1g" }).ai).toEqual({ provider: "yandex", apiKey: "key", folderId: "b1g" });
+  expect(readWorkerEnv({ ...BASE, AI_PROVIDER: "yandex", YANDEX_API_KEY: "key", YANDEX_FOLDER_ID: "b1g" }).ai).toEqual({ provider: "yandex", apiKey: "key", folderId: "b1g", paidModel: "deepseek" });
   expect(readWorkerEnv({ ...BASE, AI_PROVIDER: "gigachat", GIGACHAT_AUTH_KEY: "auth" }).ai).toEqual({ provider: "gigachat", authKey: "auth", scope: "GIGACHAT_API_PERS" });
   expect(() => readWorkerEnv({ ...BASE, AI_PROVIDER: "yandex", YANDEX_API_KEY: "key" })).toThrow(/YANDEX_FOLDER_ID/);
   expect(() => readWorkerEnv({ ...BASE, AI_PROVIDER: "gigachat" })).toThrow(/GIGACHAT_AUTH_KEY/);
@@ -61,7 +61,10 @@ test("the portrait blocks are off unless PORTRAIT_V1 is 1", () => {
   expect(() => readWorkerEnv({ ...BASE, PORTRAIT_V1: "yes" })).toThrow(/PORTRAIT_V1/);
 });
 
-test("DeepSeek pilot requires existing Yandex credentials and is opt-in",()=>{
+test("reviewed DeepSeek atlas default is Yandex-only and has an explicit rollback",()=>{
  expect(readWorkerEnv({...BASE,AI_PROVIDER:"yandex",YANDEX_API_KEY:"key",YANDEX_FOLDER_ID:"folder",PAID_AI_MODEL:"deepseek"}).ai).toMatchObject({provider:"yandex",paidModel:"deepseek"});
+ expect(readWorkerEnv({...BASE,AI_PROVIDER:"yandex",YANDEX_API_KEY:"key",YANDEX_FOLDER_ID:"folder"}).ai).toMatchObject({provider:"yandex",paidModel:"deepseek"});
+ expect(readWorkerEnv({...BASE,AI_PROVIDER:"yandex",YANDEX_API_KEY:"key",YANDEX_FOLDER_ID:"folder",PAID_AI_MODEL:"default"}).ai).toEqual({provider:"yandex",apiKey:"key",folderId:"folder"});
+ expect(readWorkerEnv(BASE).ai).toEqual({provider:"none"});
  expect(()=>readWorkerEnv({...BASE,PAID_AI_MODEL:"deepseek"})).toThrow(/PAID_AI_MODEL/);
 });
