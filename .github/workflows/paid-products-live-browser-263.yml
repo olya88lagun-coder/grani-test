@@ -1,0 +1,90 @@
+name: Paid products browser QA PR263 (isolated)
+on:
+  push:
+    branches: [codex/qa-live-products-browser-263]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: atlas_qa
+          POSTGRES_PASSWORD: atlas_qa
+          POSTGRES_DB: atlas_qa
+        ports:
+          - 5445:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_URL: http://127.0.0.1:4340
+      E2E_BASE_URL: http://127.0.0.1:4340
+      DATABASE_URL: postgres://atlas_qa:atlas_qa@127.0.0.1:5445/atlas_qa
+      ATLAS_QA_DATABASE_URL: postgres://atlas_qa:atlas_qa@127.0.0.1:5445/atlas_qa
+      SESSION_SECRET: atlas-ci-local-only-session-secret-never-use-in-production
+      ATLAS_QA_SESSION_SECRET: atlas-ci-local-only-session-secret-never-use-in-production
+      VK_CLIENT_ID: '1'
+      PERSONALITY_ATLAS_V2: '1'
+      AI_PROVIDER: none
+      PORTRAIT_V1: '1'
+      LIFE_CARDS_V1: '1'
+      PW_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for existing synthetic generation artifact (no new AI calls)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p qa-products
+          for i in $(seq 1 80); do
+            if gh run download 52333770288 --repo "$GITHUB_REPOSITORY" --name paid-products-quality-qa --dir qa-products; then
+              test -s qa-products/products.jsonl && exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node packages/db/scripts/migrate.mjs
+      - name: Start isolated site
+        run: |
+          mkdir -p qa-products-visual
+          pnpm --filter @grani/web dev --hostname 127.0.0.1 --port 4340 > qa-products-visual/server.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl --max-time 20 -fsS "$APP_URL/" >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          cat qa-products-visual/server.log
+          exit 1
+      - name: Check live DeepSeek products on desktop and mobile
+        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/paid-products-live-browser.spec.ts --workers=1
+      - name: Render PDF pages
+        if: always()
+        run: |
+          if ! command -v pdftoppm >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          for pdf in qa-products-visual/*.pdf; do
+            [ -f "$pdf" ] || continue
+            pdftoppm -r 110 -png "$pdf" "${pdf%.pdf}"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paid-products-live-browser-263
+          path: |
+            qa-products-visual/*.png
+            qa-products-visual/*.pdf
+            qa-products-visual/server.log
+          retention-days: 7
+          if-no-files-found: warn
