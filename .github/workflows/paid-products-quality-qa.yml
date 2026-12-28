@@ -1,0 +1,76 @@
+name: Paid products quality QA
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/paid-products-quality-qa.yml'
+      - 'apps/worker/src/qa-products.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paid-products-quality-qa-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  products:
+    concurrency:
+      group: grani-live-provider-qa
+      cancel-in-progress: false
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Configure existing deploy SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY" && test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Wait for exact deployed worker and run read-only synthetic QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          expected="ghcr.io/$owner/grani-worker:sha-${GITHUB_SHA:0:7}"
+          mkdir -p qa-products
+          ssh -i ~/.ssh/deploy_key -4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$expected'" > qa-products/products.jsonl <<'REMOTE'
+          set -euo pipefail
+          expected="$1"
+          for attempt in $(seq 1 90); do
+            target="$(docker image inspect --format '{{.Id}}' "$expected" 2>/dev/null || true)"
+            current="$(docker inspect --format '{{.Image}}' grani-worker-1 2>/dev/null || true)"
+            running="$(docker inspect --format '{{.State.Running}}' grani-worker-1 2>/dev/null || true)"
+            if [[ -n "$target" && "$target" == "$current" && "$running" == true ]]; then
+              exec timeout 55m docker exec grani-worker-1 node apps/worker/dist/qa-ai.mjs --products
+            fi
+            sleep 10
+          done
+          echo 'Expected worker image did not become active' >&2
+          exit 1
+          REMOTE
+      - name: Review synthetic product texts and diagnostics
+        if: always()
+        run: |
+          if [ -s qa-products/products.jsonl ]; then
+            jq -c 'select(.event=="products_configuration" or .event=="products_summary" or .event=="product_diagnostic" or (.event=="product_report" and .source=="ai" and .valid))' qa-products/products.jsonl
+          else
+            echo 'No product generation output received.'
+          fi
+      - name: Verify all 13 cases for each model, no fallback
+        run: |
+          jq -se '([.[] | select(.event=="product_report" and .source=="ai" and .valid)] | length)==26 and ([.[] | select(.event=="products_summary" and .success and .accepted==13 and .calls>0)] | length)==2' qa-products/products.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paid-products-quality-qa
+          path: qa-products/products.jsonl
+          retention-days: 7
+          if-no-files-found: warn
