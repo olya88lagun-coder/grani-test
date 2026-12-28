@@ -96,6 +96,13 @@ for (const [index, name] of visualProfiles) {
         if (index === visualProfiles[0]?.[0]) {
           await page.getByRole("navigation", { name: "Разделы личного разбора" }).getByRole("link", { name: "Мой итог", exact: true }).click();
           const memo = page.locator("#atlas-section-9");
+          const skip = page.getByRole("link",{name:"К содержанию разбора"});
+          await expect(skip).toHaveCount(1);
+          expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(1);
+          await skip.focus();
+          expect((await skip.boundingBox())!.width).toBeGreaterThan(44);
+          await memo.getByRole("button",{name:"Редактировать",exact:true}).focus();
+          expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(1);
           await memo.getByRole("button", { name: "Редактировать", exact: true }).click();
           const note = `Проверка сохранения с экрана ${width}`;
           await page.locator("#atlas-memo-quote").fill(note);
