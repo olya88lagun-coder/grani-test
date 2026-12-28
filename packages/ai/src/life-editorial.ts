@@ -3,7 +3,7 @@ import { partSeeds, hasStopWords, schemaFailure, RULE_GENDER, RULE_FIX, type Par
 import { repeatsAny } from "./chapter-overlap";
 import { styleProblems } from "./chapter-style";
 import { modelPersonalFacts, personalFacts, type PersonalScores } from "./input";
-import { guidanceFor } from "./editorial-guidance";
+import { actionProblems } from "./full-advice";
 import { profileEvidence } from "./profile-evidence";
 import { SituationSchema } from "./sections";
 import { extractJson } from "./validate";
@@ -34,6 +34,43 @@ const EDITORIAL: Record<string, { scene: string; focus: string }> = {
   },
 };
 
+
+// Scenario-specific examples use the first relevant scale's level. The other
+// scale remains in why and the model facts, so the model can adapt the example.
+const EXAMPLES: Record<string, Record<"low"|"borderline"|"high", {say:string;do:string}>> = {
+  change: {
+    low: {say:"Давай уточним, что из прежнего плана остаётся в силе.",do:"Выпиши два неизменных ограничения встречи и найди одну замену тому пункту, который больше не работает."},
+    borderline: {say:"Что изменилось, а что обязательно оставить в силе?",do:"Раздели прежний план на две колонки: «сохранить» и «изменить». Выбери один следующий шаг с учётом нового времени."},
+    high: {say:"Давай выберем один новый вариант, который укладывается в оставшееся время.",do:"Назови два новых варианта, проверь каждый по времени до встречи и выбери тот, который сохраняет главное ограничение."},
+  },
+  critique: {
+    low: {say:"Мне нужно коротко обдумать замечание. Можно привести конкретный пример?",do:"Сделай паузу, запиши одно замечание о самой идее и попроси пример; отметь, что из этого можно исправить."},
+    borderline: {say:"Можно уточнить, какая часть идеи не сработала и почему?",do:"После замечания выпиши отдельно факт и оценку. Задай один уточняющий вопрос и проверь, прояснился ли смысл критики."},
+    high: {say:"Мне важно понять, какое изменение сделает предложение лучше.",do:"Попроси один пример слабого места идеи, перефразируй его своими словами и запиши одну проверяемую правку."},
+  },
+  deadline: {
+    low: {say:"Давай зафиксируем один результат, без которого нельзя закончить к сроку.",do:"Запиши один обязательный результат и поставь таймер на 15 минут: занимайся им до сигнала, затем отметь прогресс."},
+    borderline: {say:"Что должно быть готово к сроку, а что можно спокойно оставить на потом?",do:"Раздели оставшиеся пункты на обязательные и необязательные для сдачи. Выбери ближайший обязательный шаг и срок сверки."},
+    high: {say:"Предлагаю завершить необходимое, а улучшения вынести в отдельный список.",do:"Вычеркни из списка одну деталь, без которой результат остаётся пригодным. Сверь оставшиеся пункты с фактическим сроком."},
+  },
+  talk: {
+    low: {say:"Я вижу это иначе. Какую общую задачу мы хотим решить?",do:"Перед возражением назови общий интерес и один вопрос собеседнику; в конце сверяй договорённость, а не победу в споре."},
+    borderline: {say:"Мне важно обсудить один спорный пункт и услышать твою позицию.",do:"Запиши одну просьбу и одну границу перед разговором. В конце перескажи договорённость и спроси, верно ли её понимаешь."},
+    high: {say:"Мне хочется договориться, но ещё важно обозначить одну мою просьбу.",do:"Перед согласием назови собственную потребность и предложи один взаимоприемлемый шаг; проверь, устраивает ли он обе стороны."},
+  },
+  method: {
+    low: {say:"Можно проверить новый способ на маленьком участке, не меняя весь подход?",do:"Выбери один обратимый участок задачи, проведи пробу нового метода и сравни время или качество с привычным способом."},
+    borderline: {say:"Давай договоримся о критерии, по которому сравним оба способа.",do:"Проверь два метода на одинаковом небольшом задании, отметь время и качество каждого; выбери по заранее названному критерию."},
+    high: {say:"Мне интересно попробовать твою идею. Как поймём, что новый способ лучше?",do:"Назначь короткий эксперимент с новым методом, запиши один критерий успеха и после пробы реши, стоит ли менять весь процесс."},
+  },
+};
+const speechKey=(text:string)=>text.toLowerCase().replaceAll("ё","е").replace(/[^а-я0-9]+/gu," ").trim();
+export function repeatsSpeech(phrases: readonly string[], previous: readonly string[] = []): boolean {
+  const keys = new Set(previous.map(speechKey));
+  for (const phrase of phrases) { const key=speechKey(phrase); if(keys.has(key))return true; keys.add(key); }
+  return false;
+}
+
 export function lifeEditorial(part: LifePart, result: PersonalScores) {
   const facts = personalFacts(result);
   const evidence = profileEvidence(facts);
@@ -41,21 +78,21 @@ export function lifeEditorial(part: LifePart, result: PersonalScores) {
     const editorial = EDITORIAL[seed.id]!;
     const observations = seed.traits.map((trait) => evidence.traits.find((fact) => fact.trait === trait)!);
     const why = observations.map((fact) => `${fact.label} — ${fact.score}/100: ${fact.observation}.`).join(" ");
-    return { id: seed.id, title: seed.title, scene: editorial.scene, why, traits: [...seed.traits], focus: editorial.focus, guidance: observations.map(f=>({trait:f.trait,level:f.level,experiment:guidanceFor(f).experiment,phrase:guidanceFor(f).phrase})) };
+    return { id: seed.id, title: seed.title, scene: editorial.scene, why, traits: [...seed.traits], focus: editorial.focus, example: EXAMPLES[seed.id]![observations[0]!.level] };
   });
 }
 
-export function buildLifePrompt(part: LifePart, result: PersonalScores, avoid: readonly string[] = []): Prompt {
+export function buildLifePrompt(part: LifePart, result: PersonalScores, avoid: readonly string[] = [], avoidSay: readonly string[] = []): Prompt {
   return {
     system: [
       "Ты — редактор сервиса самопознания «Грани». Пиши по-русски, на «ты». На входе проверенные сценарии и интерпретации двух шкал каждого сценария. Их нельзя исправлять или дополнять новыми фактами.",
       "Середина шкалы не доказывает гибкость или недостаток. Балл отражает склонность, а не навык. При неопределённости предложи наблюдение или эксперимент без утверждения о характере.",
-      "Для каждой темы напиши только say (1–3 готовые фразы, 10–160 знаков каждая) и do (одно конкретное выполнимое действие, 40–260 знаков). Учитывай focus и why. say — реальная реплика от первого лица или совместное предложение, произносимое собеседнику, а не совет читателю. Например «Давай уточним, что именно изменилось?» вместо «Оцени планы». Свяжи do с конкретным вариантом из guidance и focus; укажи наблюдаемый критерий. При разных уровнях черт меняй способ действия. Не обещай, что есть запас времени, особенно если срок близко.",
-      "Различай советы на разные темы: не повторяй один шаг. Если avoid задан, не повторяй эти действия. Не предполагай наличие должности, партнёра, привычек или прошлых событий. Без диагнозов, лечения и оценки личности.",
+      "Для каждой темы напиши только say (1–3 готовые фразы, 10–160 знаков каждая) и do (одно конкретное выполнимое действие, 40–260 знаков). Учитывай focus и why. say — реальная реплика от первого лица или совместное предложение, произносимое собеседнику, а не совет читателю. Например «Давай уточним, что именно изменилось?» вместо «Оцени планы». Используй example (его можно оставить без изменений) и focus; укажи наблюдаемый критерий и держись именно этой сцены. При разных уровнях черт меняй способ действия. Не обещай, что есть запас времени, особенно если срок близко.",
+      "Различай советы и реплики на разные темы. Если avoid или avoidSay заданы, не повторяй действия и реплики из этих полей. Не предполагай наличие должности, партнёра, привычек или прошлых событий. Без диагнозов, лечения и оценки личности.",
       RULE_GENDER, RULE_FIX,
       'Верни только JSON без Markdown: {"situations":[{"seed":"id из seeds","say":["фраза"],"do":"действие"}]}. Ровно по одному объекту для каждой темы в исходном порядке. Не добавляй title, scene, why или traits.',
     ].join("\n\n"),
-    user: JSON.stringify({ mode: "life_advice", facts: modelPersonalFacts(personalFacts(result)), seeds: lifeEditorial(part, result), avoid }),
+    user: JSON.stringify({ mode: "life_advice", facts: modelPersonalFacts(personalFacts(result)), seeds: lifeEditorial(part, result), avoid, avoidSay }),
   };
 }
 
@@ -63,7 +100,7 @@ const AdviceSchema = z.strictObject({
   situations: z.array(SituationSchema.pick({ seed: true, say: true, do: true })).min(1).max(3),
 });
 
-export function validateLifePart(raw: string, part: LifePart, result: PersonalScores, avoid: readonly string[] = []): PartCheck<SituationsPart> {
+export function validateLifePart(raw: string, part: LifePart, result: PersonalScores, avoid: readonly string[] = [], avoidSay: readonly string[] = []): PartCheck<SituationsPart> {
   const json = extractJson(raw);
   if (json === undefined) return { ok: false, reason: "not_json", hint: "Верни только JSON с массивом situations." };
   const parsed = AdviceSchema.safeParse(json);
@@ -79,10 +116,13 @@ export function validateLifePart(raw: string, part: LifePart, result: PersonalSc
     return { ok: false, reason: "style", detail: problems.join(","), hint: "Убери указания на пол, утверждения о прошлом и пустые фразы. Пиши безлично или в настоящем времени." };
   }
   if (cards.some((card) => card.seed === "deadline" && [...card.say, card.do].some((text) => /(?:ещ[её] есть время|времени (?:ещ[её] )?достаточно|успею вс[её])/iu.test(text)))) {
-    return { ok: false, reason: "style", hint: "В ситуации deadline не обещай запас времени; обозначь минимально достаточный результат." };
+    return { ok: false, reason: "style", detail: "deadline_reassurance", hint: "В ситуации deadline не обещай запас времени; обозначь минимально достаточный результат." };
   }
-  if (cards.some(card=>card.say.some(phrase=>!/^[«"\s]*(?:Я\s|Мне\s|Меня\s|Мой\s|Моя\s|Давай|Давайте|Можем|Можно|Как\s|Что\s|Почему\s|Какой\s|Какие\s|Спасибо|Уточним|Предлагаю|Хочу|Нам\s|Договоримся)/iu.test(phrase)))) return {ok:false,reason:"style",hint:"say — произносимая собеседнику реплика: начни с Я, Мне, Давай, Можно или вопроса. Не давай инструкцию читателю."};
+  if (cards.some(card=>card.say.some(phrase=>!/^[«"\s]*(?:Я\s|Мне\s|Меня\s|Мой\s|Моя\s|Давай|Давайте|Можем|Можно|Как\s|Что\s|Почему\s|Какой\s|Какие\s|Спасибо|Уточним|Предлагаю|Хочу|Нам\s|Договоримся)/iu.test(phrase)))) return {ok:false,reason:"style",detail:"not_dialogue",hint:"say — произносимая собеседнику реплика: начни с Я, Мне, Давай, Можно или вопроса. Не давай инструкцию читателю."};
   const actions = cards.map((card) => card.do);
+  const badAction=cards.find(card=>actionProblems(card.do).length);
+  if(badAction) return {ok:false,reason:"style",detail:actionProblems(badAction.do).join(","),hint:"Для "+badAction.seed+" используй действие do из example: конкретный шаг и наблюдаемый результат."};
+  if(repeatsSpeech(cards.flatMap(card=>card.say),avoidSay))return {ok:false,reason:"repeat",detail:"duplicate_phrase",hint:"У каждой ситуации должна быть своя реплика. Возьми say из example для каждой темы."};
   if (actions.some((action, i) => repeatsAny(action, [...avoid, ...actions.filter((_, j) => j !== i)]))) {
     return { ok: false, reason: "repeat", hint: "Дай отдельное конкретное действие для каждой ситуации, отличное от остальных и от avoid." };
   }
