@@ -9,7 +9,9 @@ import styles from "./test.module.css";
 export const metadata: Metadata = { title: "Тест", robots: { index: false, follow: true } };
 
 export default async function TestPage({ searchParams }: { searchParams: Promise<{ to?: string }> }) {
-  const pairIntent = (await searchParams).to === "pairs";
+  const { to } = await searchParams;
+  const pairIntent = to === "pairs";
+  const friendsIntent = to === "friends";
   const items = SELF_ITEMS.map(({ id, text }) => ({ id, text }));
   const crystalKeys = SELF_ITEMS.map(({ id, trait, reversed }) => ({ id, trait, reversed }));
   // Отправляем только 16 коротких публичных описаний, а не библиотеку платных текстов.
@@ -18,7 +20,7 @@ export default async function TestPage({ searchParams }: { searchParams: Promise
   return (
     <main className={styles.page} data-night-entry data-band="night">
       <div className={styles.container}>
-        <BigFiveTestRunner items={items} crystalKeys={crystalKeys} summaries={summaries} pairIntent={pairIntent} />
+        <BigFiveTestRunner items={items} crystalKeys={crystalKeys} summaries={summaries} pairIntent={pairIntent} friendsIntent={friendsIntent} />
       </div>
     </main>
   );
