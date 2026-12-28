@@ -44,3 +44,13 @@ test("confirmed multiline agreement preserves its last line inside page bounds",
   }
   if(process.env.PAIR_PDF_MULTILINE_QA_OUTPUT)await writeFile(process.env.PAIR_PDF_MULTILINE_QA_OUTPUT,bytes);
 },30_000);
+
+test("readable extra sections retain each heading and the end of every paragraph",async()=>{
+  const keys=["similar","differences","conflicts","home_money","support"] as const;
+  const sections=keys.map((key,i)=>({key,title:"Тема "+(i+1),text:("Обсудите один пример из обычной жизни. ".repeat(26))+"\nПоследняя строка "+(i+1)}));
+  const source={view,generatedAt:"2026-10-09T12:00:00Z",guides:[buildPairGuide(view,"you"),buildPairGuide(view,"partner")],confirmedAgreements:[],sharedAnswers:null,extras:{state:"ready",sections},sharedRevisionToken:"qa",includeAnswers:false};
+  const bytes=await renderPairPdf(buildPairPdfDocument(source as never));
+  const pages=await inspectPdfPages(bytes), text=pages.map(page=>page.text).join("\n");
+  for(let i=1;i<=5;i++){expect(text).toContain("Тема "+i);expect(text).toContain("Последняя строка "+i);}
+  for(const page of pages.slice(1)) expect(page.text).toContain(`${page.number} / ${pages.length}`);
+},30_000);
