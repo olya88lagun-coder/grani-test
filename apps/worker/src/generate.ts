@@ -32,6 +32,7 @@ export type GenerateDeps = {
   db: Database;
   library: Library;
   writer: ReportWriter | null;
+  paidWriter?: ReportWriter | null;
   log: Logger;
   enqueueNotify: (job: NotifyJob) => Promise<void>;
   // Пилот: главы с темами пишутся карточками; по умолчанию выключено
@@ -95,14 +96,25 @@ const isExtra = (job: GenerateJob): job is ExtraJob => isExtraKind(job.kind);
 
 type ExtraContext = { library: Library; result: PersonalScores };
 type ExtraRun = { sections: unknown; attempts: number } | null;
-type Extra = { enabled: (deps: GenerateDeps) => boolean; failure: string; generate: (writer: ReportWriter, ctx: ExtraContext, log: GenerateLog) => Promise<ExtraRun> };
+type Extra = { enabled: (deps: GenerateDeps) => boolean; failure: string; generate: (writer: ReportWriter, ctx: ExtraContext, log: GenerateLog, attempts?: number) => Promise<ExtraRun> };
 
 // Дополнительные отчёты не имеют запасного текста: запасной вариант — прежний вид вкладки.
 // Поэтому без ИИ, без флага, без оплаченного разбора или после исчерпанных попыток отчёт просто не сохраняется
 const EXTRAS: Readonly<Record<ExtraKind, Extra>> = {
-  life: { enabled: (deps) => deps.lifeCardsV1 === true, failure: "life cards failed", generate: (writer, ctx, log) => generateLifeCards(writer, ctx, { log }) },
-  portrait: { enabled: (deps) => deps.portraitV1 === true, failure: "portrait failed", generate: (writer, ctx, log) => generatePortrait(writer, ctx, { log }) },
+  life: { enabled: (deps) => deps.lifeCardsV1 === true, failure: "life cards failed", generate: (writer, ctx, log, attempts) => generateLifeCards(writer, ctx, { log, ...(attempts !== undefined ? {attempts} : {}) }) },
+  portrait: { enabled: (deps) => deps.portraitV1 === true, failure: "portrait failed", generate: (writer, ctx, log, attempts) => generatePortrait(writer, ctx, { log, ...(attempts !== undefined ? {attempts} : {}) }) },
 };
+
+// Switch only after the whole section fails validation; never mix providers within a section.
+export async function paidWithReserve<T>(primary: ReportWriter | null | undefined, reserve: ReportWriter | null,
+  run: (writer: ReportWriter, attempts?: number) => Promise<T>, accepted: (value:T) => boolean, log: GenerateLog): Promise<{value:T; model:string} | null> {
+  if(primary){
+    const value=await run(primary,2);
+    if(accepted(value)) return {value,model:primary.name};
+    log("paid AI reserve requested",{primary:primary.name,reserve:reserve?.name ?? "none"});
+  }
+  return reserve ? {value:await run(reserve),model:reserve.name} : null;
+}
 
 async function runExtra(job: ExtraJob, deps: GenerateDeps): Promise<void> {
   const extra = EXTRAS[job.kind];
@@ -117,13 +129,15 @@ async function runExtra(job: ExtraJob, deps: GenerateDeps): Promise<void> {
     deps.log("info", "report skipped", { kind: job.kind });
     return;
   }
-  const generated = await extra.generate(deps.writer, { library: deps.library, result }, (message, fields) => deps.log("warn", message, fields));
+  const log:GenerateLog=(message,fields)=>deps.log("warn",message,{kind:job.kind,...fields});
+  const selected=await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>extra.generate(writer,{library:deps.library,result},log,attempts),value=>value!==null,log);
+  const generated=selected?.value;
   if (!generated) {
     deps.log("warn", extra.failure, { kind: job.kind });
     return;
   }
   const { created } = await saveReport(deps.db, { target, kind: job.kind, sections: generated.sections, source: "ai" });
-  deps.log("info", "report generated", { kind: job.kind, source: "ai", attempts: generated.attempts, created });
+  deps.log("info", "report generated", { kind: job.kind, source: "ai", model: selected?.model, attempts: generated.attempts, created });
 }
 
 export async function runGenerate(job: GenerateJob, deps: GenerateDeps): Promise<void> {
@@ -138,9 +152,11 @@ export async function runGenerate(job: GenerateJob, deps: GenerateDeps): Promise
   const cardsRequested = usesCards(job, deps);
   const cards = cardsRequested ? await generateCards(job, deps) : null;
   // Если карточки не получились, глава собирается из блоков без повторного обращения к модели
-  const generated = cards ?? (await generateReport(cardsRequested ? null : deps.writer, input, { log: (message, extra) => deps.log("warn", message, extra) }));
+  const log:GenerateLog=(message,fields)=>deps.log("warn",message,{kind:job.kind,...fields});
+  const selected=job.kind==="full" && deps.paidWriter ? await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>generateReport(writer,input,{log,...(attempts!==undefined?{attempts}:{})}),value=>value.source==="ai",log) : null;
+  const generated = selected?.value ?? cards ?? (await generateReport(cardsRequested ? null : deps.writer, input, { log }));
   const { report, created } = await saveReport(deps.db, { target, kind: job.kind, sections: generated.sections, source: generated.source });
-  deps.log("info", "report generated", { kind: job.kind, source: generated.source, attempts: generated.attempts, created });
+  deps.log("info", "report generated", { kind: job.kind, source: generated.source, model: generated.source==="ai"?(selected?.model ?? deps.writer?.name):undefined, attempts: generated.attempts, created });
   if (!created) return;
   const announcement = await announcementFor(job, report.id, deps);
   if (announcement) await deps.enqueueNotify(announcement);
