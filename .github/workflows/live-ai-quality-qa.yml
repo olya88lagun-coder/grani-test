@@ -36,11 +36,18 @@ jobs:
         run: pnpm exec vitest run --project ai
       - run: pnpm --filter @grani/worker typecheck
       - run: pnpm --filter @grani/worker build
+      - name: Verify expanded products offline command
+        run: |
+          node apps/worker/dist/qa-ai.mjs --products --offline > products-offline.jsonl
+          jq -se '([.[] | select(.event=="product_report" and .source=="fallback" and .valid)] | length)==13 and any(.[]; .event=="products_summary" and .success and .calls==0)' products-offline.jsonl
       - name: Verify offline command
         run: |
           node apps/worker/dist/qa-ai.mjs --offline > offline.jsonl
           jq -se '([.[] | select(.event=="report" and .kind=="full" and .source=="fallback")] | length)==6 and any(.[]; .event=="summary" and .success and .calls==0)' offline.jsonl
   live:
+    concurrency:
+      group: grani-live-provider-qa
+      cancel-in-progress: false
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -85,7 +92,7 @@ jobs:
         if: always()
         run: |
           if [ -s qa/live-ai.jsonl ]; then
-            jq -c 'select(.event=="summary" or .event=="profile_cost" or .event=="cross_section_overlap" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
+            jq -c 'select(.event=="active_paid_model" or .event=="summary" or .event=="profile_cost" or .event=="cross_section_overlap" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
           else
             echo 'No generation output was received from worker.'
           fi

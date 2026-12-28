@@ -7,7 +7,8 @@ const schema = z.object({
   NOTIFICATIONS_DRY_RUN: z.enum(["0", "1"]).optional(),
   // Локальная PGlite-БД путает одновременные запросы с разных соединений: там DATABASE_POOL_MAX=1, как у сайта
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(3),
-  PAID_AI_MODEL: z.enum(["default", "deepseek"]).default("default"),
+  // Unset means the reviewed atlas default for Yandex only; explicit default is the rollback.
+  PAID_AI_MODEL: z.enum(["default", "deepseek"]).optional(),
   AI_PROVIDER: z.enum(["none", "yandex", "gigachat"]).default("none"),
   CHAPTER_CARDS_V2: z.enum(["0", "1"]).optional(),
   LIFE_CARDS_V1: z.enum(["0", "1"]).optional(),
@@ -25,7 +26,7 @@ function readAi(env: z.infer<typeof schema>): AiConfig {
   if (env.AI_PROVIDER === "yandex") {
     const missing = [!env.YANDEX_API_KEY && "YANDEX_API_KEY", !env.YANDEX_FOLDER_ID && "YANDEX_FOLDER_ID"].filter(Boolean);
     if (missing.length > 0) throw new Error(`Invalid worker environment variables: ${missing.join(", ")}`);
-    return { provider: "yandex", apiKey: env.YANDEX_API_KEY!, folderId: env.YANDEX_FOLDER_ID!, ...(env.PAID_AI_MODEL === "deepseek" ? {paidModel: "deepseek" as const} : {}) };
+    return { provider: "yandex", apiKey: env.YANDEX_API_KEY!, folderId: env.YANDEX_FOLDER_ID!, ...(env.PAID_AI_MODEL !== "default" ? {paidModel: "deepseek" as const} : {}) };
   }
   if (env.AI_PROVIDER === "gigachat") {
     if (!env.GIGACHAT_AUTH_KEY) throw new Error("Invalid worker environment variables: GIGACHAT_AUTH_KEY");
