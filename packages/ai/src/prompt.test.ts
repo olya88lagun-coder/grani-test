@@ -42,5 +42,8 @@ test("the pair instruction speaks to «вы» and lists the five sections", () =
   const pair=buildPrompt(buildPairInput(getLibrary(),RESULT.scores,RESULT.scores));
   expect(pair.system).toContain("Сходство баллов не равно совпадению ценностей");
   expect(pair.system).toContain("Не перечисляй все пять шкал подряд");
+  expect(pair.system).toContain("комфортный дом");
+  expect(pair.system).toContain("замени её вопросом или условием");
+  expect(pair.system).toContain("без указания пола");
   expect(buildPrompt(buildPersonalInput(getLibrary(),"full",RESULT)).system).not.toContain("Сходство баллов не равно");
 });
