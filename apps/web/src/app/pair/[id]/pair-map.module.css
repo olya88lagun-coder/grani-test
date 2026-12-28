@@ -187,10 +187,10 @@
   .heroCopy { max-width: 100%; gap: 16px; }
   .heroCopy h1 { font-size: clamp(46px,13vw,64px); }
   .heroCopy > p:not(.kicker) { font-size: 14px; max-width: 340px; }
-  .duo { grid-template-columns: minmax(0,1fr) 116px minmax(0,1fr); gap: 8px; padding-top: 16px; }
+  .duo { grid-template-columns: minmax(0,1fr) clamp(84px,26vw,116px) minmax(0,1fr); gap: 8px; padding-top: 16px; }
   .person [data-gem-dir] { max-width: 120px; }
-  .person h2 { font-size: 23px; }
-  .person[data-long-title] h2 { font-size: clamp(12px,3.5vw,20px); overflow-wrap: normal; }
+  .person h2 { font-size: clamp(16px,4.6vw,21px); max-width: 100%; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+  .person[data-long-title] h2 { font-size: clamp(12px,3.5vw,18px); }
   .personLabel { font-size: 11px; }
   .index { min-height: 136px; padding: 16px 8px; }
   .score { font-size: 56px; }
