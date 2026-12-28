@@ -36,7 +36,7 @@ export const DATA_RECIPIENTS: readonly DataRecipient[] = [
     why: "приём оплаты",
   },
   {
-    name: "ООО «Яндекс.Облако» (YandexGPT) или ПАО Сбербанк (GigaChat)",
+    name: "ООО «Яндекс.Облако» (DeepSeek через Yandex Cloud, YandexGPT) или ПАО Сбербанк (GigaChat)",
     what: "баллы по пяти чертам, их уровни и выбранные тексты — без имени, пола и идентификаторов",
     why: "подготовка текста платного разбора",
   },
