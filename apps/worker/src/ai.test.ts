@@ -37,7 +37,7 @@ test("truncated completion is rejected after recording usage", async()=>{
  expect(onUsage).toHaveBeenCalledWith({inputTokens:50,outputTokens:4000});
 });
 
-test("DeepSeek routing includes pair and friends, not chapters",()=>{
- for(const kind of ["full","portrait","life","pair","friends"]) expect(usesPaidWriter(kind)).toBe(true);
- for(const kind of ["chapter_money","chapter_conflict","chapter_stress","chapter_relationships"]) expect(usesPaidWriter(kind)).toBe(false);
+test("DeepSeek routing covers all paid product kinds but not unknown kinds",()=>{
+ for(const kind of ["full","portrait","life","pair","friends","chapter_money","chapter_conflict","chapter_stress","chapter_relationships"]) expect(usesPaidWriter(kind)).toBe(true);
+ expect(usesPaidWriter("unknown")).toBe(false);
 });
