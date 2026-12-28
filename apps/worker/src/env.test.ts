@@ -60,3 +60,8 @@ test("the portrait blocks are off unless PORTRAIT_V1 is 1", () => {
   expect(readWorkerEnv({ ...BASE, PORTRAIT_V1: "1" }).portraitV1).toBe(true);
   expect(() => readWorkerEnv({ ...BASE, PORTRAIT_V1: "yes" })).toThrow(/PORTRAIT_V1/);
 });
+
+test("DeepSeek pilot requires existing Yandex credentials and is opt-in",()=>{
+ expect(readWorkerEnv({...BASE,AI_PROVIDER:"yandex",YANDEX_API_KEY:"key",YANDEX_FOLDER_ID:"folder",PAID_AI_MODEL:"deepseek"}).ai).toMatchObject({provider:"yandex",paidModel:"deepseek"});
+ expect(()=>readWorkerEnv({...BASE,PAID_AI_MODEL:"deepseek"})).toThrow(/PAID_AI_MODEL/);
+});
