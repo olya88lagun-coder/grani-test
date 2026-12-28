@@ -2,7 +2,7 @@
 
 После деплоя точного SHA workflow Live AI quality QA выполняет одинаковый набор
 синтетических профилей и запросов (full, portrait, life) для baseline и кандидатов.
-Ключи не выгружаются, реальные покупатели не участвуют. Действующая модель не меняется.
+Ключи не выгружаются, реальные покупатели не участвуют. Сравнительный прогон не изменяет настройку модели.
 Лимит сравнения: 3 попытки на часть, 60 секунд на запрос. Это отдельный QA-бюджет,
 а не изменение лимитов рабочего генератора.
 
@@ -34,7 +34,7 @@ Visual job после завершения live job (даже при неусп�
 
 ## DeepSeek pilot / expanded QA
 
-- `PAID_AI_MODEL=deepseek` (worker only, AI_PROVIDER=yandex) enables DeepSeek V4.1 Flash for full/portrait/life. Default is unchanged; reserve is the existing YandexGPT. Do not enable until the synthetic live run and screenshots are reviewed. Rollback: remove the flag or set default and restart worker. Ensure deployment passes this flag to the worker before opting in.
+- `PAID_AI_MODEL=deepseek` (worker only, AI_PROVIDER=yandex) selects DeepSeek V4.1 Flash for full/portrait/life. After review of PR 261 it is also the default for Yandex when the flag is absent. Reserve remains YandexGPT. Rollback: set `PAID_AI_MODEL=default` explicitly on the worker and restart; removing the flag now selects DeepSeek. An existing explicit `default` continues to override the new default.
 - Six synthetic score profiles per model; DeepSeek also repeats mixed and borderline. Success gate: 24 AI sections, no fallback. Baseline result stays visible independently. Visual job renders the candidate across six profiles on 390/1440px and exports the memo PDF. No actual payments or user records.
 - Yandex AI Studio synchronous tariff checked 2026-12-28: DeepSeek V4.1 Flash 0.30 RUB/1000 input tokens, 0.50 RUB/1000 output tokens (cached input 0.075 RUB/1000). QA reports conservative uncached estimate using returned usage, including retries where usage is present; incomplete coverage is explicitly flagged. It is not an invoice. Source: https://yandex.cloud/ru/docs/ai-studio/pricing
 - Review the resulting text manually for factual accuracy, personal relevance, natural Russian, non-repetition and actionable usefulness. A successful schema check alone does not establish a 9/10 quality score.
@@ -44,3 +44,9 @@ Visual job после завершения live job (даже при неусп�
 Previous live run: 22/24 AI sections, 51 requests, 8 profiles, 73.8047 RUB without cache discount. DeepSeek low reasoning level is an experiment (Yandex AI Studio Completions reasoning_effort; documented support for DeepSeek V4.1 Flash). Token cap unchanged. Truncated/empty answers remain failures; record provider usage even for rejected replies. Compare first-pass sections, complete profiles and conservative plus reported-cache cost with the previous run. No change to live customer model or payment.
 
 Visual QA runs even when the live candidate gate fails: only complete, validated live profiles are rendered and coverage is logged. Zero eligible profiles is a failed visual run. The synthetic-only accepted texts are printed in an explicit editorial log step, never production user reports or rejected raw model text. Review real accepted outputs before rating 9/10.
+
+## Atlas default and separate product review
+
+PR 261 live run: DeepSeek accepted 24/24 sections first pass, 8/8 profiles, 32 calls. Mean per complete atlas 29.34 s and 3.54 RUB uncached (2.85 RUB estimated with reported cache). Visual QA passed 14 checks; manual editorial review 8.8/10. The production atlas default is now DeepSeek for Yandex-configured workers unless explicitly overridden. Reserve stays YandexGPT after two unsuccessful primary attempts. No change to paid access, payments, chapters, pair or friends routing.
+
+The separate `Paid products quality QA` workflow compares the existing production writer against DeepSeek, 13 cases per model: four chapters on two synthetic profiles, pair on three combinations (similar, contrasting, neutral), friends on two profiles. It uses the deployed chapter-format switch and generators, reports actual accepted text, fallback, per-case time, calls, retries and reported DeepSeek token cost; no user records, DB or payment access. Offline QA validates all 13 fallback schemas with zero calls. The separate live run is intentionally red if either model fails any case; partial output remains available for editorial review. The workflow does not change routing for these products. Trigger manually only when a new comparison is needed.
