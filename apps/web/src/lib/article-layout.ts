@@ -18,7 +18,7 @@ const PAIR_ARTICLES = new Set([
 ]);
 
 export function articleTestIntent(slug: string, tag?: string): ArticleTestIntent {
-  if (slug === "kak-menya-vidyat") return "friends";
+  if (slug === "kak-menya-vidyat" || slug === "druzhba-i-cherty") return "friends";
   if (slug === "temperament") return "temperament";
   return tag === "Отношения" || PAIR_ARTICLES.has(slug) ? "pair" : "big-five";
 }

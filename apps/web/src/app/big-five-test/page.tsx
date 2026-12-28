@@ -188,7 +188,7 @@ export default function BigFiveTestPage() {
               <ul>
                 <li>Расшифровка типа и каждой шкалы</li>
                 <li>Сохранение профиля и карточка для сторис</li>
-                <li>Взгляд друзей после ответов минимум трёх друзей</li>
+                <li><Link href="/friends">Взгляд друзей</Link> после ответов минимум трёх человек</li>
               </ul>
             </article>
             <article className={`${styles.option} ${styles.paidOption}`} id="full-report">
