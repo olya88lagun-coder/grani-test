@@ -1,5 +1,6 @@
 import type { ExtraKind, ReportKind } from "@grani/core";
 import { modelPersonalFacts, type ReportInput } from "./input";
+import { profileEvidence } from "./profile-evidence";
 
 export type Prompt = { system: string; user: string };
 
@@ -55,9 +56,14 @@ const SHAPES: Readonly<Record<Exclude<ReportKind, ExtraKind>, string>> = {
 
 export function buildPrompt(input: ReportInput): Prompt {
   const voice = input.kind === "pair" ? PAIR : PERSONAL;
+  const rules = input.kind === "full" ? [
+    "Ты — редактор сервиса самопознания «Грани». На входе факты и проверенные ориентиры evidence по пяти шкалам.",
+    "Пиши на основе evidence; не добавляй фактов, которых нет. Не превращай наблюдение в доказанную способность и не выдумывай биографию. В strengths при неопределённости опиши, что стоит проверить на практике, а не гарантированную сильную сторону. В blind_spots при неопределённости используй условный сценарий. В manual при неопределённости предложи способ выяснить предпочтение.",
+    ...COMMON_RULES.slice(2),
+  ] : COMMON_RULES;
   return {
-    system: [...COMMON_RULES, voice, `Схема ответа:\n${SHAPES[input.kind]}`].join("\n\n"),
+    system: [...rules, voice, `Схема ответа:\n${SHAPES[input.kind]}`].join("\n\n"),
     // Во входе только баллы, уровни, название типа и блоки — имён и идентификаторов в нём нет
-    user: JSON.stringify(input.kind === "pair" ? input : { ...input, facts: modelPersonalFacts(input.facts) }),
+    user: JSON.stringify(input.kind === "pair" ? input : input.kind === "full" ? { kind: input.kind, facts: modelPersonalFacts(input.facts), evidence: profileEvidence(input.facts) } : { ...input, facts: modelPersonalFacts(input.facts) }),
   };
 }
