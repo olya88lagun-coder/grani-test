@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Trait } from "@grani/core";
 import { partSeeds, hasStopWords, schemaFailure, RULE_GENDER, RULE_FIX, type PartCheck, type SituationsPart } from "./chapter-cards";
 import { repeatsAny } from "./chapter-overlap";
 import { styleProblems } from "./chapter-style";
@@ -71,13 +72,81 @@ export function repeatsSpeech(phrases: readonly string[], previous: readonly str
   return false;
 }
 
+const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
+  "change": {
+    "openness": [
+      "При изменении плана знакомый вариант может оставаться привлекательным",
+      "По ответам неясно, захочется ли сохранить знакомый вариант или найти новый",
+      "Неожиданный новый вариант может привлечь внимание"
+    ],
+    "conscientiousness": [
+      "возможность переставить шаги может быть важна",
+      "неясно, насколько подробно хочется пересобрать план",
+      "ясная последовательность дальнейших шагов может оказаться предпочтительной"
+    ]
+  },
+  "critique": {
+    "stability": [
+      "Напряжение при замечании может ощущаться заметнее",
+      "По ответам неясно, насколько напряжённым будет обсуждение",
+      "Реакция на напряжение по ответам менее выражена, но отдельное замечание всё равно может задеть"
+    ],
+    "openness": [
+      "знакомый способ может сохранять привлекательность даже при предложении изменений",
+      "неясно, насколько хочется пробовать предложенную альтернативу",
+      "предложение нового подхода может заинтересовать независимо от тона замечания"
+    ]
+  },
+  "deadline": {
+    "conscientiousness": [
+      "При близком сроке менее жёсткий порядок действий может быть привлекательным",
+      "По ответам неясно, сколько структуры будет удобно при близком сроке",
+      "Чёткая последовательность оставшихся задач может привлекать"
+    ],
+    "stability": [
+      "напряжение может ощущаться заметнее, но балл не определяет реальный запас времени",
+      "неясно, насколько сильно будет ощущаться напряжение в этой ситуации",
+      "менее выраженная реакция на напряжение не означает, что времени или сил достаточно"
+    ]
+  },
+  "talk": {
+    "agreeableness": [
+      "В непростом разговоре собственная позиция может быть особенно важна",
+      "По ответам неясно, когда предпочтительнее уступить или настоять на своём",
+      "Поиск согласия может быть привлекательным даже при разных мнениях"
+    ],
+    "extraversion": [
+      "менее интенсивный формат обсуждения может быть удобнее",
+      "неясно, насколько активный обмен будет приятен именно здесь",
+      "активное обсуждение может привлекать, но не гарантирует согласия"
+    ]
+  },
+  "method": {
+    "openness": [
+      "Проверенный способ может оставаться привлекательным при новом предложении",
+      "По ответам неясно, какой способ привлечёт больше внимания",
+      "Новый способ может заинтересовать уже на этапе предложения"
+    ],
+    "agreeableness": [
+      "собственная позиция может влиять на предпочтение варианта",
+      "неясно, насколько важным окажется согласие с другим участником",
+      "сотрудничество может быть важным наряду с оценкой самого способа"
+    ]
+  }
+};
+const LEVEL_INDEX = { low: 0, borderline: 1, high: 2 } as const;
+
 export function lifeEditorial(part: LifePart, result: PersonalScores) {
   const facts = personalFacts(result);
   const evidence = profileEvidence(facts);
   return partSeeds("life", part).map((seed) => {
     const editorial = EDITORIAL[seed.id]!;
     const observations = seed.traits.map((trait) => evidence.traits.find((fact) => fact.trait === trait)!);
-    const why = observations.map((fact) => `${fact.label} — ${fact.score}/100: ${fact.observation}.`).join(" ");
+    const clauses = Object.entries(WHY[seed.id]!).map(([trait, phrases]) => {
+      const fact = observations.find(obs => obs.trait === trait)!;
+      return phrases![LEVEL_INDEX[fact.level]]!;
+    });
+    const why = clauses.join("; ") + ". " + observations.map(f => `${f.label} — ${f.score}/100`).join(", ") + ".";
     return { id: seed.id, title: seed.title, scene: editorial.scene, why, traits: [...seed.traits], focus: editorial.focus, example: EXAMPLES[seed.id]![observations[0]!.level] };
   });
 }
