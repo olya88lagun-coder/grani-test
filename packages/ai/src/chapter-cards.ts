@@ -3,7 +3,7 @@ import { TRAITS, traitLevel } from "@grani/core";
 import { z } from "zod";
 import { repeatsAny } from "./chapter-overlap";
 import { genderedForms, styleProblems, type StyleProblem } from "./chapter-style";
-import { personalFacts, type PersonalScores } from "./input";
+import { modelPersonalFacts, personalFacts, type PersonalScores } from "./input";
 import { COMMON_RULES, type Prompt } from "./prompt";
 import { cardsShape, parseChapterCards, sectionStrings, SituationSchema, type ChapterCardsSections } from "./sections";
 import { extractJson } from "./validate";
@@ -30,7 +30,7 @@ export const RULE_VOICE = "Пиши по-русски, на «ты», обращ
 export const RULE_GENDER =
   "Текст должен подходить читателю любого пола: не используй формы, которые зависят от рода («ты взял», «я рад», «ты открыт», «я готов»); пиши в настоящем времени и безлично («ты открываешься новому», «мне нужно время», «давай вернёмся к разговору»).";
 export const RULE_FIX = "Если во входе есть поле fix, это замечания к твоему прошлому ответу: исправь именно их, остальное сохрани.";
-export const RULE_HEDGES = "Не более одной оговорки («может», «возможно», «можно сравнить») на карточку: пиши прямо, как опытный редактор.";
+export const RULE_HEDGES = "Не более одной оговорки («может», «возможно», «можно сравнить») на карточку. Это не разрешение утверждать недоказанное: используй условие «если…» или описание выбора «проверь, что ближе…» вместо цепочки оговорок.";
 
 const RULES = [
   ...COMMON_RULES,
@@ -42,6 +42,9 @@ const RULES = [
   RULE_HEDGES,
   "Не пересказывай блоки слово в слово: объясняй, почему так получается, и предлагай одно конкретное действие.",
   "«Что сделать» — своё действие для именно этой ситуации: не копируй советы из blocks и не повторяй действия других карточек; называй срок, сумму или число, если это уместно.",
+  "В why объясняй только те черты, которые перечислены в traits и подходят теме из seeds. Не упоминай третью шкалу и не приписывай её эффект другой черте. Если балл в середине, покажи два возможных ответа, а не гарантированный плюс. Не повторяй scene в why.",
+  "В do укажи конкретный первый шаг в повелительном наклонении: не «выделить время» или «составь план действий», а, например, «перед встречей выпиши две обязательные задачи, перенеси одну необязательную». Для разных ситуаций выбирай разные механизмы (проверка гипотезы, критерий, готовая фраза, граница, действие с таймером).",
+  "Во всех полях say, why и do проверь родовые формы: «мне нужно время» вместо «я готов», «тебе ближе прямой ответ» вместо «ты склонен». Не предполагай биографию читателя.",
 ];
 
 const OVERVIEW_SHAPE = [
@@ -82,7 +85,7 @@ export function buildChapterPartPrompt(part: ChapterPart, ctx: ChapterCardsConte
   return {
     system: [...RULES, `Схема ответа:\n${part === "overview" ? OVERVIEW_SHAPE : SITUATIONS_SHAPE}`].join("\n\n"),
     // Во входе только баллы, уровни, темы и блоки — имён и идентификаторов в нём нет
-    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: personalFacts(ctx.result), seeds, blocks }),
+    user: JSON.stringify({ chapter: cardsTitle(ctx.kind), facts: modelPersonalFacts(personalFacts(ctx.result)), seeds, blocks }),
   };
 }
 
