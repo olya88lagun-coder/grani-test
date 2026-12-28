@@ -76,7 +76,7 @@ const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
   "change": {
     "openness": [
       "При изменении плана знакомый вариант может оставаться привлекательным",
-      "По ответам неясно, захочется ли сохранить знакомый вариант или найти новый",
+      "Здесь по ответам неясно, захочется ли сохранить знакомый вариант или найти новый",
       "Неожиданный новый вариант может привлечь внимание"
     ],
     "conscientiousness": [
@@ -88,7 +88,7 @@ const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
   "critique": {
     "stability": [
       "Напряжение при замечании может ощущаться заметнее",
-      "По ответам неясно, насколько напряжённым будет обсуждение",
+      "Здесь по ответам неясно, насколько напряжённым будет обсуждение",
       "Реакция на напряжение по ответам менее выражена, но отдельное замечание всё равно может задеть"
     ],
     "openness": [
@@ -100,7 +100,7 @@ const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
   "deadline": {
     "conscientiousness": [
       "При близком сроке менее жёсткий порядок действий может быть привлекательным",
-      "По ответам неясно, сколько структуры будет удобно при близком сроке",
+      "Здесь по ответам неясно, сколько структуры будет удобно при близком сроке",
       "Чёткая последовательность оставшихся задач может привлекать"
     ],
     "stability": [
@@ -112,7 +112,7 @@ const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
   "talk": {
     "agreeableness": [
       "В непростом разговоре собственная позиция может быть особенно важна",
-      "По ответам неясно, когда предпочтительнее уступить или настоять на своём",
+      "Здесь по ответам неясно, когда предпочтительнее уступить или настоять на своём",
       "Поиск согласия может быть привлекательным даже при разных мнениях"
     ],
     "extraversion": [
@@ -124,7 +124,7 @@ const WHY: Record<string, Partial<Record<Trait, readonly string[]>>> = {
   "method": {
     "openness": [
       "Проверенный способ может оставаться привлекательным при новом предложении",
-      "По ответам неясно, какой способ привлечёт больше внимания",
+      "Здесь по ответам неясно, какой способ привлечёт больше внимания",
       "Новый способ может заинтересовать уже на этапе предложения"
     ],
     "agreeableness": [
@@ -142,9 +142,14 @@ export function lifeEditorial(part: LifePart, result: PersonalScores) {
   return partSeeds("life", part).map((seed) => {
     const editorial = EDITORIAL[seed.id]!;
     const observations = seed.traits.map((trait) => evidence.traits.find((fact) => fact.trait === trait)!);
-    const clauses = Object.entries(WHY[seed.id]!).map(([trait, phrases]) => {
+    const clauses = Object.entries(WHY[seed.id]!).map(([trait, phrases], index) => {
       const fact = observations.find(obs => obs.trait === trait)!;
-      return phrases![LEVEL_INDEX[fact.level]]!;
+      const clause = phrases![LEVEL_INDEX[fact.level]]!;
+      // Explicitly attribute uncertainty to the answers, even if only the second scale is borderline.
+      if (index === 1 && fact.level === "borderline" && observations[0]!.level !== "borderline") {
+        return "по ответам " + clause;
+      }
+      return clause;
     });
     const why = clauses.join("; ") + ". " + observations.map(f => `${f.label} — ${f.score}/100`).join(", ") + ".";
     return { id: seed.id, title: seed.title, scene: editorial.scene, why, traits: [...seed.traits], focus: editorial.focus, example: EXAMPLES[seed.id]![observations[0]!.level] };
