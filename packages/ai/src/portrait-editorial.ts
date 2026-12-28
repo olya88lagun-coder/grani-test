@@ -53,11 +53,11 @@ export function portraitEditorial(result: PersonalScores) {
   const headline=expressed.length===0 ? "Ответы не выделяют выраженных полюсов: полезно проверить, что подходит в конкретных ситуациях" : "В ответах "+(expressed.length===1?"выделяется ":"выделяются ")+expressed.slice(0,2).map(f=>"«"+f.label+"» ("+f.score+"/100)").join(" и ")+"; это ориентиры для наблюдения";
   const seeds=portraitSeeds().map(seed=>{
     const relevant=seed.traits.map(t=>facts.traits.find(f=>f.trait===t)!);
-    const [a,b]=relevant;
-    const context: Record<string,string> = {start:"В начале дела могут иметь значение и выбор подхода, и отношение к порядку.",talk:"Темп общения и готовность учитывать другую позицию — разные стороны контакта.",load:"Под нагрузкой полезно различать эмоциональную реакцию и отношение к организации дела.",energy:"Условия, в которых приятно проводить время, могут быть неодинаковыми.",support:"В совместном деле важны как собственные ожидания, так и формат договорённостей."};
+    const context: Record<string,string> = {start:"В начале дела могут иметь значение и выбор подхода, и отношение к порядку.",talk:"Темп общения и готовность учитывать другую позицию — разные стороны контакта.",load:"Под нагрузкой важно различать эмоциональную реакцию и внешние обстоятельства; одна шкала не предсказывает, как пройдёт конкретное событие.",energy:"Условия, в которых приятно проводить время, могут быть неодинаковыми.",support:"В совместном деле важны как собственные ожидания, так и формат договорённостей."};
     const label=(f:typeof relevant[number]) => f.label+" — "+f.score+"/100";
     const levels={low:"ниже середины",borderline:"вблизи середины",high:"выше середины"};
-    const lead=context[seed.id]+" "+label(a!)+" ("+levels[a!.level]+"), "+label(b!)+" ("+levels[b!.level]+").";
+    // Seeds may reference a single scale (load) or a combination; never invent a second fact.
+    const lead=context[seed.id]+" "+relevant.map(f=>label(f)+" ("+levels[f.level]+")").join(", ")+".";
     return {id:seed.id,title:seed.title,lead,focus:CONTEXT[seed.id]!,example:EXAMPLES[seed.id]![relevant[0]!.level]};
   });
   return {headline,seeds};
