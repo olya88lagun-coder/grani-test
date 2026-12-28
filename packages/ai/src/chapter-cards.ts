@@ -93,7 +93,7 @@ const OverviewSchema = z.strictObject({ headline: cardsShape.headline, summary: 
 const SituationsSchema = z.strictObject({ situations: z.array(SituationSchema).min(1).max(SITUATIONS_PER_PART) });
 export type OverviewPart = z.infer<typeof OverviewSchema>;
 export type SituationsPart = z.infer<typeof SituationsSchema>;
-export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat";
+export type PartFailure = "not_json" | "schema" | "stop_words" | "style" | "seeds" | "repeat" | "traits";
 // detail есть у ошибки схемы (пути полей и пределы) и у ошибки стиля (названия нарушений); текста ответа в нём нет
 // hint — замечание модели к прошлому ответу, forgiven — что принято на последней попытке; в лог идут только detail и названия
 export type PartCheck<T> = { ok: true; value: T; forgiven?: string[] } | { ok: false; reason: PartFailure; detail?: string; hint?: string };
@@ -162,7 +162,17 @@ export function validateOverview(raw: string, final = false, guard: RepeatGuard 
 }
 
 // blocks — тексты библиотеки, avoid — советы соседней группы; на последней попытке повторы прощаются: лучше повтор, чем запасной текст
-export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[] };
+export type RepeatGuard = { blocks: readonly string[]; avoid?: readonly string[]; checkTraitReferences?: boolean };
+
+// A narrow consistency check, not a semantic classifier. Only explicit scale names
+// in the explanation are compared with the displayed trait tags.
+const NAMED_TRAITS = [
+  ["openness", /открытост[ьиью]\s+(?:опыту|к новому|новому)/iu],
+  ["conscientiousness", /добросовестност[ьиью]/iu],
+  ["extraversion", /экстраверси[яиюей]/iu],
+  ["agreeableness", /доброжелательност[ьиью]/iu],
+  ["stability", /эмоциональн[а-яё]+\s+устойчивост[ьиью]/iu],
+] as const;
 
 export function validateSituations(raw: string, expectedSeeds: readonly string[], guard: RepeatGuard = { blocks: [] }, final = false): PartCheck<SituationsPart> {
   const json = extractJson(raw);
@@ -174,6 +184,9 @@ export function validateSituations(raw: string, expectedSeeds: readonly string[]
   if (review.fail.length > 0) return styleFailure(review);
   const seeds = parsed.data.situations.map((card) => card.seed);
   if (seeds.length !== expectedSeeds.length || seeds.some((seed, index) => seed !== expectedSeeds[index])) return { ok: false, reason: "seeds" };
+  if (guard.checkTraitReferences && parsed.data.situations.some((card) => NAMED_TRAITS.some(([trait, pattern]) => pattern.test(card.why) && !card.traits.includes(trait)))) {
+    return { ok: false, reason: "traits", hint: "В why названа черта, отсутствующая в traits. Перепиши объяснение, опираясь на одну-две указанные черты; не приписывай им свойства другой шкалы." };
+  }
   const repeated = hasRepeatedAction(parsed.data, guard);
   if (repeated && !final) return { ok: false, reason: "repeat", hint: REPEAT_HINT };
   const forgiven = [...review.forgiven, ...(repeated ? ["repeat"] : [])];
