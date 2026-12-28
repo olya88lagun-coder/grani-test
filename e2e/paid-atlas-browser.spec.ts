@@ -6,11 +6,13 @@ import { extractPdfText } from "../apps/web/src/server/pair-pdf/testing";
 
 const base = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4340";
 const out = resolve("qa-atlas");
+let liveRows: {event:string;model?:string;profile?:string;kind?:string;source?:string;sections?:any}[] = [];
 let fixtures: Awaited<ReturnType<typeof seedAtlasFixtures>>;
 test.skip(!process.env.ATLAS_QA_DATABASE_URL || !process.env.ATLAS_QA_SESSION_SECRET, "Dedicated local atlas QA database required");
 test.beforeAll(async () => {
   fixtures = await seedAtlasFixtures({ namespace: "paid-browser-" + crypto.randomUUID(), includeBorderline: true });
   await mkdir(out, { recursive: true });
+  if (process.env.ATLAS_QA_REPORTS_PATH) liveRows = (await readFile(process.env.ATLAS_QA_REPORTS_PATH, "utf8")).trim().split(/\r?\n/).map(line => JSON.parse(line));
 });
 
 async function openProfile(browser: Browser, index: number, width: number): Promise<{ context: BrowserContext; page: Page }> {
@@ -52,7 +54,7 @@ for (const [index, name] of [[0, "mixed"], [4, "borderline"]] as const) {
         await page.goto("/report/" + fixtures[index]!.resultId);
         await expect(page.locator("[data-personal-edition][data-atlas-ready]")).toBeVisible();
         await expect(page.locator("#edition-portrait")).toBeVisible();
-        if (index === 4) {
+        if (index === 4 && !process.env.ATLAS_QA_REPORTS_PATH) {
           await expect(page.locator("#edition-portrait")).toContainText("Вблизи середины");
           await expect(page.locator("#edition-portrait")).toContainText("Эмоциональная устойчивость — 50/100");
           await expect(page.locator("#edition-portrait")).not.toContainText("Ты заряжаешь людей идеями");
@@ -61,6 +63,17 @@ for (const [index, name] of [[0, "mixed"], [4, "borderline"]] as const) {
           await page.getByRole("navigation", { name: "Разделы личного разбора" }).getByRole("link", { name: label, exact: true }).click();
           const panel = page.locator("#edition-" + id);
           await expect(panel).toBeVisible();
+          if (liveRows.length && (id === "portrait" || id === "life")) {
+            const row = liveRows.find(r => r.event==="report" && r.model==="baseline" && r.profile===name && r.kind===id && r.source==="ai");
+            expect(row, `Live AI row ${name}/${id}`).toBeTruthy();
+            if (id === "portrait") await expect(panel).toContainText(row!.sections.headline);
+            else {
+              const card = row!.sections.situations[0];
+              await expect(panel).toContainText(card.why);
+              await expect(panel).toContainText(card.say[0]);
+              await expect(panel).toContainText(card.do);
+            }
+          }
           await page.evaluate(() => document.fonts.ready);
           await checkGeometry(page, `${name}/${width}/${id}`);
           await page.evaluate(() => window.scrollTo(0, 0));
