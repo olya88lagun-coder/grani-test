@@ -4,7 +4,8 @@ import { describe, expect, test } from "vitest";
 import { buildPersonalInput, type PersonalScores } from "./input";
 import { buildPrompt } from "./prompt";
 import { buildPortraitPrompt } from "./portrait-cards";
-import { buildChapterPartPrompt, partSeeds, validateSituations } from "./chapter-cards";
+import { partSeeds, validateSituations } from "./chapter-cards";
+import { buildLifePrompt } from "./life-editorial";
 import { sampleSituation } from "./testing";
 
 const library = getLibrary();
@@ -17,7 +18,7 @@ const mixed = context({ openness: 85, conscientiousness: 90, extraversion: 25, a
 const prompts = (ctx: typeof neutral) => [
   buildPrompt(buildPersonalInput(library, "full", ctx.result)),
   buildPortraitPrompt(ctx),
-  buildChapterPartPrompt("situations_a", { ...ctx, kind: "life" }),
+  buildLifePrompt("situations_a", ctx.result),
 ];
 
 describe("live quality regression", () => {
