@@ -35,7 +35,7 @@ async function main() {
       return writer.complete(prompt, signal);
     },
   } : null;
-  emit({ event: "configuration", offline, provider: env?.ai.provider ?? "none", portraitV1: env?.portraitV1 ?? false, lifeCardsV1: env?.lifeCardsV1 ?? false });
+  emit({ event: "configuration", strategy: "profile-evidence-v1-life-editorial", offline, provider: env?.ai.provider ?? "none", portraitV1: env?.portraitV1 ?? false, lifeCardsV1: env?.lifeCardsV1 ?? false });
   let failed = !offline && !writer;
   for (const profile of profiles) {
     const result = { scores: profile.scores, typeCode: typeCodeOf(profile.scores), stability: stabilityOf(profile.scores) };
