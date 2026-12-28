@@ -7,7 +7,7 @@ export function splitForInlineCta(body: string): [string, string] | null {
   return [body.slice(0, at).trimEnd(), body.slice(at)];
 }
 
-export type ArticleTestIntent = "pair" | "temperament" | "big-five";
+export type ArticleTestIntent = "pair" | "temperament" | "friends" | "big-five";
 
 // Тематика статьи определяет следующий шаг во всех местах её отображения.
 // Явные маршруты защищают наиболее важные статьи и при изменении рубрики.
@@ -18,6 +18,7 @@ const PAIR_ARTICLES = new Set([
 ]);
 
 export function articleTestIntent(slug: string, tag?: string): ArticleTestIntent {
+  if (slug === "kak-menya-vidyat" || slug === "druzhba-i-cherty") return "friends";
   if (slug === "temperament") return "temperament";
   return tag === "Отношения" || PAIR_ARTICLES.has(slug) ? "pair" : "big-five";
 }
@@ -34,6 +35,12 @@ export const ARTICLE_TEST_CTA = {
     href: "/temperament",
     label: "Пройти тест на темперамент",
     note: "24 утверждения, около 4 минут. Результат сразу и без регистрации.",
+  },
+  friends: {
+    heading: "А как тебя видят друзья?",
+    href: "/friends",
+    label: "Узнать, как меня видят друзья",
+    note: "Сравни свой профиль с анонимной средней оценкой трёх или более друзей. Бесплатно.",
   },
   "big-five": {
     heading: "Хочешь узнать, как эти черты выражены у тебя?",

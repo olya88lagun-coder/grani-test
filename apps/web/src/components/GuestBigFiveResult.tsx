@@ -19,12 +19,14 @@ export function GuestBigFiveResult({
   onRestart,
   focusOnMount = false,
   pairIntent = false,
+  friendsIntent = false,
 }: {
   view: GuestBigFiveView;
   summary: string;
   onRestart?: () => void;
   focusOnMount?: boolean;
   pairIntent?: boolean;
+  friendsIntent?: boolean;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const restartRef = useRef<HTMLButtonElement>(null);
@@ -44,7 +46,7 @@ export function GuestBigFiveResult({
       <GoalOnView goal="result_view" />
       <div className={styles.hero}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>{pairIntent ? "Совместимость · твой профиль готов" : "Твой бесплатный результат"}</p>
+          <p className={styles.eyebrow}>{pairIntent ? "Совместимость · твой профиль готов" : friendsIntent ? "Взгляд друзей · твой профиль готов" : "Твой бесплатный результат"}</p>
           <h1 id="guest-result-title" className={styles.title} ref={titleRef} tabIndex={-1}>{view.name}</h1>
         </header>
         <div className={styles.gem}>
@@ -54,10 +56,12 @@ export function GuestBigFiveResult({
           {reading.notice && <p className={styles.boundary}>{reading.notice}</p>}
           <p className={styles.lead}>{reading.lead ?? summary}</p>
           {pairIntent && <p className={styles.note}>Первый шаг готов. Пригласи партнёра: когда он пройдёт тест и подтвердит доступ, сравнение откроется бесплатно.</p>}
+          {friendsIntent && <p className={styles.note}>Твой профиль готов. Сохрани его и пригласи друзей — сравнение откроется после трёх анонимных ответов.</p>}
           <div className={styles.heroActions}>
+            {friendsIntent && <Link className="button" href="/me?to=friends">Позвать друзей <span aria-hidden="true">→</span></Link>}
             {pairIntent && <Link className="button" href="/me?to=pairs" onClick={() => reachGoal("pair_invite_click")}>Позвать партнёра <span aria-hidden="true">→</span></Link>}
-            {!pairIntent && <a className="button" href="#guest-scales">Посмотреть пять шкал <span aria-hidden="true">↓</span></a>}
-            <Link className="button button--ghost" href="/login">
+            {!pairIntent && !friendsIntent && <a className="button" href="#guest-scales">Посмотреть пять шкал <span aria-hidden="true">↓</span></a>}
+            <Link className="button button--ghost" href={friendsIntent ? "/login?to=friends" : "/login"}>
               Сохранить результат <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -108,7 +112,7 @@ export function GuestBigFiveResult({
 
       <div className={styles.actions}>
         {!pairIntent && <Link className="button button--ghost" href="/me?to=pairs" onClick={() => reachGoal("pair_invite_click")}>Позвать партнёра</Link>}
-        <Link className="button button--ghost" href="/login">
+        <Link className="button button--ghost" href="/me?to=friends">
           Позвать друзей
         </Link>
         <Link className="button button--ghost" href="/login">Карточка для сторис</Link>

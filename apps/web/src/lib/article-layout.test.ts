@@ -25,6 +25,8 @@ describe("articleTestIntent", () => {
     expect(ARTICLE_TEST_CTA[articleTestIntent(slug)].href).toBe("/compatibility");
   });
   it("routes relationship articles to the comparison and keeps distinct tests distinct", () => {
+    expect(ARTICLE_TEST_CTA[articleTestIntent("kak-menya-vidyat", "Отношения")].href).toBe("/friends");
+    expect(ARTICLE_TEST_CTA[articleTestIntent("druzhba-i-cherty", "Отношения")].href).toBe("/friends");
     expect(articleTestIntent("another", "Отношения")).toBe("pair");
     expect(ARTICLE_TEST_CTA[articleTestIntent("temperament", "Отношения")].href).toBe("/temperament");
     expect(ARTICLE_TEST_CTA[articleTestIntent("ipip-50", "Методика")].href).toBe("/test");

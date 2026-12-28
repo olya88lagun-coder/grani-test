@@ -37,7 +37,7 @@ function write(key: string, value: string | null): void {
 }
 
 // После ответа сервера с pending гость остаётся на /test и сразу видит тип и шкалы
-export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = false }: { items: readonly Item[]; crystalKeys: readonly ItemKey[]; summaries: Readonly<Record<TypeCode, string>>; pairIntent?: boolean }) {
+export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = false, friendsIntent = false }: { items: readonly Item[]; crystalKeys: readonly ItemKey[]; summaries: Readonly<Record<TypeCode, string>>; pairIntent?: boolean; friendsIntent?: boolean }) {
   const [view, setView] = useState<GuestBigFiveView | null>(null);
   const [restored, setRestored] = useState(false);
   const [justCompleted, setJustCompleted] = useState(false);
@@ -70,19 +70,19 @@ export function BigFiveTestRunner({ items, crystalKeys, summaries, pairIntent = 
   }
 
   if (!restored) return <p className="muted questionnaire__loading" role="status">Загружаем тест…</p>;
-  if (view) return <GuestBigFiveResult view={view} summary={summaries[view.typeCode]} onRestart={restart} focusOnMount={justCompleted} pairIntent={pairIntent} />;
+  if (view) return <GuestBigFiveResult view={view} summary={summaries[view.typeCode]} onRestart={restart} focusOnMount={justCompleted} pairIntent={pairIntent} friendsIntent={friendsIntent} />;
 
   return (
     <>
       <div className={styles.intro}>
-        {pairIntent ? <><p className={styles.pairTitle}>Совместимость · шаг 1 из 2</p><p>Ответь за себя. После бесплатного результата сможешь позвать партнёра по личной ссылке.</p></> : <><h1 className={styles.title}>Тест Big Five</h1><p>Отвечай про своё обычное поведение. Правильных и неправильных ответов нет.</p><TestAccessNote compact /></>}
+        {pairIntent ? <><p className={styles.pairTitle}>Совместимость · шаг 1 из 2</p><p>Ответь за себя. После бесплатного результата сможешь позвать партнёра по личной ссылке.</p></> : <><h1 className={styles.title}>{friendsIntent ? "Как меня видят друзья · твой профиль" : "Тест Big Five"}</h1><p>{friendsIntent ? "Сначала ответь за себя. Затем сможешь сохранить результат и отправить друзьям короткую анкету." : "Отвечай про своё обычное поведение. Правильных и неправильных ответов нет."}</p><TestAccessNote compact /></>}
       </div>
       <InAppBrowserNotice place="test" />
       <Questionnaire
         key={attempt}
         items={items}
         storageKey={STORAGE_KEY}
-        submitUrl={pairIntent ? "/api/results?to=pairs" : "/api/results"}
+        submitUrl={pairIntent ? "/api/results?to=pairs" : friendsIntent ? "/api/results?to=friends" : "/api/results"}
         onPendingResult={showGuestResult}
         submitLabel="Узнать результат"
         pairIntent={pairIntent}

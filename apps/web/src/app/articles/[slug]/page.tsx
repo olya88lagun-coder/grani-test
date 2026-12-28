@@ -82,6 +82,15 @@ function ArticleTest({ intent }: { intent: ArticleTestIntent }) {
       </section>
     );
   }
+  if (intent === "friends") {
+    return (
+      <section className="card stack test-cta">
+        <h2>{cta.heading}</h2>
+        <p>{cta.note}</p>
+        <div className="row"><Link className="button" href={cta.href}>{cta.label} <span aria-hidden="true">→</span></Link></div>
+      </section>
+    );
+  }
   if (intent === "pair") {
     return (
       <section className="card stack test-cta">
@@ -135,6 +144,9 @@ export default async function ArticlePage({ params }: Props) {
         </blockquote>
         {intent === "pair" && (
           <p className="article-pair-entry"><Link href="/compatibility">Проверить совместимость по характеру →</Link> <span>Бесплатный результат, оба отвечают за себя.</span></p>
+        )}
+        {intent === "friends" && (
+          <p className="article-pair-entry"><Link href="/friends">Тест «Как меня видят друзья» →</Link> <span>Друзьям не нужно регистрироваться; сравнение бесплатно.</span></p>
         )}
         <ArticleReading body={article.body} intent={intent} />
         {article.faq.length > 0 && (

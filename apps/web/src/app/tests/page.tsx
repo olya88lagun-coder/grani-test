@@ -38,6 +38,18 @@ const TESTS = [
     featured: false,
   },
   {
+    href: "/friends",
+    aboutHref: "/articles/kak-menya-vidyat",
+    aboutLabel: "Что спросить у друзей",
+    eyebrow: "Взгляд со стороны",
+    title: "Как меня видят друзья",
+    benefit: "Сравни самооценку с тем, как твои пять черт проявляются в глазах друзей.",
+    meta: "20 вопросов друзьям · ≈ 3 минуты каждому · бесплатно",
+    access: "Для личной ссылки нужен сохранённый Big Five и VK ID. Друзья отвечают без входа; сравнение после трёх ответов.",
+    cta: "Узнать, как меня видят",
+    featured: false,
+  },
+  {
     href: "/temperament",
     aboutHref: null,
     aboutLabel: null,

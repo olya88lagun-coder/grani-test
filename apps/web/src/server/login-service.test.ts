@@ -44,6 +44,16 @@ beforeEach(async () => {
 });
 
 describe("completeLogin", () => {
+  test("returns a friends visitor to the right result section or questionnaire", async () => {
+    const consent = await giveConsent(deps);
+    const newcomer = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent }, false, false, true);
+    expect(newcomer.ok && newcomer.redirectTo).toBe("/test?to=friends");
+    const finished = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent, pending: await pendingToken() }, false, false, true);
+    expect(finished.ok && finished.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#friends$/);
+    const invited = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent, pairInvite: "p".repeat(24) }, false, false, true);
+    expect(invited.ok && invited.redirectTo).toBe(`/p/${"p".repeat(24)}`);
+  });
+
   test("returns the compatibility visitor directly to the invite block or pair test", async () => {
     const consent = await giveConsent(deps);
     const newcomer = await completeLogin(deps, ANNA, { ...NO_COOKIES, consent }, true);
@@ -130,6 +140,13 @@ describe("VK ID login", () => {
     deps.fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse({ access_token: "at" })).mockResolvedValueOnce(jsonResponse({ user: { user_id: 777, first_name: "Аня", sex: 1 } }));
     const outcome = await finishVkLogin(deps, { code: "code", deviceId: "device", state: new URL(redirectUrl).searchParams.get("state"), stateCookie, cookies: { ...NO_COOKIES, consent: await giveConsent(deps), pending: await pendingToken() } });
     expect(outcome.ok && outcome.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#report$/);
+  });
+
+  test("carries friends intent through signed VK state", async () => {
+    const { redirectUrl, stateCookie } = await startVkLogin(deps, false, false, true);
+    deps.fetchFn = vi.fn().mockResolvedValueOnce(jsonResponse({ access_token: "at" })).mockResolvedValueOnce(jsonResponse({ user: { user_id: 777, first_name: "Аня", sex: 1 } }));
+    const outcome = await finishVkLogin(deps, { code: "code", deviceId: "device", state: new URL(redirectUrl).searchParams.get("state"), stateCookie, cookies: { ...NO_COOKIES, consent: await giveConsent(deps), pending: await pendingToken() } });
+    expect(outcome.ok && outcome.redirectTo).toMatch(/^\/result\/[0-9a-f-]{36}#friends$/);
   });
 
   test("round-trips state and creates a user with gender from VK", async () => {

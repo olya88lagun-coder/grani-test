@@ -1,0 +1,78 @@
+name: Friends discovery browser QA
+on:
+  pull_request:
+    paths:
+      - 'apps/web/src/app/friends/**'
+      - 'apps/web/src/app/login/**'
+      - 'apps/web/src/app/me/**'
+      - 'apps/web/src/app/test/**'
+      - 'apps/web/src/components/GuestBigFiveResult.tsx'
+      - 'apps/web/src/components/BigFiveTestRunner.tsx'
+      - 'apps/web/src/server/login-service*'
+      - 'apps/web/src/server/auth/tokens*'
+      - 'apps/web/src/app/articles/**'
+      - 'apps/web/src/app/tests/**'
+      - 'apps/web/src/app/api/results/**'
+      - 'apps/web/src/app/api/auth/vk/**'
+      - 'apps/web/src/app/globals.css'
+      - 'apps/web/src/components/ArticleReading.tsx'
+      - 'apps/web/src/lib/article-layout*'
+      - 'e2e/friends-discovery.spec.ts'
+      - '.github/workflows/friends-discovery-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: friends_discovery
+          POSTGRES_PASSWORD: friends_discovery
+          POSTGRES_DB: friends_discovery
+        ports:
+          - 5445:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_URL: http://127.0.0.1:4340
+      E2E_BASE_URL: http://127.0.0.1:4340
+      DATABASE_URL: postgres://friends_discovery:friends_discovery@127.0.0.1:5445/friends_discovery
+      SESSION_SECRET: friends-discovery-ci-local-only-session-secret-not-production
+      VK_CLIENT_ID: '1'
+      AI_PROVIDER: none
+      PW_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node packages/db/scripts/migrate.mjs
+      - name: Start isolated site
+        run: |
+          mkdir -p qa-friends-discovery
+          pnpm --filter @grani/web dev --hostname 127.0.0.1 --port 4340 > qa-friends-discovery/server.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl --max-time 20 -fsS "$APP_URL/" >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          cat qa-friends-discovery/server.log
+          exit 1
+      - name: Check friends landing and entry on both viewports
+        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/friends-discovery.spec.ts --workers=1 --timeout=180000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: friends-discovery-visual
+          path: qa-friends-discovery/
+          retention-days: 7
