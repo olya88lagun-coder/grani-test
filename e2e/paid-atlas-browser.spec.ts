@@ -99,6 +99,7 @@ for (const [index, name] of visualProfiles) {
           const skip = page.getByRole("link",{name:"К содержанию разбора"});
           await expect(skip).toHaveCount(1);
           expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(1);
+          await page.keyboard.press("Tab");
           await skip.focus();
           expect((await skip.boundingBox())!.width).toBeGreaterThan(44);
           await memo.getByRole("button",{name:"Редактировать",exact:true}).focus();
