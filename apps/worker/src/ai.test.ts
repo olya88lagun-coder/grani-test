@@ -23,8 +23,16 @@ test("captures only reported token usage even on empty model text",async()=>{
  const prompt={system:"test",user:"test"},signal=new AbortController().signal;
  expect(await writer.complete(prompt,signal)).toBe("ok");
  expect(onUsage).toHaveBeenCalledWith({inputTokens:1200,outputTokens:800,cachedTokens:200});
+ expect(JSON.parse(fetchFn.mock.calls[0]![1].body).reasoning_effort).toBe("low");
  await expect(writer.complete(prompt,signal)).rejects.toThrow(/no text/);
  expect(onUsage).toHaveBeenLastCalledWith({inputTokens:100,outputTokens:20});
  await writer.complete(prompt,signal);
  expect(onUsage).toHaveBeenCalledTimes(2);
+});
+
+test("truncated completion is rejected after recording usage", async()=>{
+ const onUsage=vi.fn(),fetchFn=vi.fn().mockResolvedValue(new Response(JSON.stringify({choices:[{finish_reason:"length",message:{content:"{}"}}],usage:{prompt_tokens:50,completion_tokens:4000}})));
+ const writer=createYandexCompatibleWriter({apiKey:"k",folderId:"f",model:"deepseek-v4.1-flash",fetchFn,onUsage});
+ await expect(writer.complete({system:"test",user:"test"},new AbortController().signal)).rejects.toThrow(/truncated/);
+ expect(onUsage).toHaveBeenCalledWith({inputTokens:50,outputTokens:4000});
 });
