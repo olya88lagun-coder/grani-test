@@ -1,5 +1,6 @@
 import { type Trait, type TraitLevel } from "@grani/core";
 import { byPronounced, type PersonalFacts, type TraitFact } from "./input";
+import { expressedSignals } from "./portrait-combinations";
 import type { FullSections } from "./sections";
 
 type Guidance = { resource: string; watch: string; experiment: string; phrase: string };
@@ -53,10 +54,11 @@ export function editorialFull(facts: PersonalFacts): FullSections {
     return selected.length ? [label + ": " + selected.map(f => f.label + " — " + f.score + "/100").join(", ") + "."] : [];
   });
   const allMiddle = sorted.every(f => f.level === "borderline");
-  const intro = allMiddle ? "Ни одна шкала не выделяет выраженный полюс. Это не подтверждение гибкости или недостатка: ответы оставляют вопрос открытым." : "В твоих ответах склонности выражены неодинаково. Баллы подсказывают направления для наблюдения, но не доказывают навыки, привычки или поведение.";
+  const intro = allMiddle ? "Ни одна шкала не выделяет выраженный полюс. Это не подтверждение гибкости или недостатка: ответы оставляют вопрос открытым." : "Портрет складывается из пяти отдельных склонностей. Ответы дают ориентиры для понимания предпочтений, но не доказывают навыки, привычки или поведение.";
+  const signals = expressedSignals(sorted);
   const pattern = allMiddle
     ? "В работе, общении и при переменах многое может зависеть от конкретной задачи и окружения. По этому профилю нельзя заранее выбрать единственную стратегию."
-    : "Особенно интересно сочетание шкал «" + sorted[0]!.label + "» и «" + sorted[1]!.label + "»: " + (sorted[0]!.level === sorted[1]!.level ? "их положение относительно середины похоже, но они описывают разные стороны опыта." : "они занимают разные позиции, поэтому одна и та же ситуация может вызывать неоднозначные предпочтения.") + " Такой рисунок не противоречие и не готовый сценарий поведения: он помогает увидеть, какие условия стоит различать.";
+    : "Наиболее выраженные ориентиры в ответах: " + signals.slice(0,3).join("; ") + ". В повседневной жизни стоит различать, что привлекает в самой задаче, что — в способе её выполнения, а что зависит от людей и нагрузки. Даже выраженные склонности не определяют единственный способ действовать.";
   return {
     portrait: [intro, ...groups, pattern].join("\n\n"),
     strengths: sorted.map(f => f.level === "borderline" ? "Вопрос для наблюдения: " + guidanceFor(f).resource + "." : "Возможная опора: " + guidanceFor(f).resource + "."),
