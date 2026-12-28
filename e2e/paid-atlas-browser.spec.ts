@@ -43,7 +43,8 @@ async function checkGeometry(page: Page, label: string) {
   expect(dimensions.scrollWidth, label).toBeLessThanOrEqual(dimensions.width + 1);
 }
 
-for (const [index, name] of [[0, "mixed"], [4, "borderline"]] as const) {
+const visualProfiles: ReadonlyArray<readonly [number,string]> = process.env.ATLAS_QA_REPORTS_PATH ? [[0,"mixed"],[4,"borderline"],[1,"opposite"],[5,"low"],[6,"high"],[7,"boundary"]] : [[0,"mixed"],[4,"borderline"]];
+for (const [index, name] of visualProfiles) {
   for (const width of [390, 1440]) {
     test(`paid atlas ${name} at ${width}px`, async ({ browser }) => {
       test.setTimeout(180_000);
@@ -64,7 +65,7 @@ for (const [index, name] of [[0, "mixed"], [4, "borderline"]] as const) {
           const panel = page.locator("#edition-" + id);
           await expect(panel).toBeVisible();
           if (liveRows.length && (id === "portrait" || id === "life")) {
-            const row = liveRows.find(r => r.event==="report" && r.model==="baseline" && r.profile===name && r.kind===id && r.source==="ai");
+            const row = liveRows.find(r => r.event==="report" && r.model===(process.env.ATLAS_QA_MODEL??"baseline") && r.profile===name && r.kind===id && r.source==="ai");
             expect(row, `Live AI row ${name}/${id}`).toBeTruthy();
             if (id === "portrait") await expect(panel).toContainText(row!.sections.headline);
             else {
