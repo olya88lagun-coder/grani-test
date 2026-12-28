@@ -55,8 +55,10 @@ export async function generateReport(
         style: "Предыдущие советы слишком общие, повторяются или содержат утверждения о человеке. Назови конкретный шаг, критерий или число, сохраняя порядок focus.",
         stop_words: "Предыдущий ответ нарушил ограничения содержания. Перепиши его без запрещённых тем, опираясь на черты и практические наблюдения.",
       }[checked.reason];
+      if(input.kind==="full"&&"hint" in checked&&checked.hint) correction+=" "+checked.hint;
     } catch (error) {
       reason = error instanceof TimeoutError ? "timeout" : `error: ${String(error)}`;
+      if(input.kind==="full") correction=(correction?correction+" ":"")+"Верни короткий законченный JSON с четырьмя tips. Не добавляй пояснений или рассуждений; action 90–160 знаков.";
     }
     // Текст ответа в лог не пишется: в нём может оказаться то, что проверка как раз не пропустила
     options.log?.("report attempt rejected", { kind: input.kind, writer: writer.name, attempt, reason });
