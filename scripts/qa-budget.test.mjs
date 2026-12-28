@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { manualQA } from "../apps/worker/src/qa-budget.ts";
+
+test("manual only, shared allowance, fail closed, no real network", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "qa-ledger-"));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const url = "https://ai.api.cloud.yandex.net/v1/chat/completions";
+  const model = "deepseek-v4.1-flash";
+  let count = 0;
+  const mock = async () => {
+    count++;
+    return Response.json({usage:{prompt_tokens:100,completion_tokens:200}});
+  };
+  const start = site => manualQA(site, "sample", model, mock, dir);
+  const body = JSON.stringify({model:"gpt://test/"+model,max_tokens:4000,messages:["private"]});
+  process.env.CI = "true";
+  process.env.QA_CONFIRM = "10-RUB";
+  assert.throws(start, /disabled/);
+  delete process.env.CI;
+  delete process.env.GITHUB_ACTIONS;
+  delete process.env.QA_CONFIRM;
+  assert.throws(start, /disabled/);
+  process.env.QA_CONFIRM = "10-RUB";
+  assert.throws(() => manualQA("a","b","yandexgpt",mock,dir), /Unknown/);
+  assert.throws(() => manualQA("a","b",model,mock,join(dir,"missing")), /ENOENT/);
+  const run = start("grani");
+  await assert.rejects(run(url,{body:body.replace(model,"yandexgpt")}), /payload/);
+  await assert.rejects(run(url,{body:body.replace("private","X".repeat(33000))}), /budget/);
+  await Promise.all([run(url,{body}),run(url,{body})]);
+  await assert.rejects(run(url,{body}), /budget/);
+  const other = start("oracle");
+  await other(url,{body:body.replace("private","X".repeat(16000))});
+  await assert.rejects(other(url,{body:body.replace("private","X".repeat(16000))}), /budget/);
+  const missing = manualQA("a","b",model,async () => Response.json({}),dir);
+  await missing(url,{body});
+  await assert.rejects(missing(url,{body}), /budget/);
+  assert.throws(start, /Daily/);
+  assert.equal(count,3);
+  const log = readdirSync(dir).map(f => readFileSync(join(dir,f),"utf8")).join("");
+  assert.match(log, /"estimatedRub":0.13/);
+  assert.doesNotMatch(log, /private/);
+});

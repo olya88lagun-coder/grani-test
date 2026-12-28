@@ -1,9 +1,10 @@
-name: Live AI quality QA
+name: Offline AI quality QA
 on:
   pull_request:
     paths:
       - '.github/workflows/live-ai-quality-qa.yml'
       - 'apps/worker/src/**'
+      - 'scripts/qa-budget.test.mjs'
       - 'apps/worker/scripts/build.mjs'
       - 'packages/ai/**'
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - '.github/workflows/live-ai-quality-qa.yml'
       - 'apps/worker/src/**'
+      - 'scripts/qa-budget.test.mjs'
       - 'apps/worker/scripts/build.mjs'
       - 'packages/ai/**'
   workflow_dispatch:
@@ -21,9 +23,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   offline:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      AI_PROVIDER: none
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -31,6 +34,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - run: node --test scripts/qa-budget.test.mjs
       - run: pnpm install --frozen-lockfile
       - name: Verify AI unit and editorial regression tests
         run: pnpm exec vitest run --project ai
@@ -44,151 +48,9 @@ jobs:
         run: |
           node apps/worker/dist/qa-ai.mjs --offline > offline.jsonl
           jq -se '([.[] | select(.event=="report" and .kind=="full" and .source=="fallback")] | length)==6 and any(.[]; .event=="summary" and .success and .calls==0)' offline.jsonl
-  live:
-    concurrency:
-      group: grani-live-provider-qa
-      cancel-in-progress: false
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-    steps:
-      - name: Configure existing deploy SSH
-        shell: bash
+      - name: Reject paid invocations without explicit confirmation
         run: |
-          set -euo pipefail
-          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY" && test -n "$DEPLOY_KNOWN_HOSTS"
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-      - name: Wait for exact deployed worker and run read-only synthetic QA
-        shell: bash
-        run: |
-          set -euo pipefail
-          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-          expected="ghcr.io/$owner/grani-worker:sha-${GITHUB_SHA:0:7}"
-          mkdir -p qa
-          ssh -i ~/.ssh/deploy_key -4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$expected'" > qa/live-ai.jsonl <<'REMOTE'
-          set -euo pipefail
-          expected="$1"
-          for attempt in $(seq 1 90); do
-            target="$(docker image inspect --format '{{.Id}}' "$expected" 2>/dev/null || true)"
-            current="$(docker inspect --format '{{.Image}}' grani-worker-1 2>/dev/null || true)"
-            running="$(docker inspect --format '{{.State.Running}}' grani-worker-1 2>/dev/null || true)"
-            if [[ -n "$target" && "$target" == "$current" && "$running" == true ]]; then
-              exec timeout 40m docker exec grani-worker-1 node apps/worker/dist/qa-ai.mjs --compare
-            fi
-            sleep 10
+          for mode in --compare --products --manual; do
+            if node apps/worker/dist/qa-ai.mjs "$mode"; then exit 1; fi
           done
-          echo 'Expected worker image did not become active' >&2
-          exit 1
-          REMOTE
-      - name: Summarize model diagnostics (no report text)
-        if: always()
-        run: |
-          if [ -s qa/live-ai.jsonl ]; then
-            jq -c 'select(.event=="active_paid_model" or .event=="summary" or .event=="profile_cost" or .event=="cross_section_overlap" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
-          else
-            echo 'No generation output was received from worker.'
-          fi
-      - name: Print only accepted synthetic DeepSeek reports for editorial review
-        if: always()
-        run: |
-          if [ -s qa/live-ai.jsonl ]; then
-            jq -c 'select(.event=="report" and .model=="deepseek-v4.1-flash" and .source=="ai")' qa/live-ai.jsonl
-          fi
-      - name: Verify successful live generation, not fallback
-        run: jq -se 'any(.[]; .event=="summary" and .model=="deepseek-v4.1-flash" and .success and .calls>0) and ([.[] | select(.event=="report" and .model=="deepseek-v4.1-flash" and .source=="ai")] | length)==24' qa/live-ai.jsonl
-      - name: Upload synthetic report texts and safe diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: live-ai-quality-qa
-          overwrite: true
-          path: qa/live-ai.jsonl
-          retention-days: 7
-          if-no-files-found: warn
-  visual:
-    needs: live
-    # A failed quality gate still has useful accepted profiles. Never render fallback as a live success.
-    if: always() && (needs.live.result == 'success' || needs.live.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: atlas_qa
-          POSTGRES_PASSWORD: atlas_qa
-          POSTGRES_DB: atlas_qa
-        ports:
-          - 5445:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      APP_URL: http://127.0.0.1:4340
-      E2E_BASE_URL: http://127.0.0.1:4340
-      DATABASE_URL: postgres://atlas_qa:atlas_qa@127.0.0.1:5445/atlas_qa
-      ATLAS_QA_DATABASE_URL: postgres://atlas_qa:atlas_qa@127.0.0.1:5445/atlas_qa
-      SESSION_SECRET: atlas-ci-local-only-session-secret-never-use-in-production
-      ATLAS_QA_SESSION_SECRET: atlas-ci-local-only-session-secret-never-use-in-production
-      VK_CLIENT_ID: '1'
-      PERSONALITY_ATLAS_V2: '1'
-      AI_PROVIDER: none
-      PORTRAIT_V1: '1'
-      LIFE_CARDS_V1: '1'
-      ATLAS_QA_REPORTS_PATH: qa/live-ai.jsonl
-      ATLAS_QA_MODEL: deepseek-v4.1-flash
-      PW_CHANNEL: chromium
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: live-ai-quality-qa
-          path: qa
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: node packages/db/scripts/migrate.mjs
-      - name: Start isolated site
-        run: |
-          mkdir -p qa-atlas
-          pnpm --filter @grani/web dev --hostname 127.0.0.1 --port 4340 > qa-atlas/server.log 2>&1 &
-          for i in $(seq 1 40); do
-            if curl --max-time 20 -fsS "$APP_URL/" >/dev/null; then exit 0; fi
-            sleep 3
-          done
-          cat qa-atlas/server.log
-          exit 1
-      - name: Check paid atlas on desktop and mobile
-        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/paid-atlas-browser.spec.ts --workers=1
-      - name: Render PDF pages
-        if: always()
-        run: |
-          if ! command -v pdftoppm >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
-          for pdf in qa-atlas/*.pdf; do
-            [ -f "$pdf" ] || continue
-            pdftoppm -r 110 -png "$pdf" "${pdf%.pdf}"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: paid-atlas-live-visual-qa
-          path: |
-            qa-atlas/*.png
-            qa-atlas/*.pdf
-            qa-atlas/server.log
-          retention-days: 7
-          if-no-files-found: warn
+          echo 'Offline QA · 6 profiles + 13 products · 0 provider calls · 0 RUB' >> "$GITHUB_STEP_SUMMARY"
