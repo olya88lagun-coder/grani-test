@@ -1,6 +1,5 @@
 import { type Trait, type TraitLevel } from "@grani/core";
 import { byPronounced, type PersonalFacts, type TraitFact } from "./input";
-import { traitEvidence } from "./profile-evidence";
 import type { FullSections } from "./sections";
 
 type Guidance = { resource: string; watch: string; experiment: string; phrase: string };
@@ -35,8 +34,15 @@ const GUIDANCE: Record<Trait, Record<TraitLevel, Guidance>> = {
 
 export const guidanceFor = (fact: TraitFact): Guidance => GUIDANCE[fact.trait][fact.level];
 
+const audit: Record<Trait, Record<TraitLevel,string>> = {
+ openness: {low:"В течение недели запиши три случая выбора знакомого подхода: что помогло и что осталось нерешённым.",borderline:"За неделю отметь три решения: где новизна была важна, а где решающим оказался опыт.",high:"За неделю запиши три новых замысла и отметь, какие сохранили интерес спустя два дня."},
+ conscientiousness: {low:"За неделю отметь три незавершённых дела и запиши, какое условие помешало продолжить.",borderline:"В течение недели запиши три задачи и отметь, где планирование действительно помогло завершить их.",high:"За неделю отметь три случая, когда детализация помогла или задержала получение результата."},
+ extraversion: {low:"За неделю запиши три момента, когда хотелось тишины, и отметь, что происходило перед этим.",borderline:"В течение недели отметь три контакта: какой формат хотелось повторить и по какой причине.",high:"За неделю запиши три разговора, после которых хотелось продолжить общение; отметь их общие условия."},
+ agreeableness: {low:"За неделю отметь три несогласия и запиши, какие интересы стояли за собственной позицией.",borderline:"За неделю запиши три решения с участием других людей: где согласие было добровольным, а где нет.",high:"За неделю отметь три случая помощи и запиши, оставалось ли достаточно ресурсов на собственные дела."},
+ stability: {low:"За неделю запиши три эпизода напряжения и отметь, какие обстоятельства предшествовали каждому.",borderline:"За неделю отметь три разных нагрузки и запиши, в каких условиях напряжение менялось.",high:"За неделю запиши три напряжённых эпизода и отметь, сколько времени понадобилось на восстановление."},
+};
 export function editorialFocus(facts: PersonalFacts) {
-  return byPronounced(facts.traits).slice(0, 4).map(fact => ({ trait: fact.trait, ...guidanceFor(fact) }));
+  return byPronounced(facts.traits).slice(0, 4).map(fact => ({ trait: fact.trait, ...guidanceFor(fact), experiment: audit[fact.trait][fact.level] }));
 }
 
 export function editorialFull(facts: PersonalFacts): FullSections {
@@ -46,11 +52,13 @@ export function editorialFull(facts: PersonalFacts): FullSections {
     const label = {high:"Выше середины",low:"Ниже середины",borderline:"Вблизи середины"}[level];
     return selected.length ? [label + ": " + selected.map(f => f.label + " — " + f.score + "/100").join(", ") + "."] : [];
   });
-  const observations = sorted.map(f => f.label + ": " + traitEvidence(f).observation + ".").join(" ");
   const allMiddle = sorted.every(f => f.level === "borderline");
   const intro = allMiddle ? "Ни одна шкала не выделяет выраженный полюс. Это не подтверждение гибкости или недостатка: ответы оставляют вопрос открытым." : "В твоих ответах склонности выражены неодинаково. Баллы подсказывают направления для наблюдения, но не доказывают навыки, привычки или поведение.";
+  const pattern = allMiddle
+    ? "В работе, общении и при переменах многое может зависеть от конкретной задачи и окружения. По этому профилю нельзя заранее выбрать единственную стратегию."
+    : "Особенно интересно сочетание шкал «" + sorted[0]!.label + "» и «" + sorted[1]!.label + "»: " + (sorted[0]!.level === sorted[1]!.level ? "их положение относительно середины похоже, но они описывают разные стороны опыта." : "они занимают разные позиции, поэтому одна и та же ситуация может вызывать неоднозначные предпочтения.") + " Такой рисунок не противоречие и не готовый сценарий поведения: он помогает увидеть, какие условия стоит различать.";
   return {
-    portrait: [intro, ...groups, observations, "Полезно проверить сочетание на конкретном опыте: " + guidanceFor(sorted[0]!).experiment + " " + guidanceFor(sorted[1]!).experiment].join("\n\n"),
+    portrait: [intro, ...groups, pattern].join("\n\n"),
     strengths: sorted.map(f => f.level === "borderline" ? "Вопрос для наблюдения: " + guidanceFor(f).resource + "." : "Возможная опора: " + guidanceFor(f).resource + "."),
     blind_spots: editorialFocus(facts).map(f => ({text:f.watch, tip:f.experiment})),
     manual: {
