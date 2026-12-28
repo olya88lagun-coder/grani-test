@@ -54,3 +54,8 @@
 @media (max-width: 559px) {
   .links { grid-template-columns: minmax(0, 1fr); }
 }
+
+.pairEntry { display: grid; gap: 14px; margin: 32px 0; padding: clamp(20px, 4vw, 32px); border: 1px solid #b9c7b6; border-radius: 16px; background: #e9eee5; color: #17392c; }
+.pairEntry h2, .pairEntry p { margin: 0; color: #17392c; }
+.pairEntry :global(.button) { justify-self: start; min-height: 48px; white-space: normal; text-align: center; }
+@media (max-width: 559px) { .pairEntry :global(.button) { width: 100%; } }

@@ -86,6 +86,12 @@ export default async function TypePage({ params }: Props) {
               Подробнее — о <Link href={traitPath("stability", "high")}>высокой</Link> и <Link href={traitPath("stability", "low")}>низкой</Link>{" "}
               устойчивости.
             </p>
+            <section className={detail.pairEntry} aria-labelledby="type-compatibility">
+              <h2 id="type-compatibility">Совместимость в отношениях</h2>
+              <p>Название типа — только часть профиля. Чтобы понять, где вы с партнёром похожи и в чём различаетесь, сравните все пять шкал Big Five. Не нужно угадывать тип другого человека: каждый отвечает за себя.</p>
+              <Link className="button" href="/compatibility">Проверить совместимость для двоих <span aria-hidden="true">→</span></Link>
+              <p><Link href="/articles/sovmestimost-tipov">Как понимать совместимость типов личности</Link></p>
+            </section>
             {faq.length > 0 && (
               <section className="stack" aria-labelledby="type-faq">
                 <h2 id="type-faq">Частые вопросы о типе</h2>

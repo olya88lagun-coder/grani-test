@@ -1,9 +1,10 @@
 import { parseBlocks } from "@grani/content";
 import Link from "next/link";
-import { splitForInlineCta } from "@/lib/article-layout";
+import { ARTICLE_TEST_CTA, splitForInlineCta, type ArticleTestIntent } from "@/lib/article-layout";
 import { RichText } from "./RichText";
 
-export function ArticleReading({ body }: { body: string }) {
+export function ArticleReading({ body, intent = "big-five" }: { body: string; intent?: ArticleTestIntent }) {
+  const cta = ARTICLE_TEST_CTA[intent];
   const text = body.replace(/\r\n/g, "\n");
   const split = splitForInlineCta(text);
   const parts = (split ?? [text]).map((part, index) => ({ text: part, prefix: `article-${index}` }));
@@ -28,9 +29,9 @@ export function ArticleReading({ body }: { body: string }) {
         {parts[1] && (
           <>
             <aside className="article-inline-cta" aria-label="Пройти тест">
-              <p>Хочешь узнать, как эти черты выражены у тебя?</p>
-              <Link className="button" href="/test">Пройти тест Big Five бесплатно <span aria-hidden="true">→</span></Link>
-              <p className="muted">50 утверждений, около 10 минут. Результат видно сразу; чтобы сохранить или поделиться — войди через VK ID.</p>
+              <p>{cta.heading}</p>
+              <Link className="button" href={cta.href}>{cta.label} <span aria-hidden="true">→</span></Link>
+              <p className="muted">{cta.note}</p>
             </aside>
             <RichText text={parts[1].text} headingIdPrefix={parts[1].prefix} />
           </>

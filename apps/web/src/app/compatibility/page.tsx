@@ -15,7 +15,7 @@ import { TestCta } from "@/components/TestCta";
 import { PAIR_GUIDE_CONTENTS } from "@/lib/pair-guide";
 import { faqJsonLd, publicMetadata, SITE_URL, webPageJsonLd } from "@/lib/seo";
 
-const DESCRIPTION = "Бесплатный тест на совместимость пары онлайн: каждый отвечает сам за 10 минут. Сравните характеры по Big Five, узнайте сходства и различия.";
+const DESCRIPTION = "Узнайте, насколько вы совместимы по пяти чертам Big Five. Бесплатный онлайн-тест для двоих: каждый отвечает сам, около 10 минут.";
 const TITLE = "Тест на совместимость для двоих онлайн бесплатно";
 const PATH = "/compatibility";
 
@@ -90,7 +90,7 @@ export default function CompatibilityPage() {
         <header className={styles.intro}>
           <div className="inner-intro__copy">
             <h1 id="pair-compatibility-title" className="display">Тест на совместимость для двоих</h1>
-            <p className="lead">Сравните ваши характеры по Big Five. Узнайте, в чём вы похожи, где различаетесь и о чём стоит поговорить.</p>
+            <p className="lead">Насколько вы совместимы по характеру? Сравните пять черт Big Five, узнайте, в чём вы похожи и о чём стоит поговорить.</p>
             <ul className={styles.heroFacts} aria-label="Условия теста"><li>Отвечают оба</li><li>10 минут каждому</li><li>Результат бесплатно</li></ul>
             <PairActions />
             <p className={styles.heroNote}>Каждый проходит самостоятельно, в удобное время. Для общей карты понадобится вход через VK ID.</p>
@@ -220,8 +220,7 @@ export default function CompatibilityPage() {
 
         <section className={styles.more} aria-label="Тест на тип привязанности">
           <p>
-            Совместимость по чертам показывает, насколько вам легко вместе в обычные дни. Что происходит в ссоре и на расстоянии, лучше объясняет тип
-            привязанности — пройдите <Link href="/privyazannost">тест на тип привязанности</Link>, это около пяти минут и без регистрации.
+            Сравнение черт помогает обсудить повседневные привычки. Для разговора о близости, ссорах и дистанции попробуйте <Link href="/privyazannost">тест на тип привязанности</Link> — около пяти минут, без регистрации.
           </p>
         </section>
 
@@ -235,9 +234,14 @@ export default function CompatibilityPage() {
           ))}
         </section>
 
-        <p className="muted">
-          Подробнее: <Link href="/articles/sovmestimost-par">как характеры влияют на отношения</Link> · <Link href="/articles/sovmestimost-tipov">совместимость типов личности</Link> · <Link href="/articles/test-sovmestimosti-dlya-dvoikh">как пройти тест вдвоём</Link>.
-        </p>
+        <section aria-labelledby="pair-guides">
+          <h2 id="pair-guides" className={styles.sectionTitle}>Совместимость по характеру: полезные материалы</h2>
+          <ul className={styles.guides}>
+            <li><Link href="/articles/test-sovmestimosti-dlya-dvoikh"><h3>Как пройти тест вдвоём <span aria-hidden="true">→</span></h3><p>Что нужно для сравнения, как пригласить партнёра и понять результат.</p></Link></li>
+            <li><Link href="/articles/sovmestimost-tipov"><h3>Совместимость типов личности <span aria-hidden="true">→</span></h3><p>Что можно узнать по типам и почему конкретные баллы важнее ярлыков.</p></Link></li>
+            <li><Link href="/articles/sovmestimost-par"><h3>Как характеры влияют на отношения <span aria-hidden="true">→</span></h3><p>Пять черт как повод обсудить совместные привычки и ожидания.</p></Link></li>
+          </ul>
+        </section>
 
         <PairProductsCompare
           headingId="pair-products"
