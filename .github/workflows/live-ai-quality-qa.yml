@@ -1,0 +1,89 @@
+name: Live AI quality QA
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/live-ai-quality-qa.yml'
+      - 'apps/worker/src/qa-ai.ts'
+      - 'apps/worker/scripts/build.mjs'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/live-ai-quality-qa.yml'
+      - 'apps/worker/src/qa-ai.ts'
+      - 'apps/worker/scripts/build.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-ai-quality-qa-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  offline:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @grani/worker typecheck
+      - run: pnpm --filter @grani/worker build
+      - name: Verify offline command
+        run: |
+          node apps/worker/dist/qa-ai.mjs --offline > offline.jsonl
+          jq -se '([.[] | select(.event=="report" and .kind=="full" and .source=="fallback")] | length)==2 and any(.[]; .event=="summary" and .success and .calls==0)' offline.jsonl
+  live:
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Configure existing deploy SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_SSH_KEY" && test -n "$DEPLOY_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Wait for exact deployed worker and run read-only synthetic QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          expected="ghcr.io/$owner/grani-worker:sha-${GITHUB_SHA:0:7}"
+          mkdir -p qa
+          ssh -i ~/.ssh/deploy_key -4 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$expected'" > qa/live-ai.jsonl <<'REMOTE'
+          set -euo pipefail
+          expected="$1"
+          for attempt in $(seq 1 90); do
+            target="$(docker image inspect --format '{{.Id}}' "$expected" 2>/dev/null || true)"
+            current="$(docker inspect --format '{{.Image}}' grani-worker-1 2>/dev/null || true)"
+            running="$(docker inspect --format '{{.State.Running}}' grani-worker-1 2>/dev/null || true)"
+            if [[ -n "$target" && "$target" == "$current" && "$running" == true ]]; then
+              exec timeout 22m docker exec grani-worker-1 node apps/worker/dist/qa-ai.mjs
+            fi
+            sleep 10
+          done
+          echo 'Expected worker image did not become active' >&2
+          exit 1
+          REMOTE
+      - name: Verify successful live generation, not fallback
+        run: jq -se 'any(.[]; .event=="summary" and .success and .calls>0) and ([.[] | select(.event=="report" and .kind=="full" and .source=="ai")] | length)==2' qa/live-ai.jsonl
+      - name: Upload synthetic report texts and safe diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-ai-quality-qa
+          path: qa/live-ai.jsonl
+          retention-days: 7
+          if-no-files-found: warn
