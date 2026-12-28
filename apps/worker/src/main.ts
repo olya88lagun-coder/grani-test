@@ -69,7 +69,7 @@ await boss.work(QUEUES.retention, async () => {
   }
 });
 
-log("info", "worker started", { vk: senders.vk !== undefined, dryRun: env.dryRun, ai: env.ai.provider, paidAi: paidWriter?.name ?? writer?.name ?? "none", pairAi: paidWriter?.name ?? writer?.name ?? "none", friendsAi: paidWriter?.name ?? writer?.name ?? "none", chapterAi: writer?.name ?? "none", chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
+log("info", "worker started", { vk: senders.vk !== undefined, dryRun: env.dryRun, ai: env.ai.provider, paidAi: paidWriter?.name ?? writer?.name ?? "none", pairAi: paidWriter?.name ?? writer?.name ?? "none", friendsAi: paidWriter?.name ?? writer?.name ?? "none", chapterAi: paidWriter?.name ?? writer?.name ?? "none", chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
 
 let stopping = false;
 async function shutdown(signal: string) {

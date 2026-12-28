@@ -84,7 +84,7 @@ export function PersonalEdition({resultId,displayName,typeName,model,initialDraf
   const preparing=(what:string)=><p className={styles.preparing} role="status">Готовим {what}… Страница обновится сама.</p>;
 
   return <div ref={rootRef} className={`${atlasStyles.root} ${styles.root}`} data-personal-edition data-atlas-ready={ready||undefined}>
-    <a className="skip" href="#edition-content">К содержанию разбора</a>
+    <a className={styles.skipLink} href="#edition-content">К содержанию разбора</a>
     <div className={styles.masthead}><span className={styles.brand}>ГРАНИ<small>Личный атлас</small></span><span className={styles.owner}>{displayName}<small>Полный разбор · {typeName}</small></span></div>
     <nav ref={navRef} className={styles.navigation} aria-label="Разделы личного разбора">{NAV.map(n=><a href={`#edition-${n.id}`} key={n.id} aria-current={active===n.id?"page":undefined} onClick={e=>{e.preventDefault();navigate(n.id);}}>{n.label}</a>)}</nav>
       {pendingEditor&&<p className={styles.notice} role="status">Есть неприменённые правки. <button type="button" className="text-button" onClick={()=>{navigate("memo");setTarget(pendingEditor);}}>Вернуться к редактору</button></p>}

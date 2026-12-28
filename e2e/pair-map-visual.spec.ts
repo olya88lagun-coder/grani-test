@@ -13,6 +13,15 @@ test("reference layout has a real hero, perspective controls and eight illustrat
   await expect(page.getByRole("heading", { level: 1, name: "Инструкция друг к другу" })).toBeVisible();
   await expect(page.locator("#situations [data-situation-card]")).toHaveCount(8);
   await expect(page.locator(".pair-person [data-gem-dir][data-loaded=true]")).toHaveCount(2);
+  const initialSize = page.viewportSize()!;
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(()=>document.fonts.ready);
+    const sizes=await page.locator(".pair-person h2").evaluateAll(headings=>headings.map(h=>({width:h.clientWidth,scrollWidth:h.scrollWidth})));
+    for(const size of sizes) expect(size.scrollWidth).toBeLessThanOrEqual(size.width+1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  }
+  await page.setViewportSize(initialSize);
   if (process.env.PAIR_MAP_QA_OUTPUT) {
     const initialViewport = page.viewportSize()!;
     for (const [name,width] of [["desktop",1440],["mobile",390]] as const) {

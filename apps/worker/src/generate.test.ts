@@ -73,6 +73,27 @@ describe("runGenerate", () => {
     expect(parseSections("chapter_money", report?.sections)).toMatchObject({ version: 2 });
   });
 
+  test("paid chapter cards use DeepSeek first without calling the reserve", async () => {
+    const primary = cardsStubWriter(), reserve = cardsStubWriter();
+    deps.paidWriter = primary; deps.writer = reserve; deps.chapterCardsV2 = true;
+    await runGenerate({kind:"chapter_money",resultId:anna.resultId},deps);
+    expect(primary.calls).toHaveLength(3);
+    expect(reserve.calls).toHaveLength(0);
+    expect(parseSections("chapter_money",(await getReport(db,{resultId:anna.resultId},"chapter_money"))?.sections)).toMatchObject({version:2});
+  });
+
+  test("failed paid chapter is discarded and the reserve writes all three parts", async () => {
+    const primary = cardsStubWriter({overview:["{}","{}","{}","{}","{}"]});
+    const reserve = cardsStubWriter();
+    deps.paidWriter = primary; deps.writer = reserve; deps.chapterCardsV2 = true;
+    await runGenerate({kind:"chapter_money",resultId:anna.resultId},deps);
+    expect(primary.calls.length).toBeGreaterThan(3);
+    expect(reserve.calls).toHaveLength(3);
+    const report = await getReport(db,{resultId:anna.resultId},"chapter_money");
+    expect(report?.source).toBe("ai");
+    expect(parseSections("chapter_money",report?.sections)).toMatchObject({version:2});
+  });
+
   test("when a part fails the chapter is built from the library and no model answer is mixed in", async () => {
     deps.writer = cardsStubWriter({ overview: ["{}", "{}", "{}", "{}", "{}"] });
     deps.chapterCardsV2 = true;

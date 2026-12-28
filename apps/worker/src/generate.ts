@@ -85,11 +85,15 @@ function usesCards(job: GenerateJob, deps: GenerateDeps): job is ChapterJob {
   return deps.chapterCardsV2 === true && deps.writer !== null && isChapter(job.kind) && hasCardsFormat(job.kind as ChapterKind);
 }
 
-async function generateCards(job: ChapterJob, deps: GenerateDeps): Promise<GeneratedReport | null> {
+async function generateCards(job: ChapterJob, deps: GenerateDeps, log: GenerateLog): Promise<{value: GeneratedReport | null; model: string} | null> {
   const result = await getResult(deps.db, job.resultId);
-  if (!result || !deps.writer) return null;
-  const cards = await generateChapterCards(deps.writer, { library: deps.library, kind: job.kind, result }, { log: (message, extra) => deps.log("warn", message, extra) });
-  return cards ? { sections: cards.sections, source: "ai", attempts: cards.attempts } : null;
+  if (!result) return null;
+  // Keep the same per-part attempt budget as live product QA. A failed chapter is
+  // discarded in full before the reserve writer starts, so its parts never mix.
+  return paidWithReserve(deps.paidWriter, deps.writer, async (writer): Promise<GeneratedReport | null> => {
+    const cards = await generateChapterCards(writer, { library: deps.library, kind: job.kind, result }, { log });
+    return cards ? { sections: cards.sections, source: "ai", attempts: cards.attempts } : null;
+  }, value => value !== null, log);
 }
 
 type ExtraJob = { kind: ExtraKind; resultId: string };
@@ -150,12 +154,15 @@ export async function runGenerate(job: GenerateJob, deps: GenerateDeps): Promise
     deps.log("info", "report skipped", { kind: job.kind });
     return;
   }
-  const cardsRequested = usesCards(job, deps);
-  const cards = cardsRequested ? await generateCards(job, deps) : null;
-  // Если карточки не получились, глава собирается из блоков без повторного обращения к модели
   const log:GenerateLog=(message,fields)=>deps.log("warn",message,{kind:job.kind,...fields});
-  const selected=usesPaidWriter(job.kind) && deps.paidWriter ? await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>generateReport(writer,input,{log,...(attempts!==undefined?{attempts}:{})}),value=>value.source==="ai",log) : null;
-  const generated = selected?.value ?? cards ?? (await generateReport(cardsRequested ? null : deps.writer, input, { log }));
+  const cardsRequested = usesCards(job, deps);
+  const selected = cardsRequested
+    ? await generateCards(job, deps, log)
+    : usesPaidWriter(job.kind) && deps.paidWriter
+      ? await paidWithReserve(deps.paidWriter,deps.writer,(writer,attempts)=>generateReport(writer,input,{log,...(attempts!==undefined?{attempts}:{})}),value=>value.source==="ai",log)
+      : null;
+  // If both card writers fail, use the existing library fallback, never a third AI request.
+  const generated = selected?.value ?? (await generateReport(cardsRequested ? null : deps.writer, input, { log }));
   const { report, created } = await saveReport(deps.db, { target, kind: job.kind, sections: generated.sections, source: generated.source });
   deps.log("info", "report generated", { kind: job.kind, source: generated.source, model: generated.source==="ai"?(selected?.model ?? deps.writer?.name):undefined, attempts: generated.attempts, created });
   if (!created) return;

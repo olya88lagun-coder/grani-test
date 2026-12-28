@@ -12,7 +12,7 @@ describe("legal", () => {
     for (const service of ["Timeweb", "ЮKassa", "ВКонтакте", "Яндекс.Метрика"]) expect(names.some((n) => n.includes(service)), service).toBe(true);
     // Вход через Telegram выключен: иностранных получателей быть не должно
     expect(names).not.toContain("Telegram");
-    expect(names.some((n) => n.includes("YandexGPT") && n.includes("GigaChat"))).toBe(true);
+    expect(names.some((n) => n.includes("DeepSeek") && n.includes("YandexGPT") && n.includes("GigaChat"))).toBe(true);
   });
 
   it("leaves Metrika out of the login consent and describes it in the privacy policy", () => {

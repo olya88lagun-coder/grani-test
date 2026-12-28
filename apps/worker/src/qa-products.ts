@@ -47,7 +47,7 @@ export async function runProducts(env: WorkerEnv | null): Promise<boolean> {
     : null;
   const writers = offline ? [{label:"offline",writer:null}] : [{label:"reference-provider",writer:baseline},{label:QA_CHALLENGER,writer:challenger}];
   let allPassed=true;
-  emit({event:"products_configuration",offline,chapterCardsV2:env?.chapterCardsV2??false,cases:cases.length,chapterWriter:baseline?.name??"none",pairFriendsWriter:activePaid?.name??baseline?.name??"none"});
+  emit({event:"products_configuration",offline,chapterCardsV2:env?.chapterCardsV2??false,cases:cases.length,chapterWriter:activePaid?.name??baseline?.name??"none",pairFriendsWriter:activePaid?.name??baseline?.name??"none"});
   for(const {label,writer} of writers) {
     if(!offline&&!writer){emit({event:"products_unavailable",model:label});allPassed=false;continue;}
     let calls=0,accepted=0,firstPass=0,requiredCases=0,requiredAccepted=0;
