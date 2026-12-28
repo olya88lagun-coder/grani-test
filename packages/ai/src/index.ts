@@ -13,3 +13,4 @@ export * from "./generate-portrait";
 export * from "./providers/yandex";
 export * from "./providers/gigachat";
 export * from "./providers/yandex-compatible";
+export { repeatsAny } from "./chapter-overlap";

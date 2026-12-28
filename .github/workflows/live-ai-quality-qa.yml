@@ -3,14 +3,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/live-ai-quality-qa.yml'
-      - 'apps/worker/src/qa-ai.ts'
+      - 'apps/worker/src/**'
       - 'apps/worker/scripts/build.mjs'
       - 'packages/ai/**'
   push:
     branches: [master]
     paths:
       - '.github/workflows/live-ai-quality-qa.yml'
-      - 'apps/worker/src/qa-ai.ts'
+      - 'apps/worker/src/**'
       - 'apps/worker/scripts/build.mjs'
       - 'packages/ai/**'
   workflow_dispatch:
@@ -32,12 +32,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify AI unit and editorial regression tests
+        run: pnpm exec vitest run --project ai
       - run: pnpm --filter @grani/worker typecheck
       - run: pnpm --filter @grani/worker build
       - name: Verify offline command
         run: |
           node apps/worker/dist/qa-ai.mjs --offline > offline.jsonl
-          jq -se '([.[] | select(.event=="report" and .kind=="full" and .source=="fallback")] | length)==2 and any(.[]; .event=="summary" and .success and .calls==0)' offline.jsonl
+          jq -se '([.[] | select(.event=="report" and .kind=="full" and .source=="fallback")] | length)==6 and any(.[]; .event=="summary" and .success and .calls==0)' offline.jsonl
   live:
     if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -83,12 +85,12 @@ jobs:
         if: always()
         run: |
           if [ -s qa/live-ai.jsonl ]; then
-            jq -c 'select(.event=="summary" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
+            jq -c 'select(.event=="summary" or .event=="profile_cost" or .event=="cross_section_overlap" or .event=="candidate_unavailable" or .event=="diagnostic" or .event=="fatal")' qa/live-ai.jsonl
           else
             echo 'No generation output was received from worker.'
           fi
       - name: Verify successful live generation, not fallback
-        run: jq -se 'any(.[]; .event=="summary" and .model=="baseline" and .success and .calls>0) and ([.[] | select(.event=="report" and .model=="baseline" and .source=="ai")] | length)==6' qa/live-ai.jsonl
+        run: jq -se 'any(.[]; .event=="summary" and .model=="deepseek-v4.1-flash" and .success and .calls>0) and ([.[] | select(.event=="report" and .model=="deepseek-v4.1-flash" and .source=="ai")] | length)==24' qa/live-ai.jsonl
       - name: Upload synthetic report texts and safe diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -129,6 +131,7 @@ jobs:
       PORTRAIT_V1: '1'
       LIFE_CARDS_V1: '1'
       ATLAS_QA_REPORTS_PATH: qa/live-ai.jsonl
+      ATLAS_QA_MODEL: deepseek-v4.1-flash
       PW_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v4

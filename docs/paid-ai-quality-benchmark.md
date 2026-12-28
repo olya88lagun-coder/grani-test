@@ -30,3 +30,11 @@ Visual job после успешного baseline загружает тот же
 отсутствие горизонтального переполнения и JS-ошибок, сохраняет скриншоты и PDF памятки.
 Вручную просмотреть артефакт paid-atlas-live-visual-qa, в том числе переносы строк и
 карточки. Без проверки оплаты.
+
+
+## DeepSeek pilot / expanded QA
+
+- `PAID_AI_MODEL=deepseek` (worker only, AI_PROVIDER=yandex) enables DeepSeek V4.1 Flash for full/portrait/life. Default is unchanged; reserve is the existing YandexGPT. Do not enable until the synthetic live run and screenshots are reviewed. Rollback: remove the flag or set default and restart worker. Ensure deployment passes this flag to the worker before opting in.
+- Six synthetic score profiles per model; DeepSeek also repeats mixed and borderline. Success gate: 24 AI sections, no fallback. Baseline result stays visible independently. Visual job renders the candidate across six profiles on 390/1440px and exports the memo PDF. No actual payments or user records.
+- Yandex AI Studio synchronous tariff checked 2026-12-28: DeepSeek V4.1 Flash 0.30 RUB/1000 input tokens, 0.50 RUB/1000 output tokens (cached input 0.075 RUB/1000). QA reports conservative uncached estimate using returned usage, including retries where usage is present; incomplete coverage is explicitly flagged. It is not an invoice. Source: https://yandex.cloud/ru/docs/ai-studio/pricing
+- Review the resulting text manually for factual accuracy, personal relevance, natural Russian, non-repetition and actionable usefulness. A successful schema check alone does not establish a 9/10 quality score.

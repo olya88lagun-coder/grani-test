@@ -2,7 +2,7 @@ import { getLibrary } from "@grani/content/data";
 import { NOTIFY_JOB_OPTIONS, notifyJobKey, QUEUES, RETENTION_CRON, type GenerateJob, type NotifyJob } from "@grani/core";
 import { createDb, jobIdFor } from "@grani/db";
 import { PgBoss } from "pg-boss";
-import { createWriter } from "./ai";
+import { createWriter, createPaidWriter } from "./ai";
 import { readWorkerEnv } from "./env";
 import { runGenerate } from "./generate";
 import { log } from "./log";
@@ -30,6 +30,7 @@ await boss.createQueue(QUEUES.generate);
 await boss.createQueue(QUEUES.retention);
 
 const writer = createWriter(env.ai, fetch);
+const paidWriter = createPaidWriter(env.ai, fetch);
 const library = getLibrary();
 const enqueueNotify = async (job: NotifyJob) => {
   await boss.send(QUEUES.notify, job, { ...NOTIFY_JOB_OPTIONS, id: jobIdFor(notifyJobKey(job)) });
@@ -38,7 +39,7 @@ const enqueueNotify = async (job: NotifyJob) => {
 await boss.work<GenerateJob>(QUEUES.generate, async ([job]) => {
   if (!job) return;
   try {
-    await runGenerate(job.data, { db, library, writer, log, enqueueNotify, chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
+    await runGenerate(job.data, { db, library, writer, paidWriter, log, enqueueNotify, chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
   } catch (error) {
     log("warn", "generate job failed", { kind: job.data.kind, error: String(error), cause: error instanceof Error ? String(error.cause) : undefined });
     throw error;
@@ -68,7 +69,7 @@ await boss.work(QUEUES.retention, async () => {
   }
 });
 
-log("info", "worker started", { vk: senders.vk !== undefined, dryRun: env.dryRun, ai: env.ai.provider, chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
+log("info", "worker started", { vk: senders.vk !== undefined, dryRun: env.dryRun, ai: env.ai.provider, paidAi: paidWriter?.name ?? writer?.name ?? "none", chapterCardsV2: env.chapterCardsV2, lifeCardsV1: env.lifeCardsV1, portraitV1: env.portraitV1 });
 
 let stopping = false;
 async function shutdown(signal: string) {
