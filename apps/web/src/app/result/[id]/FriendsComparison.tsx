@@ -13,6 +13,7 @@ export function FriendsComparison({ view }: { view: Extract<FriendsView, { state
   return (
     <div className={styles.root} data-friends-comparison>
       <GoalOnView goal="fx_friends_seen" />
+      <GoalOnView goal="friends_comparison_view" targetId="friends-comparison-title" />
       <div className={styles.intro}>
         <p className={styles.counter}>{view.counter} · средняя оценка</p>
         <p>{view.summary}</p>
@@ -32,7 +33,7 @@ export function FriendsComparison({ view }: { view: Extract<FriendsView, { state
         </article>
       </div>
       <div className={styles.chart}>
-        <h3>Сравнение по пяти чертам</h3>
+        <h3 id="friends-comparison-title">Сравнение по пяти чертам</h3>
         <p className={styles.small}>Разница = среднее друзей минус твоя оценка. Чем длиннее полоса, тем выше балл по этой черте.</p>
         <div className={styles.legend}><span><i className={styles.selfKey} />Твоя оценка</span><span><i className={styles.friendKey} />Среднее друзей</span></div>
         <div className={styles.axis} aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
