@@ -77,6 +77,9 @@ for (const width of [390, 1440]) {
       await expect(page.locator("[data-friends-questionnaire]")).toHaveCount(0);
       await page.goto("/f/bad");
       await expect(page.getByRole("heading", { name: "Приглашение не найдено" })).toBeVisible();
+      const buttonBounds = await page.getByRole("link", { name: "О сравнении с друзьями →" }).boundingBox();
+      expect(buttonBounds?.height).toBeLessThan(85);
+      await page.screenshot({ path: "qa-friends-discovery/questionnaire-invalid-" + width + ".png" });
     } finally {
       await context.close();
       await (db as unknown as { $client: { end(): Promise<void> } }).$client.end();
