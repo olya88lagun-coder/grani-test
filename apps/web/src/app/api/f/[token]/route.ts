@@ -34,7 +34,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const response =
     outcome.kind === "added"
       ? NextResponse.json({ ok: true, redirect: `/f/${token}/done` })
-      : NextResponse.json({ ok: false, error: ERRORS[outcome.kind].error }, { status: ERRORS[outcome.kind].status });
+      : NextResponse.json({ ok: false, error: ERRORS[outcome.kind].error, ...(outcome.kind === "duplicate" ? { redirect: `/f/${token}/done` } : {}) }, { status: ERRORS[outcome.kind].status });
   if (stored !== deviceId) response.cookies.set(DEVICE_COOKIE, deviceId, deviceCookieOptions(deps.env.APP_URL));
   return response;
 }

@@ -13,6 +13,15 @@ export const ANSWER_LABELS: Readonly<Record<Answer, string>> = {
   5: "Точно про меня",
 };
 
+// Анкета знакомого оценивает другого человека, а не себя. Те же числовые значения 1–5.
+export const FRIEND_ANSWER_LABELS: Readonly<Record<Answer, string>> = {
+  1: "Совсем не похоже",
+  2: "Скорее не похоже",
+  3: "Отчасти похоже",
+  4: "Скорее похоже",
+  5: "Очень похоже",
+};
+
 type WithId = { readonly id: string };
 
 export function answeredCount(items: readonly WithId[], answers: Answers): number {

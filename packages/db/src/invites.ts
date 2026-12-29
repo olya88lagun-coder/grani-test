@@ -1,5 +1,5 @@
 import type { Answers } from "@grani/core";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { friendResponses, invites, results } from "./schema";
 import { createInviteToken, isInviteToken } from "./tokens";
 import type { Database } from "./types";
@@ -47,6 +47,13 @@ export async function addFriendResponse(
     .onConflictDoNothing({ target: [friendResponses.inviteId, friendResponses.deviceHash] })
     .returning({ id: friendResponses.id });
   return inserted.length > 0 ? "added" : "duplicate";
+}
+
+// Только факт ответа с данного устройства; не раскрываем ответы или чужие метки.
+export async function hasFriendResponse(db: Database, inviteId: string, hash: string): Promise<boolean> {
+  const [row] = await db.select({ id: friendResponses.id }).from(friendResponses)
+    .where(and(eq(friendResponses.inviteId, inviteId), eq(friendResponses.deviceHash, hash))).limit(1);
+  return Boolean(row);
 }
 
 // Отдельные ответы нужны только для подсчёта среднего; наружу из сервиса они не выходят

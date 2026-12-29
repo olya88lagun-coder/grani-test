@@ -7,6 +7,7 @@ import {
   createInviteForOwner,
   firstName,
   getFriendPage,
+  getFriendVisit,
   getFriendsSummary,
   parseFriendAnswers,
   submitFriendAnswers,
@@ -76,6 +77,18 @@ describe("getFriendPage", () => {
 
   test("returns null for a broken link", async () => {
     expect(await getFriendPage(db, "z".repeat(24))).toBeNull();
+  });
+});
+
+describe("getFriendVisit", () => {
+  test("distinguishes owner, missing invitation and a previously answered browser", async () => {
+    const deviceId = newDeviceId();
+    expect((await getFriendVisit(db, SECRET, token, null, deviceId)).state).toBe("questionnaire");
+    await answer(3, deviceId);
+    expect(await getFriendVisit(db, SECRET, token, null, deviceId)).toEqual({ state: "answered" });
+    expect((await getFriendVisit(db, SECRET, token, null, newDeviceId())).state).toBe("questionnaire");
+    expect(await getFriendVisit(db, SECRET, token, owner.userId, deviceId)).toEqual({ state: "owner", resultId: owner.resultId });
+    expect(await getFriendVisit(db, SECRET, "bad", null, deviceId)).toEqual({ state: "missing" });
   });
 });
 

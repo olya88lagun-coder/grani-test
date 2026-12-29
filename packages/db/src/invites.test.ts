@@ -10,6 +10,7 @@ import {
   seedUserWithResult,
   type Database,
 } from "./testing";
+import { hasFriendResponse } from "./invites";
 
 let db: Database;
 let resultId: string;
@@ -56,6 +57,9 @@ describe("friend responses", () => {
     expect(await addFriendResponse(db, { inviteId, answers: { "ipip-01": 2 }, deviceHash: "d2" })).toBe("added");
 
     expect(await countFriendResponses(db, inviteId)).toBe(2);
+    expect(await hasFriendResponse(db, inviteId, "d1")).toBe(true);
+    expect(await hasFriendResponse(db, inviteId, "unknown")).toBe(false);
+    expect(await hasFriendResponse(db, inviteId, "d2")).toBe(true);
     expect(await listFriendAnswers(db, inviteId)).toEqual(expect.arrayContaining([{ "ipip-01": 5 }, { "ipip-01": 2 }]));
   });
 });

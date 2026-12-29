@@ -8,6 +8,7 @@ import { type Goal, progressGoalsCrossed, reachGoal } from "@/lib/analytics";
 
 import {
   ANSWER_LABELS,
+  FRIEND_ANSWER_LABELS,
   ANSWER_VALUES,
   PAGE_SIZE,
   answeredCount,
@@ -42,6 +43,7 @@ type QuestionnaireBase = {
   // Режимы коротких тестов с закреплённым прогрессом и фокусом при навигации.
   attachmentLayout?: boolean;
   temperamentLayout?: boolean;
+  friendsLayout?: boolean;
   focusOnMount?: boolean;
   onProgressChange?: () => void;
 };
@@ -80,10 +82,10 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
-export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, temperamentLayout = false, focusOnMount = false, onProgressChange }: QuestionnaireProps) {
+export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPendingResult, submitLabel, pageSize = PAGE_SIZE, startGoal, finishGoal, pairIntent = false, trackProgress = false, autoScroll = true, crystalKeys, screenHeading = "h1", attachmentLayout = false, temperamentLayout = false, friendsLayout = false, focusOnMount = false, onProgressChange }: QuestionnaireProps) {
   const router = useRouter();
   const bigFive = crystalKeys !== undefined;
-  const shortTestGuided = attachmentLayout || temperamentLayout;
+  const shortTestGuided = attachmentLayout || temperamentLayout || friendsLayout;
   const guided = bigFive || shortTestGuided;
   const [answers, setAnswers] = useState<Answers>({});
   const [page, setPage] = useState(0);
@@ -111,8 +113,8 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   }, [shortTestGuided, restored, focusOnMount]);
 
   useEffect(() => {
-    if (bigFive && error) errorRef.current?.scrollIntoView({ block: "center" });
-  }, [bigFive, error]);
+    if ((bigFive || friendsLayout) && error) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [bigFive, friendsLayout, error]);
 
   // localStorage есть только в браузере, поэтому прогресс восстанавливается после гидратации
   useEffect(() => {
@@ -214,6 +216,12 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
         body: JSON.stringify({ answers }),
       });
       const body = (await response.json()) as { ok: boolean; redirect?: string; pending?: boolean; error?: string };
+      // При повторном запросе сервер подтверждает уже сохранённый ответ, не считая его заново.
+      if (friendsLayout && body.error === "already_answered" && body.redirect) {
+        writeStorage(storageKey, null);
+        router.replace(body.redirect);
+        return;
+      }
       if (body.ok && body.redirect) {
         writeStorage(storageKey, null);
         if (finishGoal) reachGoal(finishGoal);
@@ -247,7 +255,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
   if (!restored) return <p className="muted questionnaire__loading" role="status">Загружаем вопросы…</p>;
 
   return (
-    <div className="stack questionnaire" ref={rootRef} data-big-five={bigFive ? "true" : undefined} data-attachment={attachmentLayout ? "true" : undefined} data-short-test-guided={shortTestGuided ? "true" : undefined} data-temperament={temperamentLayout ? "true" : undefined} aria-busy={sending || !restored}>
+    <div className="stack questionnaire" ref={rootRef} data-big-five={bigFive ? "true" : undefined} data-attachment={attachmentLayout ? "true" : undefined} data-short-test-guided={shortTestGuided ? "true" : undefined} data-temperament={temperamentLayout ? "true" : undefined} data-friends-questionnaire={friendsLayout ? "true" : undefined} aria-busy={sending || !restored}>
       {crystalKeys ? <TestCrystalProgress items={crystalKeys} answers={answers} done={done} /> : <div className="progress">
         <div className="progress__head">
           <span className="muted">
@@ -287,7 +295,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
                   checked={answers[item.id] === value}
                   onChange={() => choose(item.id, value)}
                 />
-                {ANSWER_LABELS[value]}
+                {(friendsLayout ? FRIEND_ANSWER_LABELS : ANSWER_LABELS)[value]}
               </label>
             ))}
           </div>
@@ -307,7 +315,7 @@ export function Questionnaire({ items, storageKey, submitUrl, onComplete, onPend
       )}
 
       <div className="row questionnaire__navigation" ref={navigationRef}>
-        {guided && <p className="questionnaire__navigation-status" aria-live="polite">{!restored ? "Загружаем ответы…" : screenRemaining > 0 ? (bigFive ? `Экран: ${screenAnswered} из ${currentItems.length}` : `На этом экране: ${screenAnswered} из ${currentItems.length} ответов`) : isLastPage && !isComplete(items, answers) ? "Проверь предыдущие экраны" : isLastPage ? "Можно узнать результат" : "Можно переходить дальше"}</p>}
+        {guided && <p className="questionnaire__navigation-status" aria-live="polite">{!restored ? "Загружаем ответы…" : screenRemaining > 0 ? (bigFive ? `Экран: ${screenAnswered} из ${currentItems.length}` : `На этом экране: ${screenAnswered} из ${currentItems.length} ответов`) : isLastPage && !isComplete(items, answers) ? "Проверь предыдущие экраны" : isLastPage ? (friendsLayout ? "Можно отправить ответы" : "Можно узнать результат") : "Можно переходить дальше"}</p>}
         {bigFive && <span className="questionnaire__total">Всего {done} из {items.length}</span>}
         {page > 0 && (
           <button type="button" className="button button--ghost" disabled={guided && sending} onClick={() => goTo(page - 1)}>
