@@ -6,12 +6,14 @@ import {
   getInviteByToken,
   getInviteForResult,
   getOrCreateInvite,
+  hasFriendResponse,
+  type InviteContext,
   getResultForOwner,
   listFriendAnswers,
   listOwnedProducts,
   type Database,
 } from "@grani/db";
-import { deviceHash } from "./device";
+import { deviceHash, isDeviceId } from "./device";
 import { parseAnswersFor } from "./results-service";
 
 export type FriendsDeps = {
@@ -48,6 +50,10 @@ export async function createInviteForOwner(db: Database, p: { userId: string; re
 export async function getFriendPage(db: Database, token: string): Promise<FriendPage | null> {
   const invite = await getInviteByToken(db, token);
   if (!invite) return null;
+  return friendPageForInvite(invite, token);
+}
+
+function friendPageForInvite(invite: InviteContext, token: string): FriendPage {
   const name = firstName(invite.owner.displayName);
   return {
     token,
@@ -55,6 +61,20 @@ export async function getFriendPage(db: Database, token: string): Promise<Friend
     ownerGender: invite.owner.gender,
     items: FRIEND_ITEMS.map((item) => ({ id: item.id, text: friendItemText(item, name) })),
   };
+}
+
+export type FriendVisit =
+  | { state: "missing" }
+  | { state: "owner"; resultId: string }
+  | { state: "answered" }
+  | { state: "questionnaire"; page: FriendPage };
+
+export async function getFriendVisit(db: Database, secret: string, token: string, viewerId: string | null, deviceId?: string): Promise<FriendVisit> {
+  const invite = await getInviteByToken(db, token);
+  if (!invite) return { state: "missing" };
+  if (viewerId === invite.owner.id) return { state: "owner", resultId: invite.resultId };
+  if (isDeviceId(deviceId) && await hasFriendResponse(db, invite.id, deviceHash(secret, deviceId))) return { state: "answered" };
+  return { state: "questionnaire", page: friendPageForInvite(invite, token) };
 }
 
 export async function submitFriendAnswers(

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   ANSWER_LABELS,
+  FRIEND_ANSWER_LABELS,
   answeredCount,
   firstIncompletePage,
   isComplete,
@@ -48,6 +49,13 @@ describe("answers", () => {
     const after = withAnswer(before, "q-2", 5);
     expect(after).toEqual({ "q-1": 3, "q-2": 5 });
     expect(before).toEqual({ "q-1": 3 });
+  });
+
+  test("friend answer scale describes another person without changing values", () => {
+    expect(Object.keys(FRIEND_ANSWER_LABELS)).toEqual(Object.keys(ANSWER_LABELS));
+    expect(FRIEND_ANSWER_LABELS[1]).toBe("Совсем не похоже");
+    expect(FRIEND_ANSWER_LABELS[5]).toBe("Очень похоже");
+    expect(Object.values(FRIEND_ANSWER_LABELS).some(label => label.includes("меня"))).toBe(false);
   });
 
   test("has a label for each of the five answers", () => {
