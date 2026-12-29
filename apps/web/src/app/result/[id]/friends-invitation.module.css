@@ -1,0 +1,24 @@
+.panel { display: grid; gap: 14px; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.panel h3 { margin: 0; font-size: clamp(24px, 3vw, 30px); line-height: 1.15; }
+.panel p { margin: 0; font-size: 14px; line-height: 1.6; }
+.panel :global(.button) { justify-self: start; min-height: 48px; white-space: normal; text-align: center; }
+.progress { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.progressHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.progressHead strong { color: var(--ink); font-size: 19px; }
+.progressHead span { color: var(--gold); font-size: 14px; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.slots span { background: var(--surface-3); border: 1px solid var(--line); height: 8px; border-radius: 6px; }
+.slots span[data-filled="true"] { background: var(--gold); }
+.label { color: var(--ink); font-size: 14px; font-weight: 600; }
+.message, .link { width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; padding: 12px; border-radius: 10px; line-height: 1.6; resize: vertical; overflow-wrap: anywhere; }
+.message { min-height: 125px; field-sizing: content; }
+.link { min-height: 48px; resize: none; word-break: break-all; field-sizing: content; }
+.actions, .linkRow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.linkRow .link { flex: 1 1 240px; }
+.linkRow :global(.button) { flex-shrink: 0; }
+.status { color: var(--ink); }
+@media (max-width: 640px) {
+  .panel :global(.button) { width: 100%; }
+  .actions, .linkRow { flex-direction: column; align-items: stretch; }
+  .linkRow .link { flex: auto; }
+}

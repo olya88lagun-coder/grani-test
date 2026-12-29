@@ -31,3 +31,9 @@
 .faq p { margin-top: 12px; }
 .closing p { margin-top: 20px; }
 @media (max-width: 780px) { .wrap { padding: 20px 20px 48px; } .hero { grid-template-columns: minmax(0, 1fr); padding-top: 20px; gap: 24px; } .steps { grid-template-columns: minmax(0, 1fr); } .actions { flex-direction: column; } .actions :global(.button) { width: 100%; } }
+
+/* Night landing inherits the global light inner-page headings/ghost buttons unless explicitly overridden. */
+.page.page :is(h1, h2, h3) { color: var(--ink); }
+.page.page .actions :global(.button--ghost) { background: transparent; color: var(--ink); border: 1px solid var(--gold); box-shadow: none; }
+.page.page .actions :global(.button--ghost:hover) { background: var(--surface-3); }
+.page.page .closing p a { color: var(--ink); text-decoration-color: var(--gold); text-underline-offset: 3px; }

@@ -17,6 +17,10 @@ on:
       - 'apps/web/src/app/globals.css'
       - 'apps/web/src/components/ArticleReading.tsx'
       - 'apps/web/src/lib/article-layout*'
+      - 'apps/web/src/app/result/**'
+      - 'apps/web/src/lib/friends-invitation*'
+      - 'apps/web/src/app/api/invites/**'
+      - 'e2e/friends-invitation.spec.ts'
       - 'e2e/friends-discovery.spec.ts'
       - '.github/workflows/friends-discovery-qa.yml'
   workflow_dispatch:
@@ -69,7 +73,7 @@ jobs:
           cat qa-friends-discovery/server.log
           exit 1
       - name: Check friends landing and entry on both viewports
-        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/friends-discovery.spec.ts --workers=1 --timeout=180000
+        run: pnpm exec playwright test -c e2e/playwright.config.ts e2e/friends-discovery.spec.ts e2e/friends-invitation.spec.ts --workers=1 --timeout=180000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
