@@ -1,12 +1,12 @@
-import { MIN_FRIENDS, TRAITS, type Gender, type Trait } from "@grani/core";
+import { FRIEND_DIFF_THRESHOLD, MIN_FRIENDS, TRAITS, type Gender, type Trait } from "@grani/core";
 import type { FriendsSummary } from "@/server/friends-service";
 import { TRAIT_LABELS } from "./result-view";
 
-export type FriendRow = { trait: Trait; label: string; self: number; friends: number; phrase: string; notable: boolean };
+export type FriendRow = { trait: Trait; label: string; self: number; friends: number; phrase: string; notable: boolean; diff: number; interpretation: string; question: string };
 export type FriendsView =
   | { state: "no_link" }
   | { state: "waiting"; shareUrl: string; counter: string }
-  | { state: "ready"; shareUrl: string; counter: string; summary: string; rows: readonly FriendRow[] };
+  | { state: "ready"; shareUrl: string; counter: string; summary: string; closest: FriendRow; largestDifference: FriendRow | null; rows: readonly FriendRow[] };
 
 const PRONOUNS: Readonly<Record<Exclude<Gender, null>, string>> = { female: "её", male: "его" };
 
@@ -30,6 +30,14 @@ export function friendsCounter(friendsCount: number): string {
   return `${verb} ${friendsCount} ${noun}`;
 }
 
+const READINGS: Record<Trait, { higher: string; lower: string; question: string }> = {
+  openness: { higher: "Друзья могут замечать в тебе больше интереса к новому, чем отражено в самооценке.", lower: "Друзья могут реже замечать твою тягу к новым идеям, чем ты отмечаешь в самооценке.", question: "В каких ситуациях мы вместе пробуем что-то новое?" },
+  conscientiousness: { higher: "Друзьям твои действия могут казаться более организованными и последовательными.", lower: "В совместных делах друзья могут замечать больше гибкости и спонтанности, чем ты замечаешь в себе.", question: "Когда на меня можно положиться, а когда я предпочитаю импровизировать?" },
+  extraversion: { higher: "В компании твоя общительность и инициатива могут быть заметнее, чем тебе кажется.", lower: "В общении друзья могут видеть больше спокойствия и сдержанности, чем ты ощущаешь внутри.", question: "В каких компаниях я веду себя особенно активно?" },
+  agreeableness: { higher: "Друзья могут чаще замечать твою готовность учитывать других и искать согласие.", lower: "Друзьям твоя прямота или готовность отстаивать своё мнение могут быть заметнее.", question: "Как я обычно выражаю несогласие и поддерживаю других?" },
+  stability: { higher: "Со стороны ты можешь выглядеть спокойнее в напряжённых ситуациях, чем чувствуешь себя.", lower: "Друзья могут замечать больше эмоциональных реакций, чем ты отмечаешь в самооценке.", question: "Как меня воспринимают, когда ситуация становится напряжённой?" },
+};
+
 function phraseFor(diff: number, notable: boolean): string {
   if (!notable) return "Примерно так же, как ты";
   return diff > 0 ? `Друзья оценивают выше на ${diff}` : `Друзья оценивают ниже на ${-diff}`;
@@ -39,17 +47,20 @@ export function buildFriendsView(summary: FriendsSummary, appUrl: string): Frien
   if (!summary.inviteToken) return { state: "no_link" };
   const shareUrl = new URL(`/f/${summary.inviteToken}`, appUrl).toString();
   const counter = friendsCounter(summary.friendsCount);
-  if (!summary.comparison) return { state: "waiting", shareUrl, counter };
+  if (summary.friendsCount < MIN_FRIENDS || !summary.comparison) return { state: "waiting", shareUrl, counter };
 
   const traits = summary.comparison.traits;
   const rows = TRAITS.map((trait) => {
     const { self, friends, diff, notable } = traits[trait];
-    return { trait, label: TRAIT_LABELS[trait], self, friends, notable, phrase: phraseFor(diff, notable) };
+    return { trait, label: TRAIT_LABELS[trait], self, friends, diff, notable, phrase: phraseFor(diff, notable), interpretation: notable ? READINGS[trait][diff > 0 ? "higher" : "lower"] : "По этим вопросам ваши оценки близки. Это не означает, что все друзья ответили одинаково.", question: READINGS[trait].question };
   });
+  const closest = rows.reduce((best, row) => Math.abs(row.diff) < Math.abs(best.diff) ? row : best);
+  const largest = rows.reduce((best, row) => Math.abs(row.diff) > Math.abs(best.diff) ? row : best);
+  const largestDifference = Math.abs(largest.diff) > FRIEND_DIFF_THRESHOLD ? largest : null;
   const notableLabels = rows.filter((row) => row.notable).map((row) => row.label.toLowerCase());
   const summaryText =
     notableLabels.length === 0
       ? "Друзья видят тебя примерно так же, как ты себя."
       : `Заметнее всего расходятся оценки по шкалам: ${notableLabels.join(", ")}.`;
-  return { state: "ready", shareUrl, counter, summary: summaryText, rows };
+  return { state: "ready", shareUrl, counter, summary: summaryText, closest, largestDifference, rows };
 }

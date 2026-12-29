@@ -19,6 +19,7 @@ on:
       - 'apps/web/src/lib/article-layout*'
       - 'apps/web/src/app/result/**'
       - 'apps/web/src/lib/friends-invitation*'
+      - 'apps/web/src/lib/friends-view*'
       - 'apps/web/src/app/api/invites/**'
       - 'apps/web/src/app/f/**'
       - 'apps/web/src/app/api/f/**'

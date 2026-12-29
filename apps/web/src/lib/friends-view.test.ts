@@ -53,12 +53,24 @@ describe("buildFriendsView", () => {
     expect(view.summary).toBe("Заметнее всего расходятся оценки по шкалам: открытость опыту, эмоциональная устойчивость.");
     expect(view.rows.find((row) => row.trait === "openness")).toMatchObject({ self: 50, friends: 72, notable: true, phrase: "Друзья оценивают выше на 22" });
     expect(view.rows.find((row) => row.trait === "stability")?.phrase).toBe("Друзья оценивают ниже на 18");
-    expect(view.rows.find((row) => row.trait === "extraversion")).toMatchObject({ notable: false, phrase: "Примерно так же, как ты" });
+    expect(view.rows.find((row) => row.trait === "extraversion")).toMatchObject({ notable: false, phrase: "Примерно так же, как ты", diff: 15 });
+    expect(view.largestDifference).toMatchObject({ trait: "openness", diff: 22 });
+    expect(view.closest.diff).toBe(0);
+    expect(view.rows.find(row => row.trait === "stability")?.interpretation).toContain("эмоциональных реакций");
   });
 
   test("says that friends see the owner the same way when nothing is notable", () => {
     const view = buildFriendsView({ inviteToken: "t".repeat(24), friendsCount: 4, needed: 0, comparison: comparison({}) }, APP_URL);
 
     expect(view.state === "ready" && view.summary).toBe("Друзья видят тебя примерно так же, как ты себя.");
+    if (view.state !== "ready") throw Error("Expected ready");
+    expect(view.largestDifference).toBeNull();
+    expect(view.rows.every(row => row.diff === 0)).toBe(true);
+  });
+  test("does not highlight the exact threshold as a notable difference", () => {
+    const view = buildFriendsView({ inviteToken: "t".repeat(24), friendsCount: 3, needed: 0, comparison: comparison({ openness: 15, stability: -15 }) }, APP_URL);
+    if (view.state !== "ready") throw Error("Expected ready");
+    expect(view.largestDifference).toBeNull();
+    expect(view.rows.filter(row => row.notable)).toHaveLength(0);
   });
 });
