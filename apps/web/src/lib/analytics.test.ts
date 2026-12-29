@@ -120,6 +120,12 @@ describe("public campaign attribution", () => {
       .toBe("/big-five-test?utm_source=vk&utm_medium=social&utm_campaign=autumn");
   });
 
+  it("preserves public friends campaign tags but strips private invitation data", () => {
+    expect(analyticsHitPath("/friends", "?utm_source=vk&utm_medium=social&token=private")).toBe("/friends?utm_source=vk&utm_medium=social");
+    expect(analyticsHitPath("/f/private-token", "?utm_source=vk&email=private")).toBe("/f/:id");
+    expect(analyticsHitPath("/f/private-token/done", "?utm_source=vk")).toBe("/f/:id/done");
+  });
+
   it("keeps private pages anonymous and drops query data even when named as marketing tags", () => {
     expect(analyticsHitPath(`/result/${UUID}`, "?utm_source=vk&token=secret")).toBe("/result/:id");
     expect(analyticsHitPath("/privyazannost/trevozhnyy", "?utm_source=vk&token=secret")).toBe("/privyazannost/trevozhnyy?utm_source=vk");
@@ -248,6 +254,13 @@ describe("goals", () => {
       "big_five_offer_view",
       "big_five_buy_click",
       "big_five_checkout_start",
+      "friends_landing_view",
+      "friends_test_click",
+      "friends_invite_click",
+      "friends_invite_created",
+      "friend_questionnaire_start",
+      "friends_comparison_view",
+      "friend_own_test_click",
     ]);
   });
 
@@ -269,6 +282,16 @@ describe("goals", () => {
       reachGoal(goal);
       expect(ym).toHaveBeenCalledWith(METRIKA_ID, "reachGoal", goal, undefined);
     }
+    expect(sendBeacon).not.toHaveBeenCalled();
+  });
+
+  it("reports anonymous friends funnel goals without identifiers or internal beacons", () => {
+    const ym = vi.fn();
+    const sendBeacon = vi.fn();
+    vi.stubGlobal("window", { ym, location: { origin: "https://grani-test.ru" }, navigator: { sendBeacon } });
+    const goals = ["friends_landing_view","friends_test_click","friends_invite_click","friends_invite_created","friend_questionnaire_start","friends_comparison_view","friend_own_test_click"] as const;
+    for (const goal of goals) reachGoal(goal);
+    expect(ym.mock.calls).toEqual(goals.map(goal => [METRIKA_ID, "reachGoal", goal, undefined]));
     expect(sendBeacon).not.toHaveBeenCalled();
   });
 

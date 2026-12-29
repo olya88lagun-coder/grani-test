@@ -36,7 +36,7 @@ export default async function FriendPage({ params }: { params: Promise<{ token: 
           <p>Друг не увидит твоё имя или отдельные ответы — только средние баллы после минимум трёх ответов. Сайт хранит техническую метку браузера, чтобы не засчитывать повторные ответы. <Link href="/privacy">Политика обработки данных</Link>.</p>
         </details>
       </section>
-      <Questionnaire items={page.items} storageKey={`grani:friend:${token}`} submitUrl={`/api/f/${token}`} submitLabel="Отправить анонимные ответы" pageSize={FRIEND_PAGE_SIZE} finishGoal="friend_answered" screenHeading="h2" friendsLayout />
+      <Questionnaire items={page.items} storageKey={`grani:friend:${token}`} submitUrl={`/api/f/${token}`} submitLabel="Отправить анонимные ответы" pageSize={FRIEND_PAGE_SIZE} startGoal="friend_questionnaire_start" finishGoal="friend_answered" screenHeading="h2" friendsLayout />
     </main>
   );
 }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { GoalLink } from "@/components/GoalLink";
+import { GoalOnView } from "@/components/GoalOnView";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { faqJsonLd, publicMetadata, webPageJsonLd } from "@/lib/seo";
@@ -27,14 +29,15 @@ const EXAMPLE = [
 
 function Actions() {
   return <div className={styles.actions}>
-    <Link className="button" href="/test?to=friends">Начать бесплатный тест <span aria-hidden="true">→</span></Link>
-    <Link className="button button--ghost" href="/me?to=friends">Уже прошли — позвать друзей</Link>
+    <GoalLink className="button" href="/test?to=friends" goal="friends_test_click">Начать бесплатный тест <span aria-hidden="true">→</span></GoalLink>
+    <GoalLink className="button button--ghost" href="/me?to=friends" goal="friends_invite_click">Уже прошли — позвать друзей</GoalLink>
   </div>;
 }
 
 export default function FriendsPage() {
   return (
     <main className={`inner-page ${styles.page}`} data-night-entry data-band="night">
+      <GoalOnView goal="friends_landing_view" />
       <JsonLd data={webPageJsonLd({ title: TITLE, description: DESCRIPTION, path: PATH })} />
       <JsonLd data={faqJsonLd(FAQ)} />
       <div className={styles.wrap}>

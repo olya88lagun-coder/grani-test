@@ -42,6 +42,7 @@ export function FriendsInvitation({ resultId, initialUrl, count, ready = false }
         return;
       }
       setCreatedUrl(data.url);
+      reachGoal("friends_invite_created");
       setStatus("Ссылка готова. Отправь её друзьям.");
     } catch {
       setError("Не удалось получить ссылку. Проверь интернет и попробуй ещё раз.");

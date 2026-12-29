@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoalLink } from "@/components/GoalLink";
 import { notFound, redirect } from "next/navigation";
 import { readFriendVisit } from "../visit";
 import styles from "../friend.module.css";
@@ -22,7 +23,7 @@ export default async function FriendDonePage({ params }: { params: Promise<{ tok
       <section className={styles.next}>
         <h2>А каким тебя видят друзья?</h2>
         <p>Получи свой профиль Big Five бесплатно и пригласи близких. 50 утверждений, около 10 минут, регистрация понадобится только для сохранения и приглашения.</p>
-        <Link className="button" href="/test?to=friends">Узнать, как меня видят →</Link>
+        <GoalLink className="button" href="/test?to=friends" goal="friend_own_test_click">Узнать, как меня видят →</GoalLink>
         <Link className={styles.more} href="/friends">Как работает сравнение</Link>
       </section>
     </main>
