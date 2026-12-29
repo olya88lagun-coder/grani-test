@@ -1,4 +1,4 @@
-import { InviteLink } from "@/components/InviteLink";
+import { FriendsInvitation } from "./FriendsInvitation";
 import type { GemAssetDir } from "@/lib/gem-assets";
 import { FriendsStones } from "./FriendsStones";
 import { buildFriendsView } from "@/lib/friends-view";
@@ -16,9 +16,10 @@ export async function FriendsBlock({ resultId, dir }: { resultId: string; dir: G
       <p className="eyebrow">Как тебя видят другие</p>
       <h2 id="friends">{view.state === "ready" ? view.summary : "Узнай, как тебя видят друзья"}</h2>
       {view.state !== "ready" && (
-        <p className="lead">Отправь ссылку трём друзьям или больше. Они ответят на 20 вопросов о тебе анонимно — ты увидишь только среднее.</p>
+        <p className="lead">Отправь одну ссылку трём друзьям или больше. Они ответят на 20 вопросов о тебе за три минуты, без регистрации. Ты увидишь только общее среднее по пяти чертам.</p>
       )}
-      {view.state !== "no_link" && <p className="tag">{view.counter}</p>}
+      {view.state !== "ready" && <FriendsInvitation resultId={resultId} initialUrl={shareUrl} count={summary.friendsCount} />}
+      {view.state === "ready" && <p className="tag">{view.counter}</p>}
       <FriendsStones dir={dir} count={summary.friendsCount} rows={view.state === "ready" ? view.rows : undefined} />
 
       {view.state === "ready" && (
@@ -46,14 +47,7 @@ export async function FriendsBlock({ resultId, dir }: { resultId: string; dir: G
         </div>
       )}
 
-      <InviteLink
-        endpoint="/api/invites"
-        body={{ resultId }}
-        initialUrl={shareUrl}
-        getLabel="Получить ссылку для друзей"
-        shareTitle="Ответь на 20 вопросов обо мне"
-        shareGoal="invite_shared"
-      />
+      {view.state === "ready" && <FriendsInvitation resultId={resultId} initialUrl={shareUrl} count={summary.friendsCount} ready />}
     </section>
   );
 }

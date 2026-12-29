@@ -16,6 +16,9 @@ for (const width of [390, 1440]) {
       await page.locator(".article-pair-entry a").click();
       await expect(page).toHaveURL(/\/friends$/);
       await expect(page.getByRole("heading", { name: "Как меня видят друзья?", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("color", "rgb(239, 233, 218)");
+      await expect(page.getByRole("heading", { name: "Что заметно со стороны" })).toHaveCSS("color", "rgb(239, 233, 218)");
+      await expect(page.getByRole("link", { name: "Уже прошли — позвать друзей" }).first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       const dims = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
       expect(dims.scroll).toBeLessThanOrEqual(dims.width + 1);
       await page.screenshot({ path: out + "/landing-" + width + ".png", fullPage: true });
