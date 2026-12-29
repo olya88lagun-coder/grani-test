@@ -40,7 +40,7 @@ export function generateJobKey(job: GenerateJob): string {
 export const RECEIPTS_REMINDER_WINDOW_MS = 600_000;
 
 // Даём обработчику заказа, SMTP и синхронизации время до ручного напоминания.
-const RECEIPT_SYNC_GRACE_SECONDS = 300;
+export const RECEIPT_SYNC_GRACE_SECONDS = 300;
 export function receiptsReminderWindow(now: Date): { bucket: number; delaySeconds: number } {
   const bucket = Math.floor(now.getTime() / RECEIPTS_REMINDER_WINDOW_MS);
   const endsAt = (bucket + 1) * RECEIPTS_REMINDER_WINDOW_MS;

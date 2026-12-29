@@ -1,4 +1,4 @@
-import { compatibilityScore, isExtraKind, type NotifyJob } from "@grani/core";
+import { RECEIPT_SYNC_GRACE_SECONDS, compatibilityScore, isExtraKind, type NotifyJob } from "@grani/core";
 import { getActivePair, getActiveShortPair, getFriendAnsweredNotice, getNotifyTargets, getReportById, getResult, listReceiptsToSend, setCanNotify, type Database } from "@grani/db";
 import type { Logger } from "./log";
 import type { Senders } from "./senders";
@@ -86,7 +86,11 @@ async function notifyChaptersReady(deps: NotifyDeps, job: Extract<NotifyJob, { k
 
 // Чеки владелица формирует в «Мой налог» вручную. Число и сумма берутся на момент отправки: в окно могло попасть несколько оплат
 async function notifyReceiptsPending(deps: NotifyDeps, job: Extract<NotifyJob, { kind: "receipts_pending" }>): Promise<boolean> {
-  const receipts = await listReceiptsToSend(deps.db);
+  // Задание предыдущего окна тоже видит новые заказы. Их проверит собственное напоминание.
+  const cutoff = Date.now() - RECEIPT_SYNC_GRACE_SECONDS * 1000;
+  const receipts = (await listReceiptsToSend(deps.db)).filter(
+    (row) => !row.paidAt || row.paidAt.getTime() <= cutoff,
+  );
   if (receipts.length === 0) return true;
   const total = receipts.reduce((sum, receipt) => sum + receipt.amountKopecks, 0);
   const url = new URL("/admin/receipts", deps.appUrl).toString();

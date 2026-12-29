@@ -167,9 +167,9 @@ describe("chapters_ready", () => {
 });
 
 describe("receipts_pending", () => {
-  async function paid(buyer: { userId: string; resultId: string }, amountKopecks: number, email: string | null = "buyer@example.ru") {
+  async function paid(buyer: { userId: string; resultId: string }, amountKopecks: number, email: string | null = "buyer@example.ru", age = 900_000) {
     const purchase = await createPurchase(db, { userId: buyer.userId, product: "full", target: { resultId: buyer.resultId }, amountKopecks, receiptEmail: email });
-    await markPurchaseSucceeded(db, purchase.id, new Date("2026-10-07T10:00:00Z"));
+    await markPurchaseSucceeded(db, purchase.id, new Date(Date.now() - age));
   }
 
   async function owner() {
@@ -177,6 +177,22 @@ describe("receipts_pending", () => {
     await setCanNotify(db, { provider: "vk", externalId: "900", canNotify: true });
     return seeded;
   }
+
+  test("a previous reminder skips fresh payments until the SMTP grace period ends", async () => {
+    const { userId: ownerUserId } = await owner();
+    const buyer = await seedUserWithResult(db, { externalId: "988" });
+    const now = Date.now();
+    await paid(buyer, 29_900, "private@example.org", 10_000);
+    await runNotify({ kind: "receipts_pending", bucket: 1, ownerUserId }, deps);
+    expect(vk).not.toHaveBeenCalled();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 360_000);
+    try {
+      await runNotify({ kind: "receipts_pending", bucket: 2, ownerUserId }, deps);
+      expect(vk).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
 
   test("sends the owner one message with the count and the sum of receipts to send, and no buyer data", async () => {
     const { userId: ownerUserId } = await owner();
