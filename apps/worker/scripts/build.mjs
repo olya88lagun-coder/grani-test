@@ -23,3 +23,15 @@ await build({
   outfile: "dist/qa-ai.mjs",
   logLevel: "info",
 });
+
+// Internal one-shot command, shipped alongside the worker but not started by it.
+await build({
+  entryPoints: ["../../packages/db/scripts/receipt-sync.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node24",
+  outfile: "dist/receipt-sync.mjs",
+  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  logLevel: "info",
+});
